@@ -373,14 +373,69 @@ class CrossGameWikiRetriever(
                         if (tp.interestedTopics.isNotEmpty()) {
                             sb.appendLine("- 一般喜欢话题：${tp.interestedTopics.take(12).joinToString("、")}")
                         }
-                        if (tp.finalComments.isNotEmpty()) {
-                            sb.appendLine("- 茶会第4轮应答：")
-                            tp.finalComments.take(9).forEach { fc ->
-                                val v = fc.variant?.let { "[$it]" }.orEmpty()
-                                sb.appendLine("  * $v${fc.commentZh.take(60)} -> ${fc.validAnswers.joinToString(" / ")}")
-                            }
+                    if (tp.finalComments.isNotEmpty()) {
+                        sb.appendLine("- 茶会第4轮应答：")
+                        tp.finalComments.take(9).forEach { fc ->
+                            val v = fc.variant?.let { "[$it]" }.orEmpty()
+                            sb.appendLine("  * $v${fc.commentZh.take(60)} -> ${fc.validAnswers.joinToString(" / ")}")
                         }
                     }
+                    }
+                }
+                detail.emblemWiki?.let { ew ->
+                    sb.appendLine("- 登场作品：${ew.originGame} · 加入：${ew.joinChapter}")
+                    if (ew.maxBondStats.isNotEmpty()) {
+                        sb.appendLine("- 满级牵绊加成：${ew.maxBondStats.joinToString(" · ") { "${it.first}${it.second}" }}")
+                    }
+                    ew.engageAttack?.let { atk -> sb.appendLine("- 结合指令技【${atk.name}】：${atk.description}") }
+                    if (ew.syncSkills.isNotEmpty()) {
+                        sb.appendLine("- 同步特技：${ew.syncSkills.joinToString("；") { "${it.level}${it.name}" }}")
+                    }
+                    if (ew.inheritedSkills.isNotEmpty()) {
+                        sb.appendLine("- 可继承特技：${ew.inheritedSkills.take(8).joinToString("；") { "${it.name}(${it.sp ?: "?"}SP)" }}")
+                    }
+                    ew.engraving?.let { eg ->
+                        sb.appendLine("- 对应刻印「${eg.name}」：威${eg.might} 命${eg.hit} 必${eg.crit} 避${eg.avoid} 重${eg.weight}")
+                    }
+                }
+                detail.bondRing?.let { br ->
+                    sb.appendLine("- 所属纹章士：${br.emblemName} · 品级：${br.rank}")
+                    if (br.statBonuses.isNotEmpty()) {
+                        sb.appendLine("- 属性补正：${br.statBonuses.joinToString(" · ") { "${it.first}${it.second}" }}")
+                    }
+                    br.skillName?.let { sk -> sb.appendLine("- S级专属特技【$sk】：${br.skillEffect.orEmpty()}") }
+                }
+                detail.chapterGuide?.let { cg ->
+                    if (cg.location.isNotBlank()) sb.appendLine("- 地点：${cg.location}")
+                    if (cg.unlockCondition.isNotBlank()) sb.appendLine("- 触发/解锁：${cg.unlockCondition.take(120)}")
+                    if (cg.keyReward.isNotBlank()) sb.appendLine("- 核心收益：${cg.keyReward}")
+                    if (cg.rewards.isNotEmpty()) {
+                        sb.appendLine("- 报酬与掉落：${cg.rewards.take(5).joinToString("；") { "${it.source}:${it.detail}" }}")
+                    }
+                }
+                detail.mealGuide?.let { mg ->
+                    if (mg.mode == "chef") {
+                        sb.appendLine("- 主厨：${mg.name} · 非常拿手「${mg.veryGoodDish}」 · 拿手「${mg.goodDish}」")
+                        if (mg.prefixes.isNotEmpty()) {
+                            sb.appendLine("- 可触发前缀：${mg.prefixes.joinToString("；") { "[${it.grade}]${it.prefix}" }}")
+                        }
+                        if (mg.likedDishes.isNotEmpty()) {
+                            sb.appendLine("- 喜欢料理（${mg.likedDishes.size}道）：${mg.likedDishes.take(10).joinToString("、")}")
+                        }
+                    } else {
+                        sb.appendLine("- 品质前缀：[${mg.grade}] ${mg.prefix}")
+                        mg.allEffect?.let { sb.appendLine("- 全员效果：$it") }
+                        mg.conditionEffect?.let { sb.appendLine("- 前缀条件加成：$it") }
+                    }
+                }
+                detail.engravingGuide?.let { eg ->
+                    sb.appendLine("- 刻印「${eg.name}」（${eg.emblemName}）：威${eg.might} 命${eg.hit} 必${eg.crit} 避${eg.avoid} 必避${eg.dodge} 重${eg.weight}")
+                }
+                detail.investmentGuide?.let { inv ->
+                    sb.appendLine("- 国家投资（${inv.nation}）：${inv.tiers.joinToString("；") { "${it.level}(累计${it.totalCost}):${it.rewards.orEmpty()}" }}")
+                }
+                detail.proficiencyGuide?.let { pg ->
+                    sb.appendLine("- 可传授纹章士：${pg.mentors.joinToString("；") { "${it.emblemName}(${it.bondLevel})" }}")
                 }
                 detail.sections.forEach { sec ->
                     if (sb.length >= MAX_DETAIL_CHARS) return@forEach

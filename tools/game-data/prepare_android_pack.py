@@ -175,25 +175,31 @@ def _convert_image_to_webp(
 def _cleanup_engage_bond_rings(conn: sqlite3.Connection) -> int:
     rows = conn.execute(
         """
-        SELECT e.id, e.title, COALESCE(e.description, '')
+        SELECT e.id, e.title, COALESCE(e.description, ''), COALESCE(b.ring_rank, ''), COALESCE(b.stat_bonuses_json, '')
         FROM content_entries e
+        LEFT JOIN bond_ring_details b ON b.entry_id = e.id
         WHERE e.category_id = 'bond-rings'
-          AND NOT EXISTS (SELECT 1 FROM entry_assets ea WHERE ea.entry_id = e.id)
         """
     ).fetchall()
     bad_titles = {"A", "B", "C", "D", "输出型", "增益型", "辅助型", "防御型", "妨碍型"}
     removed: list[str] = []
-    for eid, title, desc in rows:
+    for eid, title, desc, rank, stats in rows:
+        rk = (rank or "").strip().upper()
         if (
-            (title or "").strip() in bad_titles
+            rk not in ("S", "A", "B", "C")
+            or (title or "").strip() in bad_titles
             or "在正常佩戴纹章士的玩法下" in desc
             or "特技类型特殊说明" in desc
             or "【输出 型】" in desc
+            or (not stats.strip() or stats.strip() == "{}")
         ):
             removed.append(eid)
     if removed:
         _delete_entries_cascade(conn, removed)
-        _refresh_category_count(conn, "bond-rings")
+    conn.execute(
+        "UPDATE bond_ring_details SET skill_name = NULL WHERE skill_name IN ('-', '--', '')"
+    )
+    _refresh_category_count(conn, "bond-rings")
     return len(removed)
 
 
@@ -1595,78 +1601,155 @@ def _consolidate_engage_paralogues(conn: sqlite3.Connection) -> int:
     if not rows:
         return 0
 
-    groups: dict[str, list[tuple[str, str, str, dict[str, Any]]]] = {}
+    groups: dict[str, list[tuple[int, str, str, str, dict[str, Any]]]] = {}
     for eid, title, sub, raw_desc in rows:
         try:
-            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+            obj = json.loads(raw_desc or "{}")
+            src_row = int(obj.get("source_row", 999999))
+            fields = obj.get("fields", {}) or {}
         except Exception:
+            src_row = 999999
             fields = {}
-        groups.setdefault(title.strip(), []).append((eid, title.strip(), (sub or "").strip(), fields))
+        groups.setdefault(title.strip(), []).append((src_row, eid, title.strip(), (sub or "").strip(), fields))
 
-    if len(groups) == len(rows):
-        return len(rows)
+    # Build lookup to resolve linked emblem or character entry + portrait
+    emblem_lookup: dict[str, tuple[str, str | None]] = {}
+    for ceid, ctitle, asset_path in conn.execute(
+        """
+        SELECT e.id, e.title,
+               (SELECT ea.asset_id FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id
+                WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY ea.role LIMIT 1)
+        FROM content_entries e WHERE e.category_id IN ('emblems', 'characters')
+        """
+    ).fetchall():
+        clean_t = ctitle.strip()
+        emblem_lookup[clean_t] = (ceid, asset_path)
+        for part in clean_t.split("/"):
+            p = part.strip()
+            if p:
+                emblem_lookup.setdefault(p, (ceid, asset_path))
+
+    asset_app_by_id = {
+        r[0]: r[1]
+        for r in conn.execute("SELECT asset_id, app_file FROM content_assets WHERE app_file IS NOT NULL").fetchall()
+    }
 
     removed_ids: list[str] = []
     for title, grp in groups.items():
-        main_id = grp[0][0]
+        grp.sort(key=lambda x: x[0])
+        main_id = grp[0][1]
         code = ""
         location = ""
         related = ""
-        rewards: list[str] = []
-        extra_notes: list[str] = []
+        unlock_cond = ""
+        rewards: list[dict[str, str]] = []
+        seen_reward_pairs: set[tuple[str, str]] = set()
 
-        for eid, _, _, fields in grp:
+        for _, eid, _, _, fields in grp:
             if eid != main_id:
                 _migrate_entry_links(conn, eid, main_id)
                 removed_ids.append(eid)
-            for k, v in fields.items():
-                val = str(v or "").strip()
-                if not val or val == "--":
-                    continue
-                if k.startswith("编号"):
-                    code = code or val
-                elif k.startswith("触发地点"):
-                    location = location or val.replace("\n", " · ")
-                elif k.startswith("相关角色"):
-                    related = related or val.replace("\n", "、")
-                elif k.startswith("报酬奖励"):
-                    # Pair label-like lines cleanly
-                    rewards.append(val.replace("\n", " "))
-                elif not k.startswith("外传名称"):
-                    extra_notes.append(val.replace("\n", " "))
+            code = code or str(fields.get("编号 / #01", "")).strip()
+            loc_raw = str(fields.get("触发地点 / 茶园之乡", "")).strip()
+            if loc_raw and loc_raw != "--":
+                location = location or " · ".join(ln.strip() for ln in loc_raw.splitlines() if ln.strip())
+            rel_raw = str(fields.get("相关角色 / 贾恩", "")).strip()
+            if rel_raw and rel_raw != "--":
+                related = related or rel_raw.replace("\n", "、")
+            cond_raw = str(fields.get("触发条件 / 主线第五章结束后", "")).strip()
+            if cond_raw and cond_raw != "--":
+                unlock_cond = unlock_cond or "\n".join(ln.strip() for ln in cond_raw.splitlines() if ln.strip())
 
-        # Group rewards pairs like "可从敌方单位获取：" + "【长斧】"
-        merged_rewards: list[str] = []
-        idx = 0
-        dedup_rewards = list(dict.fromkeys(rewards))
-        while idx < len(dedup_rewards):
-            cur_r = dedup_rewards[idx]
-            if cur_r.endswith(("：", ":")) and idx + 1 < len(dedup_rewards):
-                merged_rewards.append(f"{cur_r}{dedup_rewards[idx + 1]}")
-                idx += 2
-            else:
-                merged_rewards.append(cur_r)
-                idx += 1
+            r_src = str(fields.get("报酬奖励 / 可从敌方单位获取：", "")).strip()
+            r_det = str(fields.get("报酬奖励 / 【长斧】、【1000G】×2", "")).strip()
+            # Filter out placeholder "特殊奖励" row where both cells equal "特殊奖励" or empty
+            if (not r_src or r_src == "--") and (not r_det or r_det == "--"):
+                continue
+            if r_src == "特殊奖励" and r_det == "特殊奖励":
+                continue
+            src_label = r_src.rstrip("：:").strip() if r_src and r_src != "--" else "关卡获取"
+            det_text = r_det if r_det and r_det != "--" else ""
+            # Handle rows where detail spilled into src_label without detail (e.g. shiny spot on floor)
+            if not det_text and src_label:
+                det_text = src_label
+                src_label = "隐藏 / 地图触发"
+            pair = (src_label, det_text)
+            if pair not in seen_reward_pairs and det_text:
+                seen_reward_pairs.add(pair)
+                rewards.append({"source": src_label, "detail": det_text})
 
-        clean_fields: dict[str, str] = {}
-        if code:
-            clean_fields["外传编号"] = code
-        if location:
-            clean_fields["触发地点"] = location
-        if related:
-            clean_fields["关联角色 / 纹章士"] = related
-        if merged_rewards:
-            clean_fields["报酬与掉落奖励"] = "\n".join(merged_rewards)
-        if extra_notes:
-            clean_fields["补充说明"] = "\n".join(dict.fromkeys(extra_notes))
+        code_num = int(code.lstrip("#")) if code.lstrip("#").isdigit() else 99
+        if code_num >= 16 or "神龙之章" in location or "神龙之章" in unlock_cond:
+            para_group = "神龙之章 DLC 外传"
+        elif related in ("贾恩", "安娜") or code_num in (1, 2):
+            para_group = "角色招募外传"
+        else:
+            para_group = "纹章士外传"
 
-        sub_parts = [p for p in (code, location, related) if p]
+        # Identify concise key highlight reward
+        key_reward = ""
+        for rw in rewards:
+            txt = f"{rw['source']}：{rw['detail']}"
+            if "突破极限" in rw["detail"] or "银卡" in rw["detail"] or "约定戒指" in rw["detail"]:
+                key_reward = rw["detail"]
+                break
+        if not key_reward and related in ("贾恩", "安娜"):
+            key_reward = f"可招募伙伴【{related}】加入队伍"
+        elif not key_reward and para_group == "神龙之章 DLC 外传" and related:
+            key_reward = f"通关解锁 DLC 纹章士【{related}】"
+        elif not key_reward and rewards:
+            key_reward = rewards[0]["detail"]
+
+        rel_match = emblem_lookup.get(related)
+        if not rel_match and "、" in related:
+            rel_match = emblem_lookup.get(related.split("、")[0].strip())
+        rel_entry_id = rel_match[0] if rel_match else None
+        rel_asset_id = rel_match[1] if rel_match else None
+        rel_image_path = f"games/engage/{asset_app_by_id[rel_asset_id]}" if rel_asset_id and rel_asset_id in asset_app_by_id else None
+        if rel_asset_id:
+            conn.execute(
+                "INSERT OR REPLACE INTO entry_assets(entry_id, asset_id, role, locator) VALUES(?,?,?,?)",
+                (main_id, rel_asset_id, "character_portrait_primary", "paralogue_link"),
+            )
+
+        guide_profile: dict[str, Any] = {
+            "kind": "paralogue",
+            "group": para_group,
+            "code": code,
+            "location": location,
+            "unlock_condition": unlock_cond,
+            "related_name": related,
+            "related_entry_id": rel_entry_id,
+            "related_image_asset": rel_image_path,
+            "key_reward": key_reward,
+            "rewards": rewards,
+        }
+
+        sub_parts = [p for p in (code, para_group, related, location) if p]
         subtitle = " · ".join(sub_parts)
-        search_text = " ".join(p for p in (title, subtitle, *clean_fields.values()) if p)
+        search_tokens = [
+            title, subtitle, code, para_group, location, unlock_cond, related, key_reward,
+            *(f"{rw['source']} {rw['detail']}" for rw in rewards),
+        ]
         conn.execute(
             "UPDATE content_entries SET subtitle=?, description=?, search_text=? WHERE id=?",
-            (subtitle, json.dumps({"fields": clean_fields}, ensure_ascii=False), search_text, main_id),
+            (
+                subtitle,
+                json.dumps({"chapter_guide_profile": guide_profile}, ensure_ascii=False),
+                " ".join(t for t in search_tokens if t),
+                main_id,
+            ),
         )
+        if _has_table(conn, "chapter_details"):
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO chapter_details(
+                    entry_id, route, chapter_number, location, objective, defeat_condition,
+                    recommended_level, deployment_json, enemies_json, rewards_json
+                ) VALUES(?,?,?,?,?,?,?,?,?,?)
+                """,
+                (main_id, para_group, code or None, location or None, None, None, None, None, None, None),
+            )
 
     _delete_entries_cascade(conn, removed_ids)
     _refresh_category_count(conn, "paralogues")
@@ -1674,27 +1757,12 @@ def _consolidate_engage_paralogues(conn: sqlite3.Connection) -> int:
 
 
 _ENGAGE_BOSS_ZH: dict[str, str] = {
-    "Lumera": "琉弥艾尔",
     "Corrupted Lumera": "异形兵琉弥艾尔",
-    "Rodine": "罗迪内",
-    "Nelucce": "内卢切",
-    "Teronda": "特龙达",
-    "Hortensia": "奥尔坦希亚",
-    "Ivy": "艾比",
-    "Hyacinth": "海亚辛斯",
     "Corrupted Morion": "异形兵莫利翁",
-    "Alear": "琉尔",
+    "Corrupted Hyacinth": "异形兵海亚辛斯",
     "the past Alear": "过去的琉尔",
-    "Tetchie": "泰奇",
-    "Totchie": "托奇",
-    "Zephia": "赛琵雅",
-    "Marni": "玛伦",
-    "Mauvier": "莫布",
-    "Seadall": "赛安达斯",
-    "Abyme": "阿比姆",
-    "Griss": "古利",
-    "Veyle": "贝珥",
-    "Sombron": "尚卜尔",
+    "Past Alear": "过去的琉尔",
+    "Fell Nil": "邪龙伊尔",
     "Emblem Lucina": "纹章士露琪娜",
     "Emblem Lyn": "纹章士琳",
     "Emblem Ike": "纹章士艾克",
@@ -1712,11 +1780,1244 @@ _ENGAGE_BOSS_ZH: dict[str, str] = {
     "Emblem Soren": "纹章士塞涅里欧",
     "Emblem Camilla": "纹章士卡美拉",
     "Emblem Chrom": "纹章士库洛武",
+    "Emblem Robin": "纹章士鲁弗莱",
     "Emblem Veronica": "纹章士维洛妮卡",
+    "Emblem Alear": "纹章士琉尔",
+    "Lumera": "琉弥艾尔",
+    "Rodine": "罗迪内",
+    "Nelucce": "内卢切",
+    "Teronda": "特龙达",
+    "Hortensia": "奥尔坦希亚",
+    "Ivy": "艾比",
+    "Hyacinth": "海亚辛斯",
+    "Alear": "琉尔",
+    "Alfred": "阿尔弗雷德",
+    "Boucheron": "布修隆",
+    "Etie": "艾媞耶",
+    "Céline": "锡莉奴",
+    "Louis": "路易",
+    "Chloé": "克萝艾",
+    "Vander": "凡德雷",
+    "Clanne": "柯岚",
+    "Framme": "芙岚",
+    "Jean": "贾恩",
+    "Yunaka": "尤娜卡",
+    "Anna": "安娜",
+    "Diamant": "帝亚曼德",
+    "Alcryst": "史塔卢克",
+    "Citrinne": "希特丽妮卡",
+    "Lapis": "菈琵思",
+    "Amber": "安巴",
+    "Jade": "洁德",
+    "Kagetsu": "花月",
+    "Zelkov": "杰尔科巴",
+    "Timerra": "蜜丝提拉",
+    "Merrin": "玫琳",
+    "Panette": "帕涅托涅",
+    "Fogado": "佛贾特",
+    "Pandreo": "庞德罗",
+    "Bunet": "波聂",
+    "Rosado": "罗萨德",
+    "Goldmary": "戈尔德玛莉",
+    "Lindon": "霖丹",
+    "Saphir": "札菲亚",
+    "Tetchie": "泰奇",
+    "Totchie": "托奇",
+    "Mitan": "米坦",
+    "Zephia": "赛琵雅",
+    "Marni": "玛伦",
+    "Mauvier": "莫布",
+    "Seadall": "赛安达斯",
+    "Abyme": "阿比姆",
+    "Griss": "古利",
+    "Veyle": "贝珥",
+    "Sombron": "尚卜尔",
     "Nel": "爱尔",
     "Nil": "伊尔",
     "Rafal": "拉法尔",
+    "Zelestia": "赛勒斯提雅",
+    "Gregory": "孤雷葛里",
+    "Madeline": "玛德琳",
+    "Corrupted": "异形兵",
 }
+
+
+def _translate_engage_entity_list(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    s = str(raw).strip()
+    if not s or s in ("None", "null", "--", "-"):
+        return None
+    parts = [p.strip() for p in re.split(r"\s*[,/]\s*", s) if p.strip()]
+    out: list[str] = []
+    for p in parts:
+        out.append(_ENGAGE_BOSS_ZH.get(p, p))
+    return "、".join(dict.fromkeys(out)) if out else None
+
+
+def _translate_engage_defeat_condition(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    s = raw.strip()
+    if not s:
+        return None
+    exact = {
+        "Alear is defeated.": "琉尔败退",
+        "Alear is defeated or 20 / 15 turns pass.": "琉尔败退，或超过 20 / 15 回合",
+        "Alear is defeated or foe escapes.": "琉尔败退，或敌方单位逃脱",
+        "Alear is defeated or foes reach area.": "琉尔败退，或敌军抵达防卫区",
+        "Alear or Seadall is defeated.": "琉尔或赛安达斯败退",
+        "Alear or Yunaka is defeated.": "琉尔或尤娜卡败退",
+        "Nel , Nil , or Alear is defeated.": "爱尔、伊尔或琉尔任一人败退",
+        "Nel or Alear is defeated.": "爱尔或琉尔败退",
+    }
+    if s in exact:
+        return exact[s]
+    res = s
+    for en, zh in sorted(_ENGAGE_BOSS_ZH.items(), key=lambda x: -len(x[0])):
+        res = re.sub(rf"\b{re.escape(en)}\b", zh, res)
+    return res.replace(" is defeated", "败退").replace(" or ", "或").rstrip(".")
+
+
+def _consolidate_engage_meals(conn: sqlite3.Connection) -> tuple[int, int]:
+    """Separate the raw merged Engage `meals` table into clean Chef Guides and Quality Prefixes
+    (eliminating the 120-'一般'-dish wall and rescuing chefs previously overwritten by prefix rows)."""
+    if not _has_table(conn, "activity_details"):
+        return (0, 0)
+    rows = conn.execute(
+        """
+        SELECT e.id, e.title, a.options_json
+        FROM content_entries e
+        JOIN activity_details a ON a.entry_id = e.id
+        WHERE e.category_id = 'meals'
+        ORDER BY e.id
+        """
+    ).fetchall()
+    if not rows:
+        return (0, 0)
+
+    # Character portraits & IDs
+    char_lookup: dict[str, tuple[str, str | None, str | None]] = {}
+    for ceid, ctitle, asset_id, app_file in conn.execute(
+        """
+        SELECT e.id, e.title,
+               (SELECT ea.asset_id FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id
+                WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY ea.role LIMIT 1),
+               (SELECT ca.app_file FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id
+                WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY ea.role LIMIT 1)
+        FROM content_entries e WHERE e.category_id='characters'
+        """
+    ).fetchall():
+        char_lookup[ctitle.strip()] = (ceid, asset_id, f"games/engage/{app_file}" if app_file else None)
+
+    prefixes_meta: dict[tuple[str, str], dict[str, Any]] = {}
+    prefixes_by_name: dict[str, tuple[str, str]] = {}
+    chefs_raw: list[dict[str, Any]] = []
+
+    for eid, title, raw_opt in rows:
+        try:
+            obj = json.loads(raw_opt or "{}")
+        except Exception:
+            continue
+        if not isinstance(obj, dict):
+            continue
+
+        grade = str(obj.get("特性", "")).strip()
+        prefix = str(obj.get("前缀词条", "")).strip()
+        all_eff = str(obj.get("额外附加效果 / 我方单位全员", "")).strip()
+        cond_eff = str(obj.get("额外附加效果 / 满足对应前缀条件", "")).strip()
+        if all_eff in ("-", "--"):
+            all_eff = ""
+        if cond_eff in ("-", "--"):
+            cond_eff = ""
+
+        if grade and prefix:
+            prefixes_meta[(grade, prefix)] = {
+                "grade": grade,
+                "prefix": prefix,
+                "all_effect": all_eff or None,
+                "condition_effect": cond_eff or None,
+                "chefs": [],
+            }
+            prefixes_by_name[prefix] = (grade, prefix)
+
+        chef_name = str(obj.get("厨师", "")).strip()
+        if chef_name and chef_name not in ("-", "--"):
+            very_good = ""
+            good = ""
+            exp_list: list[str] = []
+            challenging = ""
+            trig_prefixes: list[tuple[str, str]] = []
+            liked: list[str] = []
+            disliked: list[str] = []
+
+            for k, v in obj.items():
+                vs = str(v or "").strip()
+                if not vs or vs in ("-", "--"):
+                    continue
+                if "非常拿手" in k:
+                    very_good = vs
+                elif k.endswith("/ 拿手") or "/ 拿手" in k:
+                    good = vs
+                elif "有经验" in k:
+                    exp_list.append(vs)
+                elif "具挑战性" in k:
+                    challenging = vs
+                elif "前缀词条1" in k or "前缀词条2" in k or "前缀词条3" in k:
+                    m = re.match(r"【([^】]+)】\s*(.+)", vs)
+                    if m:
+                        trig_prefixes.append((m.group(1).strip(), m.group(2).strip()))
+                    else:
+                        trig_prefixes.append((prefixes_by_name.get(vs, ("", vs))[0], vs))
+                elif vs == "喜欢":
+                    liked.append(k)
+                elif vs == "讨厌":
+                    disliked.append(k)
+
+            chefs_raw.append({
+                "name": chef_name,
+                "own_grade": grade,
+                "own_prefix": prefix,
+                "own_all_effect": all_eff or None,
+                "own_cond_effect": cond_eff or None,
+                "very_good": very_good,
+                "good": good,
+                "experienced": exp_list,
+                "challenging": challenging,
+                "trigger_raw": trig_prefixes,
+                "liked": sorted(liked),
+                "disliked": sorted(disliked),
+            })
+
+    # Delete all legacy overlapped meal rows cleanly before writing crisp entries
+    old_ids = [r[0] for r in rows]
+    _delete_entries_cascade(conn, old_ids)
+
+    grade_order = {"SS": 0, "S": 1, "A": 2, "B": 3, "C": 4, "D": 5, "E": 6, "F": 7, "G": 8}
+
+    # Pre-assign deterministic prefix entry IDs so chefs & prefixes cross-link accurately
+    sorted_prefix_keys = sorted(prefixes_meta.keys(), key=lambda x: (grade_order.get(x[0], 99), x[1]))
+    prefix_entry_id_by_key: dict[tuple[str, str], str] = {
+        k: f"meals:prefix-{i:02d}" for i, k in enumerate(sorted_prefix_keys, start=1)
+    }
+
+    # Build normalized chef entries + link back into prefix chef lists
+    chef_entries_data: list[tuple[str, dict[str, Any]]] = []
+    for idx, ch in enumerate(sorted(chefs_raw, key=lambda c: c["name"]), start=1):
+        chef_eid = f"meals:chef-{idx:02d}"
+        name = ch["name"]
+        cm = char_lookup.get(name)
+        char_eid = cm[0] if cm else None
+        asset_id = cm[1] if cm else None
+        char_img = cm[2] if cm else None
+
+        # Resolve candidate prefixes (own prefix + 3 listed roll prefixes)
+        seen_pref: set[tuple[str, str]] = set()
+        prefixes_out: list[dict[str, Any]] = []
+        raw_pairs: list[tuple[str, str]] = []
+        if ch["own_grade"] and ch["own_prefix"]:
+            raw_pairs.append((ch["own_grade"], ch["own_prefix"]))
+        raw_pairs.extend(ch["trigger_raw"])
+
+        for g, p in raw_pairs:
+            p_clean = p.strip()
+            if not p_clean:
+                continue
+            g_clean = g.strip() or prefixes_by_name.get(p_clean, ("", p_clean))[0]
+            key = (g_clean, p_clean)
+            if key in seen_pref:
+                continue
+            seen_pref.add(key)
+            meta = prefixes_meta.get(key)
+            if meta is not None:
+                meta["chefs"].append({
+                    "name": name,
+                    "entry_id": chef_eid,
+                    "image_asset": char_img,
+                })
+            prefixes_out.append({
+                "grade": g_clean,
+                "prefix": p_clean,
+                "all_effect": meta["all_effect"] if meta else None,
+                "condition_effect": meta["condition_effect"] if meta else None,
+                "entry_id": prefix_entry_id_by_key.get(key),
+            })
+
+        chef_profile = {
+            "mode": "chef",
+            "name": name,
+            "character_entry_id": char_eid,
+            "character_image_asset": char_img,
+            "very_good_dish": ch["very_good"],
+            "good_dish": ch["good"],
+            "experienced_dishes": ch["experienced"],
+            "challenging_dish": ch["challenging"],
+            "prefixes": prefixes_out,
+            "liked_dishes": ch["liked"],
+            "disliked_dishes": ch["disliked"],
+        }
+        pref_preview = " · ".join(f"[{p['grade']}]{p['prefix']}" for p in prefixes_out[:2])
+        sub_parts = [
+            f"非常拿手「{ch['very_good']}」" if ch["very_good"] else "",
+            pref_preview,
+        ]
+        subtitle = " · ".join(p for p in sub_parts if p) or f"主厨 · 喜欢 {len(ch['liked'])} 道"
+        search_txt = " ".join([
+            name,
+            "主厨指南",
+            subtitle,
+            ch["very_good"],
+            ch["good"],
+            *ch["experienced"],
+            ch["challenging"],
+            *(p["prefix"] for p in prefixes_out),
+            *ch["liked"],
+        ])
+
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO content_entries(
+                id, category_id, stable_key, title, title_ja, title_en,
+                subtitle, description, search_text, verification_status
+            ) VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                chef_eid,
+                "meals",
+                f"chef-{idx:02d}-{name}",
+                name,
+                None,
+                None,
+                subtitle,
+                json.dumps({"meal_guide": chef_profile}, ensure_ascii=False),
+                search_txt,
+                "confirmed",
+            ),
+        )
+        conn.execute(
+            "INSERT OR REPLACE INTO activity_details(entry_id, activity_type, availability_condition, options_json, effects_json) VALUES(?,?,?,?,?)",
+            (chef_eid, "主厨指南", "第 3 章解锁「咖啡厅」后可委任主厨", None, None),
+        )
+        if asset_id:
+            conn.execute(
+                "INSERT OR REPLACE INTO entry_assets(entry_id, asset_id, role, locator) VALUES(?,?,?,?)",
+                (chef_eid, asset_id, "character_portrait_primary", "meal_chef"),
+            )
+        chef_entries_data.append((chef_eid, chef_profile))
+
+    # Write deduplicated Quality Prefix entries
+    for k in sorted_prefix_keys:
+        peid = prefix_entry_id_by_key[k]
+        meta = prefixes_meta[k]
+        eff_summary = meta["all_effect"] or meta["condition_effect"] or "无额外能力加成"
+        eff_one_line = eff_summary.replace("\n", " · ")
+        if len(eff_one_line) > 36:
+            eff_one_line = eff_one_line[:35] + "…"
+        title = f"{meta['grade']} 级 · {meta['prefix']}"
+        subtitle = f"{meta['grade']} 级品质 · {eff_one_line}"
+        prefix_profile = {
+            "mode": "prefix",
+            "grade": meta["grade"],
+            "prefix": meta["prefix"],
+            "all_effect": meta["all_effect"],
+            "condition_effect": meta["condition_effect"],
+            "chefs": sorted(meta["chefs"], key=lambda c: c["name"]),
+        }
+        search_txt = " ".join(p for p in [
+            title,
+            meta["grade"],
+            meta["prefix"],
+            "品质前缀",
+            meta["all_effect"] or "",
+            meta["condition_effect"] or "",
+            *(c["name"] for c in meta["chefs"]),
+        ] if p)
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO content_entries(
+                id, category_id, stable_key, title, title_ja, title_en,
+                subtitle, description, search_text, verification_status
+            ) VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                peid,
+                "meals",
+                f"prefix-{meta['grade']}-{meta['prefix']}",
+                title,
+                None,
+                None,
+                subtitle,
+                json.dumps({"meal_guide": prefix_profile}, ensure_ascii=False),
+                search_txt,
+                "confirmed",
+            ),
+        )
+        conn.execute(
+            "INSERT OR REPLACE INTO activity_details(entry_id, activity_type, availability_condition, options_json, effects_json) VALUES(?,?,?,?,?)",
+            (peid, "品质前缀", "根据食材新鲜度、主厨熟练度与随机判定触发", None, None),
+        )
+
+    _refresh_category_count(conn, "meals")
+    return (len(chef_entries_data), len(sorted_prefix_keys))
+
+
+def _consolidate_engage_dlc_chapters(conn: sqlite3.Connection) -> int:
+    """Consolidate the 21 overlapping raw rows in `dlc-chapters` into 6 clean Fell Xenologue chapters."""
+    rows = conn.execute(
+        "SELECT id, title, description FROM content_entries WHERE category_id='dlc-chapters' ORDER BY id"
+    ).fetchall()
+    if not rows:
+        return 0
+
+    groups: dict[str, list[tuple[str, str, dict[str, Any]]]] = {}
+    for eid, title, raw_desc in rows:
+        clean_title = " · ".join(p.strip() for p in (title or "").splitlines() if p.strip())
+        try:
+            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+        except Exception:
+            fields = {}
+        groups.setdefault(clean_title, []).append((eid, clean_title, fields))
+
+    chapter_order = {"第一": 1, "第二": 2, "第三": 3, "第四": 4, "第五": 5, "第六": 6}
+    removed_ids: list[str] = []
+
+    for title, grp in groups.items():
+        main_id = grp[0][0]
+        location = ""
+        unlock_guide = ""
+        bracelets: list[str] = []
+        rewards: list[dict[str, str]] = []
+        seen_rewards: set[str] = set()
+        units_map: dict[str, dict[str, Any]] = {}
+
+        for eid, _, fields in grp:
+            if eid != main_id:
+                _migrate_entry_links(conn, eid, main_id)
+                removed_ids.append(eid)
+
+            for k, v in fields.items():
+                vs = str(v or "").strip()
+                if not vs or vs in ("-", "--", "请点击此链接查看详情"):
+                    continue
+                if "章节地点" in k:
+                    location = location or vs.replace("\n", " ")
+                elif "解锁说明" in k:
+                    unlock_guide = unlock_guide or vs
+                elif "回收手镯" in k:
+                    if vs not in bracelets:
+                        bracelets.append(vs)
+
+            # Guest / featured unit in row
+            u_name = str(fields.get("角色 / 爱尔") or fields.get("角色") or "").strip()
+            if not u_name or u_name in ("-", "--"):
+                # Fall back to checking keys starting with "角色"
+                for k, v in fields.items():
+                    if k.startswith("角色"):
+                        u_name = str(v or "").strip()
+                        break
+            if u_name and u_name not in ("-", "--"):
+                u_entry = units_map.setdefault(
+                    u_name,
+                    {
+                        "name": u_name,
+                        "class_name": "",
+                        "personal_skill": "",
+                        "personal_skill_desc": "",
+                        "special_weapons": [],
+                        "_seen_w": set(),
+                    },
+                )
+                for k, v in fields.items():
+                    vs = str(v or "").strip()
+                    if not vs or vs in ("-", "--"):
+                        continue
+                    if k.startswith("初始兵种"):
+                        u_entry["class_name"] = u_entry["class_name"] or vs
+                    elif k.startswith("个人特技"):
+                        u_entry["personal_skill"] = u_entry["personal_skill"] or vs
+                    elif k.startswith("效果说明"):
+                        u_entry["personal_skill_desc"] = u_entry["personal_skill_desc"] or vs.replace("\n", " ")
+                w_name = ""
+                w_desc = ""
+                for k, v in fields.items():
+                    vs = str(v or "").strip()
+                    if not vs or vs in ("-", "--"):
+                        continue
+                    if k.startswith("持有特殊武器"):
+                        w_name = vs
+                    elif k.startswith("详细说明"):
+                        w_desc = vs.replace("\n", " ")
+                if w_name and w_name not in u_entry["_seen_w"]:
+                    u_entry["_seen_w"].add(w_name)
+                    u_entry["special_weapons"].append({"name": w_name, "detail": w_desc})
+
+            # Temporary drops or clear rewards
+            drop_txt = ""
+            drop_src = "章节宝箱 / 临时道具"
+            for k, v in fields.items():
+                vs = str(v or "").strip()
+                if not vs or vs in ("-", "--"):
+                    continue
+                if "宝箱或掉落" in k:
+                    if "通关奖励" in k:
+                        drop_src = "邪龙之章通关奖励"
+                    drop_txt = vs.replace("\n", " ")
+            # Notice clear rewards sit in rows whose `图标` header contains "通关奖励"
+            for k, v in fields.items():
+                if k.startswith("图标") and "通关奖励" in str(v or ""):
+                    drop_src = "邪龙之章通关奖励"
+            if drop_txt and drop_txt not in seen_rewards:
+                seen_rewards.add(drop_txt)
+                rewards.append({"source": drop_src, "detail": drop_txt})
+
+        guest_units = []
+        for u in units_map.values():
+            guest_units.append({
+                "name": u["name"],
+                "class_name": u["class_name"],
+                "personal_skill": u["personal_skill"],
+                "personal_skill_desc": u["personal_skill_desc"],
+                "special_weapons": u["special_weapons"],
+            })
+
+        ch_num = next((k for k in chapter_order if k in title), "")
+        code = f"{ch_num}章" if ch_num else title.split("·")[0].strip()
+        guide_profile: dict[str, Any] = {
+            "kind": "dlc-chapter",
+            "group": "邪龙之章 DLC",
+            "code": code,
+            "location": location,
+            "unlock_condition": unlock_guide,
+            "recovered_bracelets": bracelets,
+            "guest_units": guest_units,
+            "rewards": rewards,
+        }
+        b_txt = f"回收手镯：{'、'.join(bracelets)}" if bracelets else ""
+        subtitle = " · ".join(p for p in ("邪龙之章", location, b_txt) if p)
+        search_txt = " ".join(p for p in [
+            title, subtitle, location, *bracelets,
+            *(u["name"] for u in guest_units),
+            *(r["detail"] for r in rewards),
+        ] if p)
+        conn.execute(
+            "UPDATE content_entries SET title=?, subtitle=?, description=?, search_text=? WHERE id=?",
+            (
+                title,
+                subtitle,
+                json.dumps({"chapter_guide_profile": guide_profile}, ensure_ascii=False),
+                search_txt,
+                main_id,
+            ),
+        )
+        if _has_table(conn, "chapter_details"):
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO chapter_details(
+                    entry_id, route, chapter_number, location, objective, defeat_condition,
+                    recommended_level, deployment_json, enemies_json, rewards_json
+                ) VALUES(?,?,?,?,?,?,?,?,?,?)
+                """,
+                (main_id, "邪龙之章 DLC", code, location or None, None, None, None, None, None, None),
+            )
+
+    _delete_entries_cascade(conn, removed_ids)
+    _refresh_category_count(conn, "dlc-chapters")
+    return len(groups)
+
+
+def _consolidate_engage_well_drops(conn: sqlite3.Connection) -> int:
+    """Group duplicate 1~5 star rows in `well-drops` into 108 unique entries with percentage probabilities."""
+    rows = conn.execute(
+        "SELECT id, title, description FROM content_entries WHERE category_id='well-drops' ORDER BY id"
+    ).fetchall()
+    if not rows:
+        return 0
+
+    def fmt_pct(raw: Any) -> str:
+        s = str(raw or "").strip()
+        try:
+            val = float(s)
+            pct = val * 100.0 if val <= 1.0 else val
+            return f"{pct:.0f}%" if abs(pct - round(pct)) < 0.05 else f"{pct:.1f}%"
+        except Exception:
+            return s
+
+    groups: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+    for eid, title, raw_desc in rows:
+        try:
+            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+        except Exception:
+            fields = {}
+        groups.setdefault((title or "").strip(), []).append((eid, fields))
+
+    removed_ids: list[str] = []
+    for title, grp in groups.items():
+        main_id = grp[0][0]
+        item_type = ""
+        value = ""
+        notes = ""
+        tier_probs: list[tuple[int, str, str]] = []
+        seen_tiers: set[tuple[str, str]] = set()
+
+        for eid, fields in grp:
+            if eid != main_id:
+                _migrate_entry_links(conn, eid, main_id)
+                removed_ids.append(eid)
+            it = str(fields.get("产出物品类型", "")).strip()
+            val = str(fields.get("物品价值", "")).strip()
+            nt = str(fields.get("备注", "")).strip()
+            if it and it not in ("-", "--"):
+                item_type = item_type or it
+            if val and val not in ("-", "--"):
+                value = value or val
+            if nt and nt not in ("-", "--"):
+                notes = notes or nt
+
+            prob_raw = fields.get("产出概率", "")
+            prob_pct = fmt_pct(prob_raw)
+            star_raw = ""
+            for k, v in fields.items():
+                if "期待值" in k and "星级" in k and not k.startswith("【神秘水井】"):
+                    star_raw = str(v or "").splitlines()[0].strip()
+                    break
+            star_label = star_raw or "默认档"
+            m = re.search(r"(\d+)\s*星", star_label)
+            star_num = int(m.group(1)) if m else 99
+            if (star_label, prob_pct) not in seen_tiers and prob_pct:
+                seen_tiers.add((star_label, prob_pct))
+                tier_probs.append((star_num, star_label, prob_pct))
+
+        tier_probs.sort(key=lambda x: x[0])
+        prob_text = "\n".join(f"{lbl}：{pct}" for _, lbl, pct in tier_probs)
+        clean_fields: dict[str, str] = {}
+        if item_type:
+            clean_fields["物品类型"] = item_type
+        if value:
+            clean_fields["物品价值"] = value
+        if notes:
+            clean_fields["备注 / 品级"] = notes
+        if prob_text:
+            clean_fields["各星级产出概率"] = prob_text
+
+        short_probs = " / ".join(f"{lbl.split('（')[0]}{pct}" for _, lbl, pct in tier_probs[:3])
+        sub_parts = [item_type, f"价值 {value}" if value else "", short_probs]
+        subtitle = " · ".join(p for p in sub_parts if p)
+        search_txt = " ".join(p for p in (title, subtitle, *clean_fields.values()) if p)
+        conn.execute(
+            "UPDATE content_entries SET subtitle=?, description=?, search_text=? WHERE id=?",
+            (subtitle, json.dumps({"fields": clean_fields}, ensure_ascii=False), search_txt, main_id),
+        )
+        if _has_table(conn, "equipment_details"):
+            conn.execute(
+                "UPDATE equipment_details SET equipment_type=?, subtype=?, extra_stats_json=NULL WHERE entry_id=?",
+                (item_type or "水井产出", item_type or None, main_id),
+            )
+
+    _delete_entries_cascade(conn, removed_ids)
+    _refresh_category_count(conn, "well-drops")
+    return len(groups)
+
+
+def _enrich_engage_structured_profiles(conn: sqlite3.Connection) -> None:
+    """Build crisp, cross-linked structured JSON profiles for all Engage categories after
+    consolidation and icon registration, eliminating raw spreadsheet-like dumps."""
+    # Lookups by normalized title -> (entry_id, app_asset_path, title)
+    asset_map: dict[str, str] = {}
+    for eid, app_f in conn.execute(
+        """
+        SELECT e.id,
+               (SELECT ca.app_file FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id
+                WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY ea.role LIMIT 1)
+        FROM content_entries e
+        """
+    ).fetchall():
+        if app_f:
+            asset_map[eid] = f"games/engage/{app_f}"
+
+    emblems_by_name: dict[str, tuple[str, str, str | None]] = {}
+    for eid, title in conn.execute("SELECT id, title FROM content_entries WHERE category_id='emblems'").fetchall():
+        t = title.strip()
+        emblems_by_name[t] = (eid, t, asset_map.get(eid))
+        for p in t.split("/"):
+            ps = p.strip()
+            if ps:
+                emblems_by_name.setdefault(ps, (eid, t, asset_map.get(eid)))
+
+    chars_by_name: dict[str, tuple[str, str, str | None]] = {}
+    for eid, title in conn.execute("SELECT id, title FROM content_entries WHERE category_id='characters'").fetchall():
+        t = title.strip()
+        chars_by_name[t] = (eid, t, asset_map.get(eid))
+
+    weapons_by_title: dict[str, str] = {
+        t.strip(): eid
+        for eid, t in conn.execute("SELECT id, title FROM content_entries WHERE category_id='weapons'").fetchall()
+    }
+
+    # Index bond-rings by (emblem, title) and emblem S-rank skills
+    bond_rows = conn.execute(
+        """
+        SELECT e.id, e.title, b.emblem_name, b.ring_rank, b.stat_bonuses_json, b.skill_name, b.skill_effect
+        FROM content_entries e
+        JOIN bond_ring_details b ON b.entry_id = e.id
+        WHERE e.category_id = 'bond-rings'
+        """
+    ).fetchall()
+
+    rank_order = {"S": 0, "A": 1, "B": 2, "C": 3}
+    siblings_by_group: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    s_rings_by_emblem: dict[str, list[dict[str, Any]]] = {}
+
+    for bid, btitle, emb_name, rk, stats_json, sk_name, sk_eff in bond_rows:
+        t = btitle.strip()
+        emb = (emb_name or "").strip()
+        r = (rk or "").strip().upper()
+        try:
+            st_obj = json.loads(stats_json or "{}")
+        except Exception:
+            st_obj = {}
+        stat_list: list[dict[str, str]] = []
+        if isinstance(st_obj, dict):
+            for k, v in st_obj.items():
+                vs = str(v).strip()
+                if not vs:
+                    continue
+                ks = str(k).strip()
+                k_zh = STAT_KEY_ZH.get(ks, STAT_KEY_ZH.get(ks.lower(), ks))
+                if vs.lstrip("-").isdigit() and int(vs) > 0 and not vs.startswith("+"):
+                    vs = f"+{int(vs)}"
+                stat_list.append({"stat": k_zh, "value": vs})
+        sk_clean = (sk_name or "").strip()
+        if sk_clean in ("-", "--"):
+            sk_clean = ""
+        sk_eff_clean = (sk_eff or "").strip() if sk_clean else ""
+        variant = {
+            "rank": r,
+            "entry_id": bid,
+            "stat_bonuses": stat_list,
+            "skill_name": sk_clean or None,
+            "skill_effect": sk_eff_clean or None,
+        }
+        siblings_by_group.setdefault((emb, t), []).append(variant)
+        if r == "S" and sk_clean:
+            s_rings_by_emblem.setdefault(emb, []).append({
+                "entry_id": bid,
+                "name": t,
+                "skill_name": sk_clean,
+                "skill_effect": sk_eff_clean,
+                "image_asset": asset_map.get(bid),
+            })
+
+    # 1. Enrich ALL Bond Rings with structured `bond_ring_profile` + S/A/B/C siblings + emblem link
+    for bid, btitle, emb_name, rk, _, _, _ in bond_rows:
+        t = btitle.strip()
+        emb = (emb_name or "").strip()
+        r = (rk or "").strip().upper()
+        variants = sorted(siblings_by_group.get((emb, t), []), key=lambda x: rank_order.get(x["rank"], 9))
+        cur_var = next((v for v in variants if v["rank"] == r), None)
+        emb_match = emblems_by_name.get(emb)
+        cur_stats = cur_var["stat_bonuses"] if cur_var else []
+        stat_preview = " · ".join(f"{s['stat']} {s['value']}" for s in cur_stats[:4])
+        sk_n = cur_var["skill_name"] if cur_var else None
+        subtitle = " · ".join(
+            p for p in (emb, f"{r} 级", f"特技【{sk_n}】" if sk_n else stat_preview) if p
+        )
+        profile = {
+            "name": t,
+            "emblem_name": emb,
+            "emblem_entry_id": emb_match[0] if emb_match else None,
+            "emblem_image_asset": emb_match[2] if emb_match else None,
+            "rank": r,
+            "stat_bonuses": cur_stats,
+            "skill_name": sk_n,
+            "skill_effect": cur_var["skill_effect"] if cur_var else None,
+            "synthesis_tip": "S 级需由 4 枚同角色 A 级戒指 + 10,000 牵绊碎片精炼合成；S 级专属特技仅在佩戴该 S 级戒指时生效。",
+            "variants": variants,
+        }
+        conn.execute(
+            "UPDATE content_entries SET subtitle=?, description=? WHERE id=?",
+            (subtitle, json.dumps({"bond_ring_profile": profile}, ensure_ascii=False), bid),
+        )
+
+    # 2. Enrich ALL 20 Engravings & index by Emblem for Emblem cross-links
+    engravings_by_emblem: dict[str, dict[str, Any]] = {}
+    if _has_table(conn, "activity_details"):
+        for eid, title, raw_desc in conn.execute(
+            "SELECT id, title, description FROM content_entries WHERE category_id='engravings'"
+        ).fetchall():
+            try:
+                fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+            except Exception:
+                fields = {}
+            emb_raw = str(fields.get("纹章士", "")).strip()
+            emb_match = emblems_by_name.get(emb_raw) or next(
+                (emblems_by_name[k] for k in emblems_by_name if k in emb_raw), None
+            )
+            mt = _clean_num_text(fields.get("威力", "0")) or "0"
+            hit = _clean_num_text(fields.get("命中", "0")) or "0"
+            crit = _clean_num_text(fields.get("必杀", "0")) or "0"
+            avo = _clean_num_text(fields.get("回避", "0")) or "0"
+            ddg = _clean_num_text(fields.get("必避", "0")) or "0"
+            wt = _clean_num_text(fields.get("重量", "0")) or "0"
+
+            def fmt_delta(val: str) -> str:
+                if val in ("0", "-0", "0.0", ""):
+                    return "0"
+                return val if val.startswith(("+", "-")) else f"+{val}"
+
+            eng_profile = {
+                "name": title.strip(),
+                "emblem_name": emb_raw,
+                "emblem_entry_id": emb_match[0] if emb_match else None,
+                "emblem_image_asset": emb_match[2] if emb_match else None,
+                "might": fmt_delta(mt),
+                "hit": fmt_delta(hit),
+                "crit": fmt_delta(crit),
+                "avoid": fmt_delta(avo),
+                "dodge": fmt_delta(ddg),
+                "weight": fmt_delta(wt),
+            }
+            sub = f"{emb_raw} · 威{fmt_delta(mt)} 命{fmt_delta(hit)} 必{fmt_delta(crit)} 避{fmt_delta(avo)} 重{fmt_delta(wt)}"
+            conn.execute(
+                "UPDATE content_entries SET subtitle=?, description=? WHERE id=?",
+                (sub, json.dumps({"engraving_profile": eng_profile}, ensure_ascii=False), eid),
+            )
+            conn.execute("UPDATE activity_details SET options_json=NULL, effects_json=NULL WHERE entry_id=?", (eid,))
+
+            eng_summary = {
+                "entry_id": eid,
+                "name": title.strip(),
+                "might": fmt_delta(mt),
+                "hit": fmt_delta(hit),
+                "crit": fmt_delta(crit),
+                "avoid": fmt_delta(avo),
+                "dodge": fmt_delta(ddg),
+                "weight": fmt_delta(wt),
+            }
+            if emb_match:
+                engravings_by_emblem[emb_match[0]] = eng_summary
+            if emb_raw:
+                engravings_by_emblem[emb_raw] = eng_summary
+
+    # Index Paralogues by related Emblem entry ID
+    paralogues_by_emblem: dict[str, dict[str, Any]] = {}
+    for peid, ptitle, raw_desc in conn.execute(
+        "SELECT id, title, description FROM content_entries WHERE category_id='paralogues'"
+    ).fetchall():
+        try:
+            gp = json.loads(raw_desc or "{}").get("chapter_guide_profile", {})
+        except Exception:
+            gp = {}
+        rel_eid = gp.get("related_entry_id")
+        if rel_eid:
+            paralogues_by_emblem[rel_eid] = {
+                "entry_id": peid,
+                "title": ptitle,
+                "code": gp.get("code", ""),
+                "location": gp.get("location", ""),
+            }
+
+    # 3. Enrich ALL 20 Emblems with structured `emblem_profile`
+    style_tag_pat = re.compile(r"(【[^】]+】)")
+
+    def parse_emblem_ability(raw_key: str, raw_val: str, default_kind: str = "") -> dict[str, Any]:
+        km = re.match(r"^(Lv\.\d+)\s*([^【]+)?【([^】]+)】", raw_key.strip())
+        if km:
+            lv, kind, name = km.group(1), (km.group(2) or default_kind).strip(), km.group(3).strip()
+        else:
+            lv, kind, name = "", default_kind, raw_key.strip()
+
+        sp_cost = None
+        style_bonuses: list[dict[str, str]] = []
+        desc_lines: list[str] = []
+        for line in str(raw_val or "").splitlines():
+            ls = line.strip()
+            if not ls or ls == "--":
+                continue
+            sp_m = re.match(r"继承消耗[:：]\s*(\d+)\s*SP", ls, flags=re.IGNORECASE)
+            if sp_m:
+                sp_cost = sp_m.group(1)
+                continue
+            if ls.startswith("战斗风格特化[:：]") or ls.startswith("战斗风格特化：") or ls.startswith("战斗风格特化:"):
+                body = ls.split("：", 1)[-1].split(":", 1)[-1].strip()
+                for chunk in body.split("；"):
+                    cs = chunk.strip()
+                    if not cs:
+                        continue
+                    tm = style_tag_pat.match(cs)
+                    if tm:
+                        st_name = tm.group(1).strip("【】")
+                        eff_txt = cs[tm.end() :].lstrip("：: ").strip()
+                        style_bonuses.append({"style": st_name, "effect": eff_txt})
+                    else:
+                        style_bonuses.append({"style": "风格特化", "effect": cs})
+                continue
+            desc_lines.append(ls)
+
+        return {
+            "level": lv,
+            "kind": kind,
+            "name": name,
+            "description": "\n".join(desc_lines).strip(),
+            "sp": sp_cost,
+            "weapon_entry_id": weapons_by_title.get(name) if "武器" in kind else None,
+            "style_bonuses": style_bonuses,
+        }
+
+    for eid, title, subtitle, raw_desc in conn.execute(
+        "SELECT id, title, COALESCE(subtitle,''), COALESCE(description,'') FROM content_entries WHERE category_id='emblems'"
+    ).fetchall():
+        ed = conn.execute(
+            "SELECT bond_level_effects_json, sync_skills_json, engage_skills_json, inherited_skills_json, voice_actor, profile "
+            "FROM emblem_details WHERE entry_id=? LIMIT 1",
+            (eid,),
+        ).fetchone()
+        if not ed:
+            continue
+        try:
+            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+        except Exception:
+            fields = {}
+
+        def load_j(s: str | None) -> dict[str, str]:
+            try:
+                return json.loads(s or "{}") if s else {}
+            except Exception:
+                return {}
+
+        bond_j = load_j(ed[0])
+        sync_j = load_j(ed[1])
+        engage_j = load_j(ed[2])
+        inher_j = load_j(ed[3])
+
+        engage_attack = None
+        engage_skills: list[dict[str, Any]] = []
+        engage_weapons: list[dict[str, Any]] = []
+        for k, v in engage_j.items():
+            ab = parse_emblem_ability(k, v)
+            if "结合指令技" in ab["kind"] or "结合技" in k:
+                if engage_attack is None:
+                    engage_attack = ab
+                else:
+                    engage_skills.append(ab)
+            elif "结合武器" in ab["kind"]:
+                engage_weapons.append(ab)
+            else:
+                engage_skills.append(ab)
+
+        sync_skills = [parse_emblem_ability(k, v, "同步特技") for k, v in sync_j.items()]
+        inherited_skills = [parse_emblem_ability(k, v, "继承特技") for k, v in inher_j.items()]
+
+        max_bond_stats: list[dict[str, str]] = []
+        max_raw = bond_j.get("满级牵绊能力加成") or fields.get("满级牵绊加成", "")
+        for tok in str(max_raw or "").split("·"):
+            ts = tok.strip()
+            m = re.match(r"([+-]?\d+)\s*(.+)", ts)
+            if m:
+                max_bond_stats.append({"stat": m.group(2).strip(), "value": m.group(1).strip()})
+
+        milestones: list[dict[str, str]] = []
+        for k, v in bond_j.items():
+            if k == "满级牵绊能力加成":
+                continue
+            ab = parse_emblem_ability(k, v, "牵绊解锁")
+            milestones.append({
+                "level": ab["level"],
+                "kind": ab["kind"],
+                "name": ab["name"],
+                "description": ab["description"],
+            })
+
+        s_rings = list(s_rings_by_emblem.get(title.strip(), []))
+        if not s_rings and "/" in title:
+            for part in title.split("/"):
+                s_rings.extend(s_rings_by_emblem.get(part.strip(), []))
+        if not s_rings:
+            # Handle 艾黛尔贾特 / 帝弥托利 / 库洛德 etc.
+            s_rings = list(s_rings_by_emblem.get(title.replace(" / ", "&"), []))
+
+        is_dlc = "DLC" in subtitle
+        emblem_profile = {
+            "name": title.strip(),
+            "is_dlc": is_dlc,
+            "origin_game": fields.get("登场作品", ""),
+            "join_chapter": fields.get("加入章节", ""),
+            "join_condition": fields.get("加入条件", ""),
+            "voice_actor": ed[4] or "",
+            "bio": ed[5] or "",
+            "max_bond_stats": max_bond_stats,
+            "engage_attack": engage_attack,
+            "engage_skills": engage_skills,
+            "engage_weapons": engage_weapons,
+            "sync_skills": sync_skills,
+            "inherited_skills": inherited_skills,
+            "bond_milestones": milestones,
+            "engraving": engravings_by_emblem.get(eid),
+            "paralogue": paralogues_by_emblem.get(eid),
+            "s_rank_rings": sorted(s_rings, key=lambda r: r["name"]),
+        }
+        conn.execute(
+            "UPDATE content_entries SET description=? WHERE id=?",
+            (json.dumps({"emblem_profile": emblem_profile}, ensure_ascii=False), eid),
+        )
+
+    # 4. Country Investment (4 nations) -> `investment_profile` + clear activity_details dumps
+    for eid, nation, raw_desc in conn.execute(
+        "SELECT id, title, description FROM content_entries WHERE category_id='country-investment'"
+    ).fetchall():
+        try:
+            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+        except Exception:
+            fields = {}
+        overview = str(fields.get("投资总览", "")).strip()
+        tiers: list[dict[str, Any]] = []
+        for k, v in fields.items():
+            if k == "投资总览":
+                continue
+            lm = re.match(r"(Lv\.\d+)（([^）]*)）", k)
+            if lm:
+                lv, meta = lm.group(1), lm.group(2)
+            else:
+                lv, meta = k.split("（")[0].strip(), ""
+            cost = "0G"
+            total_cost = "0G"
+            cm = re.search(r"投入\s*([0-9,]+G)", meta)
+            tm = re.search(r"累计\s*([0-9,]+G)", meta)
+            if cm:
+                cost = cm.group(1)
+            if tm:
+                total_cost = tm.group(1)
+            rewards_t = None
+            explore_t = None
+            enc_t = None
+            raw_txt = str(v or "").strip()
+            for ln in raw_txt.splitlines():
+                ls = ln.strip()
+                if ls.startswith("升级奖励："):
+                    rewards_t = ls[len("升级奖励：") :].strip()
+                elif ls.startswith("散步拾取："):
+                    explore_t = ls[len("散步拾取：") :].strip()
+                elif ls.startswith("遭遇战变化："):
+                    enc_t = ls[len("遭遇战变化：") :].strip()
+            if not rewards_t and not explore_t and not enc_t:
+                rewards_t = raw_txt
+            tiers.append({
+                "level": lv,
+                "cost": cost,
+                "total_cost": total_cost,
+                "rewards": rewards_t,
+                "exploration": explore_t,
+                "encounters": enc_t,
+            })
+        inv_profile = {
+            "nation": nation.strip(),
+            "overview": overview,
+            "max_total_gold": "90,000G",
+            "tiers": tiers,
+        }
+        conn.execute(
+            "UPDATE content_entries SET description=? WHERE id=?",
+            (json.dumps({"investment_profile": inv_profile}, ensure_ascii=False), eid),
+        )
+        conn.execute("UPDATE activity_details SET options_json=NULL, effects_json=NULL WHERE entry_id=?", (eid,))
+
+    # 5. Weapon Proficiency (8 items) -> `proficiency_profile` + clear activity_details dumps
+    for eid, title, raw_desc in conn.execute(
+        "SELECT id, title, description FROM content_entries WHERE category_id='weapon-proficiency'"
+    ).fetchall():
+        try:
+            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+        except Exception:
+            fields = {}
+        mentors: list[dict[str, Any]] = []
+        for k, v in fields.items():
+            emb_name = k.removeprefix("纹章士").strip()
+            vs = str(v or "").strip()
+            parts = [p.strip() for p in vs.split("·", 1)]
+            bond_lv = parts[0] if parts else ""
+            chaps = parts[1] if len(parts) > 1 else ""
+            emb_match = emblems_by_name.get(emb_name) or next(
+                (emblems_by_name[ek] for ek in emblems_by_name if emb_name in ek), None
+            )
+            mentors.append({
+                "emblem_name": emb_match[1] if emb_match else emb_name,
+                "emblem_entry_id": emb_match[0] if emb_match else None,
+                "emblem_image_asset": emb_match[2] if emb_match else asset_map.get(eid),
+                "bond_level": bond_lv,
+                "chapters": chaps,
+            })
+        prof_profile = {
+            "title": title.strip(),
+            "icon_asset": asset_map.get(eid),
+            "mentors": mentors,
+        }
+        conn.execute(
+            "UPDATE content_entries SET description=? WHERE id=?",
+            (json.dumps({"proficiency_profile": prof_profile}, ensure_ascii=False), eid),
+        )
+        conn.execute("UPDATE activity_details SET options_json=NULL, effects_json=NULL WHERE entry_id=?", (eid,))
+
+    # 6. Gifts (40) & Supports (41) -> `social_matrix_profile` + clear gifts activity_details dumps
+    for eid, title, raw_desc in conn.execute(
+        "SELECT id, title, description FROM content_entries WHERE category_id='gifts'"
+    ).fetchall():
+        try:
+            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+        except Exception:
+            fields = {}
+        liked: list[str] = []
+        disliked: list[str] = []
+        for k, v in fields.items():
+            items = [x.strip() for x in str(v or "").split("、") if x.strip()]
+            if "喜欢" in k:
+                liked.extend(items)
+            elif "讨厌" in k:
+                disliked.extend(items)
+        cm = chars_by_name.get(title.strip())
+        profile = {
+            "kind": "gifts",
+            "character_name": title.strip(),
+            "character_entry_id": cm[0] if cm else None,
+            "liked_items": liked,
+            "disliked_items": disliked,
+        }
+        conn.execute(
+            "UPDATE content_entries SET description=? WHERE id=?",
+            (json.dumps({"social_matrix_profile": profile}, ensure_ascii=False), eid),
+        )
+        conn.execute("UPDATE activity_details SET options_json=NULL, effects_json=NULL WHERE entry_id=?", (eid,))
+
+    for eid, title, raw_desc in conn.execute(
+        "SELECT id, title, description FROM content_entries WHERE category_id='supports'"
+    ).fetchall():
+        try:
+            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+        except Exception:
+            fields = {}
+        cm = chars_by_name.get(title.strip())
+        bonus_txt = str(fields.get("支援属性加成", "")).strip()
+        tiers: list[dict[str, str]] = []
+        cur_rank = ""
+        for ln in bonus_txt.splitlines():
+            ls = ln.strip()
+            if not ls:
+                continue
+            if ls.endswith(("：", ":")) and "支援属性" in ls:
+                cur_rank = ls.split("支援")[0].strip()
+            elif cur_rank:
+                tiers.append({"rank": cur_rank, "bonus": ls})
+                cur_rank = ""
+        partner_names: list[str] = []
+        for k, v in fields.items():
+            if "可支援对象" in k:
+                partner_names = [x.strip() for x in str(v or "").split("、") if x.strip()]
+                break
+        partners_out = []
+        for pn in partner_names:
+            pm = chars_by_name.get(pn)
+            partners_out.append({
+                "name": pn,
+                "entry_id": pm[0] if pm else None,
+                "image_asset": pm[2] if pm else None,
+            })
+        profile = {
+            "kind": "supports",
+            "character_name": title.strip(),
+            "character_entry_id": cm[0] if cm else None,
+            "support_tiers": tiers,
+            "partners": partners_out,
+        }
+        conn.execute(
+            "UPDATE content_entries SET description=? WHERE id=?",
+            (json.dumps({"social_matrix_profile": profile}, ensure_ascii=False), eid),
+        )
+
+    # 7. Chapters (55) -> structured `chapter_guide_profile` with full Chinese deployment & bosses
+    for eid, title, subtitle in conn.execute(
+        "SELECT id, title, COALESCE(subtitle,'') FROM content_entries WHERE category_id='chapters'"
+    ).fetchall():
+        cd = conn.execute(
+            "SELECT route, chapter_number, location, objective, defeat_condition, recommended_level, deployment_json, enemies_json "
+            "FROM chapter_details WHERE entry_id=? LIMIT 1",
+            (eid,),
+        ).fetchone()
+        if not cd:
+            continue
+
+        def read_json_field(s: str | None, k: str) -> str:
+            if not s:
+                return ""
+            try:
+                return str(json.loads(s).get(k, "")).strip()
+            except Exception:
+                return ""
+
+        bosses = read_json_field(cd[7], "主要头目")
+        new_units = read_json_field(cd[6], "新加入角色")
+        new_emblems = read_json_field(cd[6], "新登场纹章士")
+        gp = {
+            "kind": "chapter",
+            "group": cd[0] or subtitle,
+            "code": cd[1] or "",
+            "location": cd[2] or "",
+            "objective": cd[3] or "",
+            "defeat_condition": cd[4] or "",
+            "recommended_level": cd[5] or "",
+            "bosses": bosses,
+            "new_units": new_units,
+            "new_emblems": new_emblems,
+        }
+        sub_parts = [p for p in (cd[0] or subtitle, f"新纹章士：{new_emblems}" if new_emblems else "", f"入队：{new_units}" if new_units else "") if p]
+        conn.execute(
+            "UPDATE content_entries SET subtitle=?, description=? WHERE id=?",
+            (" · ".join(sub_parts[:2]), json.dumps({"chapter_guide_profile": gp}, ensure_ascii=False), eid),
+        )
+
+    # 8. DLC-Characters (40) -> structured `dlc_loadout_profile` (stopping 25-field raw wall)
+    stat_keys_ordered = ("Lv", "HP", "力量", "魔力", "技巧", "速度", "幸运", "防守", "魔防", "体格")
+    for eid, title, subtitle, raw_desc in conn.execute(
+        "SELECT id, title, COALESCE(subtitle,''), COALESCE(description,'') FROM content_entries WHERE category_id='dlc-characters'"
+    ).fetchall():
+        try:
+            fields = json.loads(raw_desc or "{}").get("fields", {}) or {}
+        except Exception:
+            fields = {}
+        cm = chars_by_name.get(title.strip())
+        join_ch = str(fields.get("主线加入章节") or subtitle).strip()
+        class_name = str(fields.get("兵种职业", "")).strip()
+        weapon_ranks = str(fields.get("武器等级", "")).strip()
+        personal_sk = str(fields.get("个人特技", "")).strip()
+        class_sk = str(fields.get("兵种特技", "")).strip()
+        detail_desc = str(fields.get("详细说明", "")).strip()
+        stats = [
+            {"stat": k, "value": _clean_num_text(fields[k])}
+            for k in stat_keys_ordered
+            if k in fields and _clean_num_text(fields[k]) not in ("", "-", "--")
+        ]
+        items = [
+            str(fields[k]).strip()
+            for k in ("物品1", "物品2", "物品3", "物品4", "物品5")
+            if fields.get(k) and str(fields[k]).strip() not in ("", "-", "--")
+        ]
+        loadout = {
+            "character_name": title.strip(),
+            "character_entry_id": cm[0] if cm else None,
+            "character_image_asset": cm[2] if cm else asset_map.get(eid),
+            "join_chapter": join_ch,
+            "class_name": class_name,
+            "weapon_ranks": weapon_ranks,
+            "personal_skill": personal_sk,
+            "class_skill": class_sk,
+            "items": items,
+            "stats": stats,
+            "detail_note": detail_desc,
+        }
+        new_sub = " · ".join(p for p in (join_ch, class_name, weapon_ranks) if p)
+        conn.execute(
+            "UPDATE content_entries SET subtitle=?, description=? WHERE id=?",
+            (new_sub, json.dumps({"dlc_loadout_profile": loadout}, ensure_ascii=False), eid),
+        )
+        if _has_table(conn, "character_details"):
+            conn.execute("UPDATE character_details SET base_stats_json=NULL WHERE entry_id=?", (eid,))
 
 
 def _translate_engage_objective(raw: str | None) -> str | None:
@@ -1821,10 +3122,10 @@ def _sanitize_engage_entries(conn: sqlite3.Connection) -> None:
     placeholders = ",".join("?" for _ in _RAW_SCREENSHOT_ASSET_ROLES)
     conn.execute(f"DELETE FROM entry_assets WHERE role IN ({placeholders})", _RAW_SCREENSHOT_ASSET_ROLES)
 
-    # 2. Clean Engage chapter_details objective hyperlink junk & English objectives
+    # 2. Clean Engage chapter_details objective, defeat_condition, deployment_json & enemies_json
     if _has_table(conn, "chapter_details"):
-        for entry_id, route, ch_num, obj in conn.execute(
-            "SELECT entry_id, route, chapter_number, objective FROM chapter_details"
+        for entry_id, route, ch_num, obj, defeat, deploy, enemies in conn.execute(
+            "SELECT entry_id, route, chapter_number, objective, defeat_condition, deployment_json, enemies_json FROM chapter_details"
         ).fetchall():
             new_route = {
                 "main_or_paralogue": "主线 / 外传",
@@ -1841,26 +3142,103 @@ def _sanitize_engage_entries(conn: sqlite3.Connection) -> None:
             elif ch_num and ch_num.startswith("Paralogue "):
                 new_ch = f"外传 {ch_num[10:].strip()}"
             new_obj = _translate_engage_objective(obj)
+            new_defeat = _translate_engage_defeat_condition(defeat)
+
+            new_deploy = deploy
+            if deploy and deploy.strip().startswith("{"):
+                try:
+                    d_obj = json.loads(deploy)
+                    clean_d: dict[str, str] = {}
+                    _translate_engage_entity_list(d_obj.get("new_emblems")) and clean_d.__setitem__(
+                        "新登场纹章士", _translate_engage_entity_list(d_obj.get("new_emblems")) or ""
+                    )
+                    _translate_engage_entity_list(d_obj.get("new_units")) and clean_d.__setitem__(
+                        "新加入角色", _translate_engage_entity_list(d_obj.get("new_units")) or ""
+                    )
+                    new_deploy = json.dumps(clean_d, ensure_ascii=False) if clean_d else None
+                except Exception:
+                    pass
+
+            new_enemies = enemies
+            if enemies and enemies.strip().startswith("{"):
+                try:
+                    e_obj = json.loads(enemies)
+                    clean_e: dict[str, str] = {}
+                    bosses_zh = _translate_engage_entity_list(e_obj.get("bosses"))
+                    if bosses_zh:
+                        clean_e["主要头目"] = bosses_zh
+                    new_enemies = json.dumps(clean_e, ensure_ascii=False) if clean_e else None
+                except Exception:
+                    pass
+
             conn.execute(
-                "UPDATE chapter_details SET route=?, chapter_number=?, objective=? WHERE entry_id=?",
-                (new_route, new_ch, new_obj, entry_id),
+                "UPDATE chapter_details SET route=?, chapter_number=?, objective=?, defeat_condition=?, deployment_json=?, enemies_json=? WHERE entry_id=?",
+                (new_route, new_ch, new_obj, new_defeat, new_deploy, new_enemies, entry_id),
             )
 
-    # 3. Clean Engage mechanic_details JSON blobs in rule_description & formula_text
+    # 3. Clean Engage mechanic_details JSON blobs & strip redundant parameters_json
     if _has_table(conn, "mechanic_details"):
-        for entry_id, mtype, gver, rule_desc, formula_txt in conn.execute(
-            "SELECT entry_id, mechanic_type, game_version, rule_description, formula_text FROM mechanic_details"
+        for entry_id, mtype, gver, rule_desc, formula_txt, params_json in conn.execute(
+            "SELECT entry_id, mechanic_type, game_version, rule_description, formula_text, parameters_json FROM mechanic_details"
         ).fetchall():
             new_rule = _flatten_json_obj_to_text(rule_desc)
             new_formula = _flatten_json_obj_to_text(formula_txt)
             new_gver = None if (gver and "workbook" in gver.lower()) else gver
+            cat_row = conn.execute("SELECT category_id FROM content_entries WHERE id=?", (entry_id,)).fetchone()
+            new_params = None if (cat_row and cat_row[0] == "game-mechanics") else params_json
             conn.execute(
-                "UPDATE mechanic_details SET game_version=?, rule_description=?, formula_text=? WHERE entry_id=?",
-                (new_gver, new_rule, new_formula, entry_id),
+                "UPDATE mechanic_details SET game_version=?, rule_description=?, formula_text=?, parameters_json=? WHERE entry_id=?",
+                (new_gver, new_rule, new_formula, new_params, entry_id),
             )
 
+    # 3b. Clean Engage skills/equipment/achievements/community ratings raw metadata
+    if _has_table(conn, "skill_details"):
+        conn.execute(
+            "UPDATE skill_details SET effect_json=NULL WHERE entry_id IN (SELECT id FROM content_entries WHERE category_id='skills')"
+        )
+        for ceid, eff_raw in conn.execute(
+            "SELECT e.id, s.effect_json FROM content_entries e JOIN skill_details s ON s.entry_id=e.id WHERE e.category_id='community-skill-ratings'"
+        ).fetchall():
+            if eff_raw and eff_raw.strip().startswith("{"):
+                try:
+                    eo = json.loads(eff_raw)
+                    clean_c = {}
+                    if eo.get("rating_group_label"):
+                        clean_c["实用度评级"] = f"{eo['rating_group_label']} 级"
+                    if eo.get("rating_scope"):
+                        clean_c["评测范围"] = str(eo["rating_scope"])
+                    if eo.get("source_attribution"):
+                        clean_c["来源署名"] = str(eo["source_attribution"])
+                    if eo.get("source_note"):
+                        clean_c["说明"] = str(eo["source_note"])
+                    conn.execute(
+                        "UPDATE skill_details SET effect_json=? WHERE entry_id=?",
+                        (json.dumps(clean_c, ensure_ascii=False) if clean_c else None, ceid),
+                    )
+                except Exception:
+                    pass
+
+    if _has_table(conn, "achievement_details"):
+        for aeid, atype in conn.execute("SELECT entry_id, achievement_type FROM achievement_details").fetchall():
+            clean_type = re.sub(r"\s*（共计\d+个）\s*", "", (atype or "")).replace("\n", "").strip()
+            conn.execute(
+                "UPDATE achievement_details SET achievement_type=?, notes=NULL WHERE entry_id=?",
+                (clean_type or None, aeid),
+            )
+
+    if _has_table(conn, "equipment_details"):
+        # Replace bogus "图片" subtype in weapons with real weapon type
+        for weid, eq_type, subtype in conn.execute(
+            "SELECT e.id, eq.equipment_type, eq.subtype FROM content_entries e JOIN equipment_details eq ON eq.entry_id=e.id WHERE e.category_id IN ('weapons', 'items')"
+        ).fetchall():
+            clean_et = (eq_type or "").replace("\n", " ").replace("（可装备）", "").replace("（结合）", "").strip()
+            new_sub = None if (subtype == "图片" or not subtype) else subtype
+            if not new_sub and clean_et:
+                new_sub = clean_et
+            conn.execute("UPDATE equipment_details SET equipment_type=?, subtype=? WHERE entry_id=?", (clean_et or eq_type, new_sub, weid))
+
     # 4. Global sweep of content_entries across ALL Engage categories
-    skip_cats = {"characters", "emblems", "classes", "country-investment", "growth-mechanics", "weapon-proficiency", "paralogues"}
+    skip_cats = {"characters", "emblems", "classes", "country-investment", "growth-mechanics", "weapon-proficiency", "paralogues", "meals", "dlc-chapters", "well-drops"}
     rows = conn.execute(
         "SELECT id, category_id, title, subtitle, description, search_text FROM content_entries"
     ).fetchall()
@@ -1952,32 +3330,64 @@ def _sanitize_engage_entries(conn: sqlite3.Connection) -> None:
                         clean_fields[_clean_engage_field_key(k)] = val
         elif cat == "weapons":
             w_type = str(fields.get("武器类型", "")).replace("\n", " ").strip()
-            if w_type and w_type not in ("-", "--"):
-                clean_fields["武器类型"] = w_type
             w_range = _format_range_zh(fields.get("武器基础信息 / 射程"))
+            rank_v = _clean_num_text(fields.get("武器基础信息 / 所需武器等级", "")).strip()
+            # Keep non-numeric descriptive lore/effects only (numeric/acquisition already live in equipment_details)
             for src_k, dst_k in (
-                ("武器基础信息 / 所需武器等级", "所需武器等级"),
                 ("武器基础信息 / 特效", "特效"),
                 ("详细说明", "详细说明"),
-                ("武器基础信息 / 获取途径", "获取途径"),
             ):
                 raw_v = _clean_num_text(fields.get(src_k, "")).strip()
-                if not raw_v or raw_v in ("-", "--"):
-                    continue
-                if dst_k == "获取途径":
-                    lines = [ln.strip() for ln in raw_v.splitlines() if ln.strip() and not ln.strip().endswith(("：", ":")) and not ln.strip().endswith(":-")]
-                    raw_v = "\n".join(lines)
-                if raw_v:
+                if raw_v and raw_v not in ("-", "--"):
                     clean_fields[dst_k] = raw_v
-            # Keep compact subtitle with weapon type, rank and range
             sub_bits = [
-                clean_fields.get("武器类型", ""),
-                clean_fields.get("所需武器等级", ""),
+                w_type if w_type and w_type not in ("-", "--") else "",
+                rank_v if rank_v and rank_v not in ("-", "--") else "",
                 f"射程 {w_range}" if w_range else "",
             ]
             sub_clean = " · ".join(p for p in sub_bits if p)
             if sub_clean:
                 new_sub = sub_clean
+        elif cat == "items":
+            # Keep concise subtitle only; full price/uses/effect/acquisition live cleanly in equipment_details
+            price_v = _clean_num_text(fields.get("价格", "")).strip()
+            uses_v = _clean_num_text(fields.get("使用次数", "")).strip()
+            sub_parts = [
+                f"使用 {uses_v} 次" if uses_v and uses_v not in ("-", "--") else "",
+                f"价格 {price_v}G" if price_v and price_v not in ("-", "--") else "",
+            ]
+            new_sub = " · ".join(p for p in sub_parts if p) or "消耗品与道具"
+            clean_fields = {}
+        elif cat == "achievements":
+            # achievement_details already exposes type, requirement, and reward neatly
+            a_type_row = conn.execute(
+                "SELECT achievement_type, reward FROM achievement_details WHERE entry_id=?", (eid,)
+            ).fetchone()
+            if a_type_row:
+                at_clean = (a_type_row[0] or "").strip()
+                rw_clean = _clean_num_text(a_type_row[1] or "")
+                new_sub = " · ".join(p for p in (at_clean, f"奖励 {rw_clean} 牵绊碎片" if rw_clean else "") if p)
+            clean_fields = {}
+        elif cat == "game-mechanics":
+            # mechanic_details already holds mechanic_type and rule_description
+            rel_item = str(fields.get("相关项目", "")).strip()
+            detail_txt = str(fields.get("详细说明", "")).strip()
+            if rel_item and not new_sub:
+                new_sub = rel_item if rel_item != new_title else "战斗与机制计算规则"
+            if detail_txt and detail_txt == rel_item:
+                clean_fields = {}
+            elif detail_txt:
+                clean_fields = {"详细说明": detail_txt}
+            # Sync clean rule_description without duplicating title
+            if _has_table(conn, "mechanic_details"):
+                conn.execute(
+                    "UPDATE mechanic_details SET rule_description=? WHERE entry_id=?",
+                    (detail_txt or new_title, eid),
+                )
+        elif cat == "chapters":
+            # Chapter guide built cleanly from chapter_details in _enrich_engage_structured_profiles
+            clean_fields = {}
+            pass
         else:
             for k, v in fields.items():
                 if isinstance(v, dict):
@@ -2003,14 +3413,39 @@ def _sanitize_engage_entries(conn: sqlite3.Connection) -> None:
                     clean_fields[ck] = val
             if cat == "skills":
                 sk_type = clean_fields.get("特技类型", "").strip()
-                if sk_type and not new_sub:
-                    new_sub = sk_type
+                emblem_v = clean_fields.get("纹章士", "").strip()
+                sp_v = clean_fields.get("继承SP", "").strip()
+                sub_parts = [
+                    sk_type,
+                    emblem_v if emblem_v and emblem_v not in ("-", "--") else "",
+                    f"{sp_v} SP" if sp_v and sp_v not in ("-", "--") else "",
+                ]
+                new_sub = " · ".join(p for p in sub_parts if p) or new_sub
                 eff_txt = clean_fields.get("详细效果说明", "")
                 rng_m = re.search(r"射程\s*(\d+\s*[~～-]\s*\d+)", eff_txt)
                 if rng_m and "射程" not in clean_fields:
                     fmt_r = _format_range_zh(rng_m.group(1))
                     if fmt_r:
                         clean_fields["射程"] = fmt_r
+                # Keep only unique fields not duplicated in skill_details
+                clean_fields = {k: v for k, v in clean_fields.items() if k in ("射程",)}
+            elif cat in ("animal-drops", "relay-trials", "enchanter-effects"):
+                if cat == "animal-drops":
+                    a_type = clean_fields.get("动物类型", "")
+                    a_drop = clean_fields.get("动物产出", "")
+                    new_sub = " · ".join(p for p in (a_type, f"产出：{a_drop}" if a_drop else "") if p)
+                    clean_fields = {k: v for k, v in clean_fields.items() if k != "动物名称"}
+                elif cat == "relay-trials":
+                    r_rew = clean_fields.get("奖励", "")
+                    new_sub = f"称号奖励：{r_rew}" if r_rew else "连战试炼称号"
+                    clean_fields = {k: v for k, v in clean_fields.items() if k != "称号"}
+                elif cat == "enchanter-effects":
+                    new_sub = "附魔师 · 极限活用与武器共鸣"
+                if _has_table(conn, "activity_details"):
+                    conn.execute(
+                        "UPDATE activity_details SET options_json=NULL, effects_json=NULL WHERE entry_id=?",
+                        (eid,),
+                    )
 
         # Clean subtitle trailing .0 (e.g. "艾黛尔贾特 / 1.0")
         if new_sub:
@@ -4323,12 +5758,16 @@ def prepare_single_game_pack(
                     _consolidate_engage_country_investment(conn)
                     _consolidate_engage_growth_mechanics(conn)
                     _consolidate_engage_paralogues(conn)
+                    _consolidate_engage_meals(conn)
+                    _consolidate_engage_dlc_chapters(conn)
+                    _consolidate_engage_well_drops(conn)
                     _sanitize_engage_entries(conn)
                     _cleanup_engage_bond_rings(conn)
                     if source_assets_root:
                         engage_wiki_conversions, engage_rank_files = _register_engage_wiki_icons(
                             conn, source_assets_root,
                         )
+                    _enrich_engage_structured_profiles(conn)
                 if game_id == "three-houses":
                     th_skill_meta: dict[str, dict[str, Any]] = {}
                     if source_assets_root:
@@ -4376,6 +5815,8 @@ def prepare_single_game_pack(
                     conn.execute("CREATE INDEX IF NOT EXISTS idx_class_details_tier ON class_details(tier, entry_id)")
                 if _has_table(conn, "activity_details"):
                     conn.execute("CREATE INDEX IF NOT EXISTS idx_activity_details_type ON activity_details(activity_type, entry_id)")
+                if _has_table(conn, "bond_ring_details"):
+                    conn.execute("CREATE INDEX IF NOT EXISTS idx_bond_ring_emblem_rank ON bond_ring_details(emblem_name, ring_rank, entry_id)")
                 conn.execute("DELETE FROM content_metadata WHERE key IN ('stripped_workbook_cells','pack_flavor')")
                 conn.execute("INSERT INTO content_metadata VALUES('pack_flavor','android-readonly')")
                 conn.execute("INSERT INTO content_metadata VALUES('stripped_workbook_cells','1')")

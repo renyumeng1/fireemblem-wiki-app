@@ -334,7 +334,18 @@ val resolvedVersionName: String = providers.gradleProperty("versionNameOverride"
     .orNull
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
-    ?: "0.2.0"
+    ?: rootProject.file("VERSION")
+        .takeIf { it.isFile }
+        ?.readText()
+        ?.trim()
+        ?.removePrefix("v")
+        ?.takeIf { it.isNotEmpty() }
+    ?: "0.3.0"
+
+val optionalDebugAppIdSuffix: String? = providers.gradleProperty("debugAppIdSuffix")
+    .orNull
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
 
 val releaseKeystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
 val releaseKeystorePassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
@@ -373,6 +384,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (optionalDebugAppIdSuffix != null) {
+                applicationIdSuffix = optionalDebugAppIdSuffix
+            }
+        }
         release {
             isMinifyEnabled = false
             if (hasReleaseSigning) {

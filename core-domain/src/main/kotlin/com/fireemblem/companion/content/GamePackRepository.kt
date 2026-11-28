@@ -251,6 +251,238 @@ data class GamePackEntryDetail(
     val characterWiki: GamePackCharacterWikiData? = null,
     val supportConversations: List<SupportRankConversation> = emptyList(),
     val teaPartyGuide: GamePackTeaPartyGuide? = null,
+    val emblemWiki: GamePackEmblemWikiData? = null,
+    val bondRing: GamePackBondRingData? = null,
+    val chapterGuide: GamePackChapterGuideData? = null,
+    val mealGuide: GamePackMealData? = null,
+    val engravingGuide: GamePackEngravingData? = null,
+    val investmentGuide: GamePackInvestmentData? = null,
+    val proficiencyGuide: GamePackProficiencyData? = null,
+    val socialMatrix: GamePackSocialMatrixData? = null,
+    val dlcLoadout: GamePackDlcLoadoutData? = null,
+)
+
+data class GamePackStyleBonus(
+    val style: String,
+    val effect: String,
+)
+
+data class GamePackEmblemAbility(
+    val level: String,
+    val kind: String = "",
+    val name: String,
+    val description: String,
+    val sp: String? = null,
+    val weaponEntryId: String? = null,
+    val styleBonuses: List<GamePackStyleBonus> = emptyList(),
+)
+
+data class GamePackEmblemMilestone(
+    val level: String,
+    val kind: String,
+    val name: String,
+    val description: String,
+)
+
+data class GamePackEmblemEngravingSummary(
+    val entryId: String,
+    val name: String,
+    val might: String,
+    val hit: String,
+    val crit: String,
+    val avoid: String,
+    val dodge: String,
+    val weight: String,
+)
+
+data class GamePackEmblemParalogueLink(
+    val entryId: String,
+    val title: String,
+    val code: String,
+    val location: String,
+)
+
+data class GamePackEmblemRingLink(
+    val entryId: String,
+    val name: String,
+    val skillName: String,
+    val skillEffect: String,
+    val imageAsset: String? = null,
+)
+
+data class GamePackEmblemWikiData(
+    val name: String,
+    val isDlc: Boolean = false,
+    val originGame: String = "",
+    val joinChapter: String = "",
+    val joinCondition: String = "",
+    val voiceActor: String = "",
+    val bio: String = "",
+    val maxBondStats: List<Pair<String, String>> = emptyList(),
+    val engageAttack: GamePackEmblemAbility? = null,
+    val engageSkills: List<GamePackEmblemAbility> = emptyList(),
+    val engageWeapons: List<GamePackEmblemAbility> = emptyList(),
+    val syncSkills: List<GamePackEmblemAbility> = emptyList(),
+    val inheritedSkills: List<GamePackEmblemAbility> = emptyList(),
+    val bondMilestones: List<GamePackEmblemMilestone> = emptyList(),
+    val engraving: GamePackEmblemEngravingSummary? = null,
+    val paralogue: GamePackEmblemParalogueLink? = null,
+    val sRankRings: List<GamePackEmblemRingLink> = emptyList(),
+)
+
+data class GamePackBondRingRankVariant(
+    val rank: String,
+    val entryId: String,
+    val statBonuses: List<Pair<String, String>> = emptyList(),
+    val skillName: String? = null,
+    val skillEffect: String? = null,
+)
+
+data class GamePackBondRingData(
+    val name: String,
+    val emblemName: String,
+    val emblemEntryId: String? = null,
+    val emblemImageAsset: String? = null,
+    val rank: String,
+    val statBonuses: List<Pair<String, String>> = emptyList(),
+    val skillName: String? = null,
+    val skillEffect: String? = null,
+    val synthesisTip: String = "",
+    val variants: List<GamePackBondRingRankVariant> = emptyList(),
+)
+
+data class GamePackChapterRewardItem(
+    val source: String,
+    val detail: String,
+)
+
+data class GamePackDlcGuestUnit(
+    val name: String,
+    val className: String,
+    val personalSkill: String,
+    val personalSkillDesc: String,
+    val specialWeapons: List<Pair<String, String>> = emptyList(),
+)
+
+data class GamePackChapterGuideData(
+    val kind: String,
+    val group: String = "",
+    val code: String = "",
+    val location: String = "",
+    val unlockCondition: String = "",
+    val objective: String = "",
+    val defeatCondition: String = "",
+    val recommendedLevel: String = "",
+    val relatedName: String = "",
+    val relatedEntryId: String? = null,
+    val relatedImageAsset: String? = null,
+    val keyReward: String = "",
+    val bosses: String = "",
+    val newUnits: String = "",
+    val newEmblems: String = "",
+    val recoveredBracelets: List<String> = emptyList(),
+    val guestUnits: List<GamePackDlcGuestUnit> = emptyList(),
+    val rewards: List<GamePackChapterRewardItem> = emptyList(),
+)
+
+data class GamePackMealPrefixEffect(
+    val grade: String,
+    val prefix: String,
+    val allEffect: String? = null,
+    val conditionEffect: String? = null,
+    val entryId: String? = null,
+)
+
+data class GamePackMealChefLink(
+    val name: String,
+    val entryId: String,
+    val imageAsset: String? = null,
+)
+
+data class GamePackMealData(
+    val mode: String,
+    val name: String = "",
+    val characterEntryId: String? = null,
+    val characterImageAsset: String? = null,
+    val veryGoodDish: String = "",
+    val goodDish: String = "",
+    val experiencedDishes: List<String> = emptyList(),
+    val challengingDish: String = "",
+    val prefixes: List<GamePackMealPrefixEffect> = emptyList(),
+    val likedDishes: List<String> = emptyList(),
+    val dislikedDishes: List<String> = emptyList(),
+    val grade: String = "",
+    val prefix: String = "",
+    val allEffect: String? = null,
+    val conditionEffect: String? = null,
+    val chefs: List<GamePackMealChefLink> = emptyList(),
+)
+
+data class GamePackEngravingData(
+    val name: String,
+    val emblemName: String,
+    val emblemEntryId: String? = null,
+    val emblemImageAsset: String? = null,
+    val might: String = "0",
+    val hit: String = "0",
+    val crit: String = "0",
+    val avoid: String = "0",
+    val dodge: String = "0",
+    val weight: String = "0",
+)
+
+data class GamePackInvestmentTier(
+    val level: String,
+    val cost: String,
+    val totalCost: String,
+    val rewards: String? = null,
+    val exploration: String? = null,
+    val encounters: String? = null,
+)
+
+data class GamePackInvestmentData(
+    val nation: String,
+    val overview: String = "",
+    val maxTotalGold: String = "",
+    val tiers: List<GamePackInvestmentTier> = emptyList(),
+)
+
+data class GamePackProficiencyMentor(
+    val emblemName: String,
+    val emblemEntryId: String? = null,
+    val emblemImageAsset: String? = null,
+    val bondLevel: String,
+    val chapters: String,
+)
+
+data class GamePackProficiencyData(
+    val title: String,
+    val iconAsset: String? = null,
+    val mentors: List<GamePackProficiencyMentor> = emptyList(),
+)
+
+data class GamePackSocialMatrixData(
+    val kind: String,
+    val characterName: String,
+    val characterEntryId: String? = null,
+    val likedItems: List<String> = emptyList(),
+    val dislikedItems: List<String> = emptyList(),
+    val supportTiers: List<Pair<String, String>> = emptyList(),
+    val partners: List<GamePackSocialPartner> = emptyList(),
+)
+
+data class GamePackDlcLoadoutData(
+    val characterName: String,
+    val characterEntryId: String? = null,
+    val characterImageAsset: String? = null,
+    val joinChapter: String = "",
+    val className: String = "",
+    val weaponRanks: String = "",
+    val personalSkill: String = "",
+    val classSkill: String = "",
+    val items: List<String> = emptyList(),
+    val stats: List<Pair<String, String>> = emptyList(),
+    val detailNote: String = "",
 )
 
 interface GamePackRepository : AutoCloseable {

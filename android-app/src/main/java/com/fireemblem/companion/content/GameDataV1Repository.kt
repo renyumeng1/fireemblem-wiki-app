@@ -195,8 +195,8 @@ class GameDataV1Repository private constructor(
                 }
             }
         }
-        "equipment", "weapons" -> {
-            val preferred = listOf("黑魔法", "暗魔法", "白魔法", "剑术", "枪术", "斧术", "弓术", "格斗", "剑", "枪", "斧", "弓", "短剑", "魔道书", "杖", "体术", "装备", "道具")
+        "equipment", "weapons", "well-drops" -> {
+            val preferred = listOf("黑魔法", "暗魔法", "白魔法", "剑术", "枪术", "斧术", "弓术", "格斗", "剑", "枪", "斧", "弓", "短剑", "魔道书", "杖", "体术", "结合武器", "龙化武器", "炮弹", "转职道具", "能力药", "甜品系列武器", "装备", "道具")
             val raw = database.rawQuery(
                 "SELECT ed.subtype, COUNT(*) " +
                     "FROM equipment_details ed JOIN content_entries e ON e.id = ed.entry_id " +
@@ -216,9 +216,9 @@ class GameDataV1Repository private constructor(
                     val idx = preferred.indexOf(opt.label)
                     if (idx >= 0) idx else preferred.size
                 }.thenByDescending { it.count },
-            ).take(10)
+            ).take(12)
         }
-        "chapters", "battles" -> {
+        "chapters", "battles", "paralogues" -> {
             val fromRoute = database.rawQuery(
                 "SELECT cd.route, COUNT(*) " +
                     "FROM chapter_details cd JOIN content_entries e ON e.id = cd.entry_id " +
@@ -252,13 +252,69 @@ class GameDataV1Repository private constructor(
                 }
             }
         }
-        "social" -> database.rawQuery(
+        "emblems" -> database.rawQuery(
+            "SELECT CASE WHEN e.subtitle LIKE 'DLC%' THEN 'DLC 纹章士' ELSE '主线纹章士' END AS grp, COUNT(*) " +
+                "FROM content_entries e WHERE e.category_id = 'emblems' GROUP BY grp ORDER BY grp DESC",
+            null,
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val grp = cursor.getString(0)
+                    add(GamePackFilterOption(value = "emb:$grp", label = grp, count = cursor.getInt(1)))
+                }
+            }
+        }
+        "bond-rings" -> buildList {
+            val sSkillCnt = database.rawQuery(
+                "SELECT COUNT(*) FROM bond_ring_details b JOIN content_entries e ON e.id = b.entry_id " +
+                    "WHERE e.category_id='bond-rings' AND b.ring_rank='S' AND b.skill_name IS NOT NULL AND trim(b.skill_name)!=''",
+                null,
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            if (sSkillCnt > 0) add(GamePackFilterOption(value = "br:s_skill", label = "S 级专属特技", count = sSkillCnt))
+
+            database.rawQuery(
+                "SELECT b.ring_rank, COUNT(*) FROM bond_ring_details b JOIN content_entries e ON e.id = b.entry_id " +
+                    "WHERE e.category_id='bond-rings' AND b.ring_rank IN ('S','A','B','C') GROUP BY b.ring_rank",
+                null,
+            ).use { c ->
+                val rankMap = mutableMapOf<String, Int>()
+                while (c.moveToNext()) rankMap[c.getString(0)] = c.getInt(1)
+                listOf("S", "A", "B", "C").forEach { rk ->
+                    rankMap[rk]?.let { cnt -> add(GamePackFilterOption(value = "brrank:$rk", label = "$rk 级", count = cnt)) }
+                }
+            }
+            database.rawQuery(
+                "SELECT b.emblem_name, COUNT(*) FROM bond_ring_details b JOIN content_entries e ON e.id = b.entry_id " +
+                    "WHERE e.category_id='bond-rings' AND b.emblem_name IS NOT NULL AND trim(b.emblem_name)!='' " +
+                    "GROUP BY b.emblem_name ORDER BY COUNT(*) DESC LIMIT 12",
+                null,
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val emb = c.getString(0).trim()
+                    add(GamePackFilterOption(value = "bremb:$emb", label = emb, count = c.getInt(1)))
+                }
+            }
+        }
+        "achievements" -> database.rawQuery(
+            "SELECT a.achievement_type, COUNT(*) FROM achievement_details a JOIN content_entries e ON e.id = a.entry_id " +
+                "WHERE e.category_id='achievements' AND a.achievement_type IS NOT NULL AND trim(a.achievement_type)!='' " +
+                "GROUP BY a.achievement_type ORDER BY COUNT(*) DESC",
+            null,
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val tp = c.getString(0).trim()
+                    add(GamePackFilterOption(value = "ach:$tp", label = tp, count = c.getInt(1)))
+                }
+            }
+        }
+        "social", "meals" -> database.rawQuery(
             "SELECT a.activity_type, COUNT(*) " +
                 "FROM activity_details a JOIN content_entries e ON e.id = a.entry_id " +
-                "WHERE e.category_id = 'social' AND a.activity_type IS NOT NULL AND trim(a.activity_type) != '' " +
+                "WHERE e.category_id = ? AND a.activity_type IS NOT NULL AND trim(a.activity_type) != '' " +
                 "GROUP BY a.activity_type " +
-                "ORDER BY CASE WHEN a.activity_type = '茶会指南' THEN 0 ELSE 1 END, COUNT(*) DESC, a.activity_type",
-            null,
+                "ORDER BY CASE WHEN a.activity_type IN ('茶会指南', '主厨指南') THEN 0 ELSE 1 END, COUNT(*) DESC, a.activity_type",
+            arrayOf(categoryId),
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
@@ -281,30 +337,47 @@ class GameDataV1Repository private constructor(
         val group = request.filterGroup?.trim()?.takeIf { it.isNotEmpty() }
         val groupArg = when {
             group == null -> null
+            group == "br:s_skill" -> null
             group.startsWith("route:") -> group.removePrefix("route:")
             group.startsWith("stype:") -> group.removePrefix("stype:")
             group.startsWith("eqsub:") -> group.removePrefix("eqsub:")
             group.startsWith("atype:") -> group.removePrefix("atype:")
+            group.startsWith("emb:") -> group.removePrefix("emb:")
+            group.startsWith("brrank:") -> group.removePrefix("brrank:")
+            group.startsWith("bremb:") -> group.removePrefix("bremb:")
+            group.startsWith("ach:") -> group.removePrefix("ach:")
             else -> group
         }
         val fuzzyTokens = if (query.isNotEmpty()) FuzzyMatcher.tokenize(query) else emptyList()
+        fun appendGroupFilter(target: MutableList<String>) {
+            if (group == null) return
+            when {
+                request.categoryId == "characters" -> target += "EXISTS (SELECT 1 FROM character_details cd WHERE cd.entry_id=e.id AND cd.affiliation=?)"
+                request.categoryId == "classes" -> target += "EXISTS (SELECT 1 FROM class_details cd WHERE cd.entry_id=e.id AND cd.tier=?)"
+                request.categoryId == "skills" && group.startsWith("stype:") ->
+                    target += "EXISTS (SELECT 1 FROM skill_details sd WHERE sd.entry_id=e.id AND sd.skill_type=?)"
+                request.categoryId in setOf("equipment", "weapons", "well-drops") && group.startsWith("eqsub:") ->
+                    target += "EXISTS (SELECT 1 FROM equipment_details ed WHERE ed.entry_id=e.id AND ed.subtype=?)"
+                request.categoryId in setOf("chapters", "battles", "paralogues") && group.startsWith("route:") ->
+                    target += "EXISTS (SELECT 1 FROM chapter_details cd WHERE cd.entry_id=e.id AND cd.route=?)"
+                request.categoryId in setOf("social", "meals") && group.startsWith("atype:") ->
+                    target += "EXISTS (SELECT 1 FROM activity_details ad WHERE ad.entry_id=e.id AND ad.activity_type=?)"
+                request.categoryId == "emblems" && group.startsWith("emb:") ->
+                    target += "COALESCE(e.subtitle,'') LIKE ? || '%'"
+                request.categoryId == "bond-rings" && group == "br:s_skill" ->
+                    target += "EXISTS (SELECT 1 FROM bond_ring_details br WHERE br.entry_id=e.id AND br.ring_rank='S' AND br.skill_name IS NOT NULL AND trim(br.skill_name)!='')"
+                request.categoryId == "bond-rings" && group.startsWith("brrank:") ->
+                    target += "EXISTS (SELECT 1 FROM bond_ring_details br WHERE br.entry_id=e.id AND br.ring_rank=?)"
+                request.categoryId == "bond-rings" && group.startsWith("bremb:") ->
+                    target += "EXISTS (SELECT 1 FROM bond_ring_details br WHERE br.entry_id=e.id AND br.emblem_name=?)"
+                request.categoryId == "achievements" && group.startsWith("ach:") ->
+                    target += "EXISTS (SELECT 1 FROM achievement_details ac WHERE ac.entry_id=e.id AND ac.achievement_type=?)"
+                else -> target += "e.subtitle=?"
+            }
+        }
         val filters = buildList {
             if (request.categoryId != null) add("e.category_id=?")
-            if (group != null) {
-                when {
-                    request.categoryId == "characters" -> add("EXISTS (SELECT 1 FROM character_details cd WHERE cd.entry_id=e.id AND cd.affiliation=?)")
-                    request.categoryId == "classes" -> add("EXISTS (SELECT 1 FROM class_details cd WHERE cd.entry_id=e.id AND cd.tier=?)")
-                    request.categoryId == "skills" && group.startsWith("stype:") ->
-                        add("EXISTS (SELECT 1 FROM skill_details sd WHERE sd.entry_id=e.id AND sd.skill_type=?)")
-                    (request.categoryId == "equipment" || request.categoryId == "weapons") && group.startsWith("eqsub:") ->
-                        add("EXISTS (SELECT 1 FROM equipment_details ed WHERE ed.entry_id=e.id AND ed.subtype=?)")
-                    (request.categoryId == "chapters" || request.categoryId == "battles") && group.startsWith("route:") ->
-                        add("EXISTS (SELECT 1 FROM chapter_details cd WHERE cd.entry_id=e.id AND cd.route=?)")
-                    request.categoryId == "social" && group.startsWith("atype:") ->
-                        add("EXISTS (SELECT 1 FROM activity_details ad WHERE ad.entry_id=e.id AND ad.activity_type=?)")
-                    else -> add("e.subtitle=?")
-                }
-            }
+            appendGroupFilter(this)
             if (query.isNotEmpty()) {
                 val hay = "lower(e.search_text || ' ' || e.title || ' ' || COALESCE(e.title_en,''))"
                 val tokenExpr = if (fuzzyTokens.size >= 2) {
@@ -331,21 +404,7 @@ class GameDataV1Repository private constructor(
         if (query.isNotEmpty() && total == 0) {
             val baseFilters = buildList {
                 if (request.categoryId != null) add("e.category_id=?")
-                if (group != null) {
-                    when {
-                        request.categoryId == "characters" -> add("EXISTS (SELECT 1 FROM character_details cd WHERE cd.entry_id=e.id AND cd.affiliation=?)")
-                        request.categoryId == "classes" -> add("EXISTS (SELECT 1 FROM class_details cd WHERE cd.entry_id=e.id AND cd.tier=?)")
-                        request.categoryId == "skills" && group.startsWith("stype:") ->
-                            add("EXISTS (SELECT 1 FROM skill_details sd WHERE sd.entry_id=e.id AND sd.skill_type=?)")
-                        (request.categoryId == "equipment" || request.categoryId == "weapons") && group.startsWith("eqsub:") ->
-                            add("EXISTS (SELECT 1 FROM equipment_details ed WHERE ed.entry_id=e.id AND ed.subtype=?)")
-                        (request.categoryId == "chapters" || request.categoryId == "battles") && group.startsWith("route:") ->
-                            add("EXISTS (SELECT 1 FROM chapter_details cd WHERE cd.entry_id=e.id AND cd.route=?)")
-                        request.categoryId == "social" && group.startsWith("atype:") ->
-                            add("EXISTS (SELECT 1 FROM activity_details ad WHERE ad.entry_id=e.id AND ad.activity_type=?)")
-                        else -> add("e.subtitle=?")
-                    }
-                }
+                appendGroupFilter(this)
             }.joinToString(" AND ").ifEmpty { "1=1" }
             val baseArgs = buildList {
                 request.categoryId?.let(::add)
@@ -521,6 +580,15 @@ class GameDataV1Repository private constructor(
         val sections = mutableListOf<GamePackDetailSection>()
         var isCommunityOpinion = summary.categoryId == "community-skill-ratings"
         var teaPartyGuide: GamePackTeaPartyGuide? = null
+        var emblemWiki: GamePackEmblemWikiData? = null
+        var bondRing: GamePackBondRingData? = null
+        var chapterGuide: GamePackChapterGuideData? = null
+        var mealGuide: GamePackMealData? = null
+        var engravingGuide: GamePackEngravingData? = null
+        var investmentGuide: GamePackInvestmentData? = null
+        var proficiencyGuide: GamePackProficiencyData? = null
+        var socialMatrix: GamePackSocialMatrixData? = null
+        var dlcLoadout: GamePackDlcLoadoutData? = null
 
         if (rawDesc.isNotBlank()) {
             val jsonObj = runCatching { JSONObject(rawDesc) }.getOrNull()
@@ -536,6 +604,15 @@ class GameDataV1Repository private constructor(
                         isDlcOrPatch = jsonObj.optBoolean("is_dlc_or_patch", false),
                     )
                 }
+                jsonObj.optJSONObject("emblem_profile")?.let { emblemWiki = parseEmblemWiki(it) }
+                jsonObj.optJSONObject("bond_ring_profile")?.let { bondRing = parseBondRing(it) }
+                jsonObj.optJSONObject("chapter_guide_profile")?.let { chapterGuide = parseChapterGuide(it) }
+                jsonObj.optJSONObject("meal_guide")?.let { mealGuide = parseMealGuide(it) }
+                jsonObj.optJSONObject("engraving_profile")?.let { engravingGuide = parseEngraving(it) }
+                jsonObj.optJSONObject("investment_profile")?.let { investmentGuide = parseInvestment(it) }
+                jsonObj.optJSONObject("proficiency_profile")?.let { proficiencyGuide = parseProficiency(it) }
+                jsonObj.optJSONObject("social_matrix_profile")?.let { socialMatrix = parseSocialMatrix(it) }
+                jsonObj.optJSONObject("dlc_loadout_profile")?.let { dlcLoadout = parseDlcLoadout(it) }
                 val fieldsObj = jsonObj.optJSONObject("fields")
                 if (fieldsObj != null) {
                     val fields = buildList {
@@ -578,8 +655,19 @@ class GameDataV1Repository private constructor(
             }
         }
 
+        val hasStructuredEngageHub = emblemWiki != null ||
+            bondRing != null ||
+            chapterGuide != null ||
+            mealGuide != null ||
+            engravingGuide != null ||
+            investmentGuide != null ||
+            proficiencyGuide != null ||
+            socialMatrix != null ||
+            dlcLoadout != null
+
         val supportConversations = mutableListOf<SupportRankConversation>()
         readTypedDetails(id, supportConversations).forEach { section ->
+            if (hasStructuredEngageHub) return@forEach
             val filteredFields = if (teaPartyGuide != null && section.title == "据点活动") {
                 section.fields.filterNot { it.label == "活动类型" && it.value == "茶会指南" }
             } else {
@@ -665,6 +753,15 @@ class GameDataV1Repository private constructor(
             characterWiki = characterWiki,
             supportConversations = supportConversations,
             teaPartyGuide = teaPartyGuide,
+            emblemWiki = emblemWiki,
+            bondRing = bondRing,
+            chapterGuide = chapterGuide,
+            mealGuide = mealGuide,
+            engravingGuide = engravingGuide,
+            investmentGuide = investmentGuide,
+            proficiencyGuide = proficiencyGuide,
+            socialMatrix = socialMatrix,
+            dlcLoadout = dlcLoadout,
         )
     }
 
@@ -1197,6 +1294,430 @@ class GameDataV1Repository private constructor(
             blushLikedTopics = readStrList("blush_liked_topics"),
             blushDislikedTopics = readStrList("blush_disliked_topics"),
             finalComments = finalComments,
+        )
+    }
+
+    private fun parseEmblemAbility(obj: JSONObject): GamePackEmblemAbility {
+        val bonuses = buildList {
+            val arr = obj.optJSONArray("style_bonuses")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val b = arr.optJSONObject(i) ?: continue
+                    val style = b.optString("style", "").trim()
+                    val eff = b.optString("effect", "").trim()
+                    if (style.isNotEmpty() && eff.isNotEmpty()) add(GamePackStyleBonus(style, eff))
+                }
+            }
+        }
+        return GamePackEmblemAbility(
+            level = obj.optString("level", "").trim(),
+            kind = obj.optString("kind", "").trim(),
+            name = obj.optString("name", "").trim(),
+            description = obj.optString("description", "").trim(),
+            sp = obj.optString("sp", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            weaponEntryId = obj.optString("weapon_entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            styleBonuses = bonuses,
+        )
+    }
+
+    private fun parseEmblemWiki(obj: JSONObject): GamePackEmblemWikiData {
+        fun abilityList(key: String): List<GamePackEmblemAbility> = buildList {
+            val arr = obj.optJSONArray(key) ?: return@buildList
+            for (i in 0 until arr.length()) {
+                arr.optJSONObject(i)?.let { add(parseEmblemAbility(it)) }
+            }
+        }
+        val maxStats = buildList {
+            val arr = obj.optJSONArray("max_bond_stats")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val st = o.optString("stat", "").trim()
+                    val v = o.optString("value", "").trim()
+                    if (st.isNotEmpty() && v.isNotEmpty()) add(st to v)
+                }
+            }
+        }
+        val milestones = buildList {
+            val arr = obj.optJSONArray("bond_milestones")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    add(
+                        GamePackEmblemMilestone(
+                            level = o.optString("level", "").trim(),
+                            kind = o.optString("kind", "").trim(),
+                            name = o.optString("name", "").trim(),
+                            description = o.optString("description", "").trim(),
+                        ),
+                    )
+                }
+            }
+        }
+        val engraving = obj.optJSONObject("engraving")?.let { e ->
+            GamePackEmblemEngravingSummary(
+                entryId = e.optString("entry_id", "").trim(),
+                name = e.optString("name", "").trim(),
+                might = e.optString("might", "0").trim(),
+                hit = e.optString("hit", "0").trim(),
+                crit = e.optString("crit", "0").trim(),
+                avoid = e.optString("avoid", "0").trim(),
+                dodge = e.optString("dodge", "0").trim(),
+                weight = e.optString("weight", "0").trim(),
+            )
+        }
+        val paralogue = obj.optJSONObject("paralogue")?.let { p ->
+            GamePackEmblemParalogueLink(
+                entryId = p.optString("entry_id", "").trim(),
+                title = p.optString("title", "").trim(),
+                code = p.optString("code", "").trim(),
+                location = p.optString("location", "").trim(),
+            )
+        }
+        val sRings = buildList {
+            val arr = obj.optJSONArray("s_rank_rings")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    add(
+                        GamePackEmblemRingLink(
+                            entryId = o.optString("entry_id", "").trim(),
+                            name = o.optString("name", "").trim(),
+                            skillName = o.optString("skill_name", "").trim(),
+                            skillEffect = o.optString("skill_effect", "").trim(),
+                            imageAsset = o.optString("image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                        ),
+                    )
+                }
+            }
+        }
+        return GamePackEmblemWikiData(
+            name = obj.optString("name", "").trim(),
+            isDlc = obj.optBoolean("is_dlc", false),
+            originGame = obj.optString("origin_game", "").trim(),
+            joinChapter = obj.optString("join_chapter", "").trim(),
+            joinCondition = obj.optString("join_condition", "").trim(),
+            voiceActor = obj.optString("voice_actor", "").trim(),
+            bio = obj.optString("bio", "").trim(),
+            maxBondStats = maxStats,
+            engageAttack = obj.optJSONObject("engage_attack")?.let(::parseEmblemAbility),
+            engageSkills = abilityList("engage_skills"),
+            engageWeapons = abilityList("engage_weapons"),
+            syncSkills = abilityList("sync_skills"),
+            inheritedSkills = abilityList("inherited_skills"),
+            bondMilestones = milestones,
+            engraving = engraving,
+            paralogue = paralogue,
+            sRankRings = sRings,
+        )
+    }
+
+    private fun parseBondRing(obj: JSONObject): GamePackBondRingData {
+        fun readStats(arr: JSONArray?): List<Pair<String, String>> = buildList {
+            if (arr == null) return@buildList
+            for (i in 0 until arr.length()) {
+                val s = arr.optJSONObject(i) ?: continue
+                val k = s.optString("stat", "").trim()
+                val v = s.optString("value", "").trim()
+                if (k.isNotEmpty() && v.isNotEmpty()) add(k to v)
+            }
+        }
+        val variants = buildList {
+            val arr = obj.optJSONArray("variants")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val v = arr.optJSONObject(i) ?: continue
+                    add(
+                        GamePackBondRingRankVariant(
+                            rank = v.optString("rank", "").trim(),
+                            entryId = v.optString("entry_id", "").trim(),
+                            statBonuses = readStats(v.optJSONArray("stat_bonuses")),
+                            skillName = v.optString("skill_name", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            skillEffect = v.optString("skill_effect", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                        ),
+                    )
+                }
+            }
+        }
+        return GamePackBondRingData(
+            name = obj.optString("name", "").trim(),
+            emblemName = obj.optString("emblem_name", "").trim(),
+            emblemEntryId = obj.optString("emblem_entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            emblemImageAsset = obj.optString("emblem_image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            rank = obj.optString("rank", "").trim(),
+            statBonuses = readStats(obj.optJSONArray("stat_bonuses")),
+            skillName = obj.optString("skill_name", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            skillEffect = obj.optString("skill_effect", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            synthesisTip = obj.optString("synthesis_tip", "").trim(),
+            variants = variants,
+        )
+    }
+
+    private fun parseChapterGuide(obj: JSONObject): GamePackChapterGuideData {
+        val bracelets = buildList {
+            val arr = obj.optJSONArray("recovered_bracelets")
+            if (arr != null) {
+                for (i in 0 until arr.length()) arr.optString(i).trim().takeIf { it.isNotEmpty() }?.let(::add)
+            }
+        }
+        val guests = buildList {
+            val arr = obj.optJSONArray("guest_units")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val u = arr.optJSONObject(i) ?: continue
+                    val weapons = buildList {
+                        val wa = u.optJSONArray("special_weapons")
+                        if (wa != null) {
+                            for (j in 0 until wa.length()) {
+                                val wo = wa.optJSONObject(j) ?: continue
+                                val wn = wo.optString("name", "").trim()
+                                val wd = wo.optString("detail", "").trim()
+                                if (wn.isNotEmpty()) add(wn to wd)
+                            }
+                        }
+                    }
+                    add(
+                        GamePackDlcGuestUnit(
+                            name = u.optString("name", "").trim(),
+                            className = u.optString("class_name", "").trim(),
+                            personalSkill = u.optString("personal_skill", "").trim(),
+                            personalSkillDesc = u.optString("personal_skill_desc", "").trim(),
+                            specialWeapons = weapons,
+                        ),
+                    )
+                }
+            }
+        }
+        val rewards = buildList {
+            val arr = obj.optJSONArray("rewards")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val r = arr.optJSONObject(i) ?: continue
+                    val src = r.optString("source", "").trim()
+                    val det = r.optString("detail", "").trim()
+                    if (det.isNotEmpty()) add(GamePackChapterRewardItem(src, det))
+                }
+            }
+        }
+        return GamePackChapterGuideData(
+            kind = obj.optString("kind", "chapter").trim(),
+            group = obj.optString("group", "").trim(),
+            code = obj.optString("code", "").trim(),
+            location = obj.optString("location", "").trim(),
+            unlockCondition = obj.optString("unlock_condition", "").trim(),
+            objective = obj.optString("objective", "").trim(),
+            defeatCondition = obj.optString("defeat_condition", "").trim(),
+            recommendedLevel = obj.optString("recommended_level", "").trim(),
+            relatedName = obj.optString("related_name", "").trim(),
+            relatedEntryId = obj.optString("related_entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            relatedImageAsset = obj.optString("related_image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            keyReward = obj.optString("key_reward", "").trim(),
+            bosses = obj.optString("bosses", "").trim(),
+            newUnits = obj.optString("new_units", "").trim(),
+            newEmblems = obj.optString("new_emblems", "").trim(),
+            recoveredBracelets = bracelets,
+            guestUnits = guests,
+            rewards = rewards,
+        )
+    }
+
+    private fun parseMealGuide(obj: JSONObject): GamePackMealData {
+        fun strArr(k: String): List<String> = buildList {
+            val a = obj.optJSONArray(k) ?: return@buildList
+            for (i in 0 until a.length()) a.optString(i).trim().takeIf { it.isNotEmpty() }?.let(::add)
+        }
+        val prefixes = buildList {
+            val arr = obj.optJSONArray("prefixes")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val p = arr.optJSONObject(i) ?: continue
+                    add(
+                        GamePackMealPrefixEffect(
+                            grade = p.optString("grade", "").trim(),
+                            prefix = p.optString("prefix", "").trim(),
+                            allEffect = p.optString("all_effect", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            conditionEffect = p.optString("condition_effect", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            entryId = p.optString("entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                        ),
+                    )
+                }
+            }
+        }
+        val chefs = buildList {
+            val arr = obj.optJSONArray("chefs")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val c = arr.optJSONObject(i) ?: continue
+                    val nm = c.optString("name", "").trim()
+                    val eid = c.optString("entry_id", "").trim()
+                    if (nm.isNotEmpty() && eid.isNotEmpty()) {
+                        add(
+                            GamePackMealChefLink(
+                                name = nm,
+                                entryId = eid,
+                                imageAsset = c.optString("image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        return GamePackMealData(
+            mode = obj.optString("mode", "chef").trim(),
+            name = obj.optString("name", "").trim(),
+            characterEntryId = obj.optString("character_entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            characterImageAsset = obj.optString("character_image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            veryGoodDish = obj.optString("very_good_dish", "").trim(),
+            goodDish = obj.optString("good_dish", "").trim(),
+            experiencedDishes = strArr("experienced_dishes"),
+            challengingDish = obj.optString("challenging_dish", "").trim(),
+            prefixes = prefixes,
+            likedDishes = strArr("liked_dishes"),
+            dislikedDishes = strArr("disliked_dishes"),
+            grade = obj.optString("grade", "").trim(),
+            prefix = obj.optString("prefix", "").trim(),
+            allEffect = obj.optString("all_effect", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            conditionEffect = obj.optString("condition_effect", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            chefs = chefs,
+        )
+    }
+
+    private fun parseEngraving(obj: JSONObject): GamePackEngravingData = GamePackEngravingData(
+        name = obj.optString("name", "").trim(),
+        emblemName = obj.optString("emblem_name", "").trim(),
+        emblemEntryId = obj.optString("emblem_entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+        emblemImageAsset = obj.optString("emblem_image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+        might = obj.optString("might", "0").trim(),
+        hit = obj.optString("hit", "0").trim(),
+        crit = obj.optString("crit", "0").trim(),
+        avoid = obj.optString("avoid", "0").trim(),
+        dodge = obj.optString("dodge", "0").trim(),
+        weight = obj.optString("weight", "0").trim(),
+    )
+
+    private fun parseInvestment(obj: JSONObject): GamePackInvestmentData {
+        val tiers = buildList {
+            val arr = obj.optJSONArray("tiers")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val t = arr.optJSONObject(i) ?: continue
+                    add(
+                        GamePackInvestmentTier(
+                            level = t.optString("level", "").trim(),
+                            cost = t.optString("cost", "0G").trim(),
+                            totalCost = t.optString("total_cost", "0G").trim(),
+                            rewards = t.optString("rewards", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            exploration = t.optString("exploration", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            encounters = t.optString("encounters", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                        ),
+                    )
+                }
+            }
+        }
+        return GamePackInvestmentData(
+            nation = obj.optString("nation", "").trim(),
+            overview = obj.optString("overview", "").trim(),
+            maxTotalGold = obj.optString("max_total_gold", "").trim(),
+            tiers = tiers,
+        )
+    }
+
+    private fun parseProficiency(obj: JSONObject): GamePackProficiencyData {
+        val mentors = buildList {
+            val arr = obj.optJSONArray("mentors")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val m = arr.optJSONObject(i) ?: continue
+                    add(
+                        GamePackProficiencyMentor(
+                            emblemName = m.optString("emblem_name", "").trim(),
+                            emblemEntryId = m.optString("emblem_entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            emblemImageAsset = m.optString("emblem_image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            bondLevel = m.optString("bond_level", "").trim(),
+                            chapters = m.optString("chapters", "").trim(),
+                        ),
+                    )
+                }
+            }
+        }
+        return GamePackProficiencyData(
+            title = obj.optString("title", "").trim(),
+            iconAsset = obj.optString("icon_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            mentors = mentors,
+        )
+    }
+
+    private fun parseSocialMatrix(obj: JSONObject): GamePackSocialMatrixData {
+        fun strArr(k: String): List<String> = buildList {
+            val a = obj.optJSONArray(k) ?: return@buildList
+            for (i in 0 until a.length()) a.optString(i).trim().takeIf { it.isNotEmpty() }?.let(::add)
+        }
+        val tiers = buildList {
+            val a = obj.optJSONArray("support_tiers")
+            if (a != null) {
+                for (i in 0 until a.length()) {
+                    val o = a.optJSONObject(i) ?: continue
+                    add(o.optString("rank", "").trim() to o.optString("bonus", "").trim())
+                }
+            }
+        }
+        val partners = buildList {
+            val a = obj.optJSONArray("partners")
+            if (a != null) {
+                for (i in 0 until a.length()) {
+                    val p = a.optJSONObject(i) ?: continue
+                    val nm = p.optString("name", "").trim()
+                    if (nm.isNotEmpty()) {
+                        add(
+                            GamePackSocialPartner(
+                                name = nm,
+                                targetEntryId = p.optString("entry_id", "").trim().ifEmpty { nm },
+                                imageAsset = p.optString("image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        return GamePackSocialMatrixData(
+            kind = obj.optString("kind", "").trim(),
+            characterName = obj.optString("character_name", "").trim(),
+            characterEntryId = obj.optString("character_entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            likedItems = strArr("liked_items"),
+            dislikedItems = strArr("disliked_items"),
+            supportTiers = tiers,
+            partners = partners,
+        )
+    }
+
+    private fun parseDlcLoadout(obj: JSONObject): GamePackDlcLoadoutData {
+        val items = buildList {
+            val a = obj.optJSONArray("items")
+            if (a != null) {
+                for (i in 0 until a.length()) a.optString(i).trim().takeIf { it.isNotEmpty() }?.let(::add)
+            }
+        }
+        val stats = buildList {
+            val a = obj.optJSONArray("stats")
+            if (a != null) {
+                for (i in 0 until a.length()) {
+                    val s = a.optJSONObject(i) ?: continue
+                    add(s.optString("stat", "").trim() to s.optString("value", "").trim())
+                }
+            }
+        }
+        return GamePackDlcLoadoutData(
+            characterName = obj.optString("character_name", "").trim(),
+            characterEntryId = obj.optString("character_entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            characterImageAsset = obj.optString("character_image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
+            joinChapter = obj.optString("join_chapter", "").trim(),
+            className = obj.optString("class_name", "").trim(),
+            weaponRanks = obj.optString("weapon_ranks", "").trim(),
+            personalSkill = obj.optString("personal_skill", "").trim(),
+            classSkill = obj.optString("class_skill", "").trim(),
+            items = items,
+            stats = stats,
+            detailNote = obj.optString("detail_note", "").trim(),
         )
     }
 

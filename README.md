@@ -7,8 +7,8 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/Platform-Android%208.0%2B%20(Phone%20%26%20Tablet)-3DDC84?logo=android&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/Version-v0.2.0-B3472B" />
-  <img alt="Offline" src="https://img.shields.io/badge/Offline%20Wiki-7%2C967%20Entries%20%7C%202%2C533%20Images-1F4E79" />
+  <img alt="Version" src="https://img.shields.io/badge/Version-v0.3.0-B3472B" />
+  <img alt="Offline" src="https://img.shields.io/badge/Offline%20Wiki-7%2C937%20Entries%20%7C%202%2C533%20Images-1F4E79" />
   <img alt="OCR" src="https://img.shields.io/badge/On--Device%20OCR-PP--OCRv4%20(14.9%20MB)-5B4B8A" />
   <img alt="CI" src="https://img.shields.io/badge/CI-GitHub%20Actions%20Auto%20Release-2088FF?logo=githubactions&logoColor=white" />
 </p>
@@ -24,7 +24,7 @@
 | **多线融合 × Switch 截屏 OCR** | 按需下载 14.9 MB 本地 PP-OCRv4 模型，离线批量识别 NS 状态截图（自动识别角色、篇章纹章、等级、职业、九维属性并做总和校验），一键写入多线融合面板横向对比同一可挖角角色在四条路线的峰值与路线子集损益 | 已完成 |
 | **战策参谋（AI + 离线三作规划）** | 支持多模型配置（主对话 / 记忆压缩分轨路由）、自动记忆与上下文压缩、Markdown 表格与图鉴引用；**不配 API Key 也可离线使用三作规划器**。规划出的《万缕千丝》转职分档方案可**一键直接导入角色个人培养计划**逐步打卡 | 已完成 |
 | **乱数反推与 99 级养成工作台** | 录入 4 次升级即可通过 GPU Compute Shader / 多核 CPU 定位种子，预览至 Lv.99 的每次跳点与考试门槛、同种子换职对比、手动编排/导入个人培养计划并逐步打卡 | 已完成 |
-| **三作离线图鉴与模糊搜索** | 内置《万缕千丝》《风花雪月》《Engage》合计 62 分类 7,967 条离线词条与 2,533 张 WebP 图片，全站模糊联想下拉搜索、头像视觉筛选与阅读位置记忆 | 已完成 |
+| **三作离线图鉴与模糊搜索** | 内置《万缕千丝》《风花雪月》《Engage》合计 62 分类 7,937 条离线词条与 2,533 张 WebP 图片，全站模糊联想下拉搜索、头像视觉筛选与阅读位置记忆 | 已完成 |
 | **攻略百科、成长模拟与私人梯度榜** | 四线任务清单、时间轴、用餐三人搭配、礼物/支援/逗鸟/种植/复兴/剧场/防剧透结局、多阶段成长模拟器、私人梯度榜 | 已完成 |
 | **多存档与加密 WebDAV 同步** | 多周目存档隔离、DAG 修订历史与冲突提示、口令加密本地备份、端到端加密 WebDAV 同步 | 已完成 |
 | **《万缕千丝》离线世界地图** | 已支持 5 篇章地形底图缩放浏览、点位分类筛选与文字搜索、探索进度打卡、基于当前路网的基础起终点路线估算与 PNG 导出 | **持续完善中**（剧情动态封锁与更细粒度的地图联动仍在迭代） |
@@ -233,7 +233,7 @@
     <td align="center" width="33%">
       <img src="docs/screenshots/03_atlas_engage_home_phone.png" alt="Engage 首页与专题入口" width="240" /><br />
       <b>《Engage》资料首页</b><br />
-      <sub>25 类 2,876 条离线资料，含 42 角色、20 纹章士与 492 牵绊戒指</sub>
+      <sub>25 类 2,846 条离线资料，含 42 角色、20 纹章士与 483 牵绊戒指</sub>
     </td>
     <td align="center" width="67%">
       <img src="docs/screenshots/03c_engage_char_overview_tablet.png" alt="Engage 角色按国家筛选与初始属性" width="500" /><br />
@@ -316,7 +316,7 @@
 | :--- | :--- | :---: | :--- | :---: |
 | **《万缕千丝》图鉴与攻略** | `wiki/content.db` | 23 | **3,244 词条** / 6,021 关联（76 角色、63 职业、577 特技、435 战技、478 武器、2,016 支援对、463 机制、485 逗鸟、206 结局） | 915 张 |
 | **《风花雪月》资料包** | `games/three-houses/pack.db` | 14 | **1,847 词条** / 2,047 关联（40 角色全中文面板、成长、课堂教导问答与烦恼信箱、全 40 角色茶会答案含 DLC 与蕾雅、92 职业、367 技能战技、353 装备、84 章节、304 支援） | 577 张 |
-| **《Engage》资料包** | `games/engage/pack.db` | 25 | **2,876 词条**（42 主角团、68 职业含 59 完整上下限、20 纹章士、492 牵绊戒指、531 特技、405 武器、765 成就） | 1,041 张 |
+| **《Engage》资料包** | `games/engage/pack.db` | 25 | **2,846 词条**（42 主角团、68 职业含 59 完整上下限、20 纹章士三段详情 Hub、483 牵绊戒指 S/A/B/C 分阶切换、21 外传图文对齐、6 邪龙之章 DLC、40 主厨 + 47 品质前缀料理、531 特技、405 武器、108 井掉落、765 成就） | 1,041 张 |
 | **《万缕千丝》世界地图** | `world-map/maps.db` | 5 篇章 | **1,242 点位**（18 类型）、**163 素材**（2,839 采集点）、**61,438 路网节点**、60,753 道路边 | 离线地形底图 |
 
 ---
@@ -352,7 +352,7 @@ fireemblem/
 
 ### GitHub Actions 自动构建发布与固定签名配置
 
-仓库配置了 [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml)，每次推送至 `main` 分支或推送 `v*` 标签都会自动运行单元测试、Lint、构建 APK 并发布至 GitHub Releases。
+仓库配置了 [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml)，每次推送至 `main` 分支、手动触发或推送 `v*` 标签都会自动运行单元测试、Lint、构建 APK，按语义化版本号创建独立的 GitHub Release，并自动汇总 `CHANGELOG.md`、提交变更与离线库实测规模写入发布说明。
 
 > **关于覆盖安装「签名冲突」的说明**：
 > GitHub Actions 的 Linux 构建机每次运行都是全新临时环境，若未配置固定签名证书，Gradle 每次生成的临时 debug 证书指纹都不同，导致无法直接覆盖安装已有版本。
@@ -374,6 +374,7 @@ fireemblem/
 - [x] **v0.1**：《万缕千丝》离线图鉴、基础离线世界地图、四线任务清单与日常攻略、多存档与端到端加密 WebDAV 同步。
 - [x] **v0.15**：GPU Compute Shader 乱数种子反推、99 级养成工作台、多线融合面板、端侧 PP-OCRv4 Switch 截图批量识别、接入《风花雪月》与《Engage》离线资料包。
 - [x] **v0.2**：战策参谋多模型分轨路由与自动记忆/压缩、全站模糊搜索与视觉头像筛选、阅读滚动位置还原、《万缕千丝》转职分档方案（前期门控 + `需考试解锁` + 一键导入角色个人培养计划）、《风花雪月》精确 2 点保底重抽与考证蹭保底规划、《Engage》固定成长推算器。
+- [x] **v0.3**：《风花雪月》课堂教导问答 + 烦恼信箱 + 全 40 名角色（含灰狼 DLC / 锥里察 / 安娜 / 蕾雅）茶会指南；《Engage》25 分类图鉴与 9 大详情 Hub 全面重构（纹章士 3 分栏、牵绊戒指 S/A/B/C 切换、外传与邪龙之章、40 主厨 + 47 前缀料理、刻印/投资/井掉落），以及 GitHub Actions 版本化 Release 与自动功能更新日志。
 
 ### 后续演进计划
 - [ ] **完善世界地图功能**：补全剧情阶段封锁条件、点位与图鉴/任务/种植采集的双向联动、更直观的路线步骤列表与标记管理。

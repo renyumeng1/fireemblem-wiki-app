@@ -628,10 +628,16 @@ private fun GamePackFilterBar(
     val heading = when {
         categoryId == "characters" && game == CompanionGame.THREE_HOUSES -> "按学级 / 势力筛选"
         categoryId == "characters" && game == CompanionGame.ENGAGE -> "按地区 / 国家筛选"
+        categoryId == "emblems" -> "按纹章士来源筛选"
+        categoryId == "bond-rings" -> "按品级、特技或所属纹章士筛选"
         categoryId == "classes" -> "按职业阶位筛选"
         categoryId == "skills" -> "按技能类型筛选"
         categoryId == "equipment" || categoryId == "weapons" -> "按武器 / 魔法分类筛选"
+        categoryId == "well-drops" -> "按产出物品类型筛选"
+        categoryId == "paralogues" -> "按外传类型筛选"
         categoryId == "chapters" || categoryId == "battles" -> "按路线 / 篇章筛选"
+        categoryId == "meals" -> "按主厨与前缀分类筛选"
+        categoryId == "achievements" -> "按成就分类筛选"
         categoryId == "social" -> "按活动类型筛选"
         else -> "按分类筛选"
     }
@@ -760,6 +766,85 @@ private fun GamePackDetailLoaderPane(
         )
         return
     }
+    if (current != null) {
+        current.emblemWiki?.let { embWiki ->
+            GamePackEmblemWikiHub(
+                detail = current,
+                wiki = embWiki,
+                onOpenEntry = onOpenEntry,
+                onCloseEntry = onCloseEntry,
+                backLabel = backLabel,
+                modifier = modifier,
+            )
+            return
+        }
+        current.bondRing?.let { ring ->
+            GamePackBondRingHub(
+                detail = current,
+                ring = ring,
+                onOpenEntry = onOpenEntry,
+                onCloseEntry = onCloseEntry,
+                backLabel = backLabel,
+                modifier = modifier,
+            )
+            return
+        }
+        current.chapterGuide?.let { chGuide ->
+            GamePackChapterGuideHub(
+                game = game,
+                detail = current,
+                guide = chGuide,
+                onOpenEntry = onOpenEntry,
+                onCloseEntry = onCloseEntry,
+                backLabel = backLabel,
+                modifier = modifier,
+            )
+            return
+        }
+        current.mealGuide?.let { meal ->
+            GamePackMealHub(
+                detail = current,
+                meal = meal,
+                onOpenEntry = onOpenEntry,
+                onCloseEntry = onCloseEntry,
+                backLabel = backLabel,
+                modifier = modifier,
+            )
+            return
+        }
+        current.investmentGuide?.let { inv ->
+            GamePackCountryInvestmentHub(
+                detail = current,
+                investment = inv,
+                onCloseEntry = onCloseEntry,
+                backLabel = backLabel,
+                modifier = modifier,
+            )
+            return
+        }
+        current.socialMatrix?.let { social ->
+            GamePackSocialMatrixHub(
+                detail = current,
+                social = social,
+                onOpenEntry = onOpenEntry,
+                onCloseEntry = onCloseEntry,
+                backLabel = backLabel,
+                modifier = modifier,
+            )
+            return
+        }
+        current.dlcLoadout?.let { dlcLoadout ->
+            GamePackDlcLoadoutHub(
+                detail = current,
+                loadout = dlcLoadout,
+                onOpenEntry = onOpenEntry,
+                onCloseEntry = onCloseEntry,
+                backLabel = backLabel,
+                modifier = modifier,
+            )
+            return
+        }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxHeight().padding(horizontal = 16.dp),
@@ -818,6 +903,16 @@ private fun GamePackDetailLoaderPane(
             current.teaPartyGuide?.let { teaGuide ->
                 item(key = "tea-party-guide") {
                     GamePackTeaPartyCard(guide = teaGuide)
+                }
+            }
+            current.engravingGuide?.let { eng ->
+                item(key = "engraving-guide") {
+                    GamePackEngravingCard(engraving = eng, onOpenEntry = onOpenEntry)
+                }
+            }
+            current.proficiencyGuide?.let { prof ->
+                item(key = "proficiency-guide") {
+                    GamePackProficiencyCard(proficiency = prof, onOpenEntry = onOpenEntry)
                 }
             }
             if (current.images.size > 1 && !(current.summary.categoryId == "supports" && current.images.size <= 2)) {
@@ -2642,7 +2737,7 @@ private fun GamePackPageBar(
 }
 
 @Composable
-private fun FramedGamePackImage(
+internal fun FramedGamePackImage(
     assetPath: String,
     contentDescription: String,
     size: androidx.compose.ui.unit.Dp,
@@ -2689,7 +2784,7 @@ private fun GamePackAssetImageOrFallback(
 }
 
 @Composable
-private fun GamePackAssetImage(assetPath: String, contentDescription: String, modifier: Modifier = Modifier) {
+internal fun GamePackAssetImage(assetPath: String, contentDescription: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(null, assetPath, context) {
         value = withContext(Dispatchers.IO) {

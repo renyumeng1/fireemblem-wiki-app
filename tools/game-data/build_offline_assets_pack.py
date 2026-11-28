@@ -98,6 +98,37 @@ def verify_zip(zip_path: Path) -> None:
         assert char_lecture_qa == 38, f"Expected 38 char_lecture_qa, got {char_lecture_qa}"
         assert constance_fc == 18, f"Expected Constance 18 final comments, got {constance_fc}"
 
+        eng_db_bytes = zf.read("games/engage/pack.db")
+        eng_sha_expected = zf.read("games/engage/pack.sha256").decode("utf-8").strip()
+        eng_sha_actual = hashlib.sha256(eng_db_bytes).hexdigest()
+        if eng_sha_actual != eng_sha_expected:
+            raise AssertionError(f"engage pack.db SHA mismatch: {eng_sha_actual} != {eng_sha_expected}")
+
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tf2:
+            tf2.write(eng_db_bytes)
+            tmp_eng = Path(tf2.name)
+        try:
+            econn = sqlite3.connect(tmp_eng)
+            emblems = econn.execute("SELECT COUNT(*) FROM content_entries WHERE category_id='emblems'").fetchone()[0]
+            bond_rings = econn.execute("SELECT COUNT(*) FROM content_entries WHERE category_id='bond-rings'").fetchone()[0]
+            blank_rank = econn.execute(
+                "SELECT COUNT(*) FROM bond_ring_details WHERE COALESCE(ring_rank,'') NOT IN ('S','A','B','C')"
+            ).fetchone()[0]
+            paralogues = econn.execute("SELECT COUNT(*) FROM content_entries WHERE category_id='paralogues'").fetchone()[0]
+            dlc_ch = econn.execute("SELECT COUNT(*) FROM content_entries WHERE category_id='dlc-chapters'").fetchone()[0]
+            meals = econn.execute("SELECT COUNT(*) FROM content_entries WHERE category_id='meals'").fetchone()[0]
+            well = econn.execute("SELECT COUNT(*) FROM content_entries WHERE category_id='well-drops'").fetchone()[0]
+            econn.close()
+        finally:
+            tmp_eng.unlink(missing_ok=True)
+
+        assert emblems == 20, f"Expected 20 emblems, got {emblems}"
+        assert bond_rings == 483 and blank_rank == 0, f"Unexpected bond rings: total={bond_rings}, blank={blank_rank}"
+        assert paralogues == 21, f"Expected 21 paralogues, got {paralogues}"
+        assert dlc_ch == 6, f"Expected 6 dlc-chapters, got {dlc_ch}"
+        assert meals == 87, f"Expected 87 meals, got {meals}"
+        assert well == 108, f"Expected 108 well-drops, got {well}"
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build offline-assets-pack.zip + .sha256 for CI")
