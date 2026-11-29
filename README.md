@@ -342,42 +342,53 @@ fireemblem/
 
 ### 本地构建
 
-- **环境要求**：JDK 21 · Android SDK（`compileSdk 37` / `targetSdk 36`）· Python 3 + Pillow（若从原始 `data/` 重建资料包）
-- **使用预制离线资源包构建（无需本地 `data/`）**：
-  1. 从 GitHub Releases 的 [`assets-v1`](https://github.com/renyumeng1/fireemblem-wiki-app/releases/tag/assets-v1) 下载 `offline-assets-pack.zip` 并解压到任意目录（如 `./prebuilt-assets`）；
-  2. 执行：
+- **环境要求**：JDK 21、Android SDK（`compileSdk 37` / `targetSdk 36`）；如需从本地原始 `data/` 重建资料包，还需 Python 3 + Pillow。
+- **使用预制离线资源包构建**（无需本地 `data/`）：
+  1. 从 Releases 的 [`assets-v1`](https://github.com/renyumeng1/fireemblem-wiki-app/releases/tag/assets-v1) 下载 `offline-assets-pack.zip`，解压到任意目录（例如 `./prebuilt-assets`）。
+  2. 执行测试、Lint 并构建 Debug APK：
      ```bash
      ./gradlew :core-domain:test :android-app:lintDebug :android-app:assembleDebug -PprebuiltAssetsDir=./prebuilt-assets
      ```
 
-### GitHub Actions 自动构建发布与固定签名配置
+### GitHub Actions 工作流
 
-仓库将持续集成、自动正式发布和离线资源更新分为三个主要工作流，并提供独立的 latest 修复入口：
+仓库将持续集成、正式发布、离线资源同步和 `latest` 入口修复拆分为 4 个工作流：
 
-| 工作流 | 触发条件与用途 |
+| 工作流 | 触发时机 | 主要职责 |
+| --- | --- | --- |
+| [Android CI](.github/workflows/ci.yml) | 开发分支推送、指向 `main` 的 PR、`main` 上仅测试/工具变更，或手动触发 | 运行单元测试、Lint 和 Debug APK 构建，上传临时 Artifact。 |
+| [Build and Release Android APK](.github/workflows/release-apk.yml) | `main` 源码/构建配置/`VERSION` 变更、推送 `vX.Y.Z` 标签，或手动触发 | 校验并签名构建 Release APK，自动创建独立版本 Release、生成更新日志与 SHA-256，并刷新 `latest` 入口。 |
+| [Update Offline Assets](.github/workflows/update-assets.yml) | 向 `assets-pack` 分支推送离线资源包，或在 `main` 手动触发 | 校验资源包并更新 `assets-v1`；资源有变化时默认触发 `main` 发布新版 APK。 |
+| [Repair Latest Release Alias](.github/workflows/repair-latest.yml) | 手动触发（或发布同步脚本变更时自动运行） | 仅修复兼容的 `latest` 下载入口，不重新编译或递增版本号。 |
+
+### 发布与离线资源更新规则
+
+- **不触发发版的变更**：仅修改 README、文档、截图、CHANGELOG、测试文件、CI 配置或数据脚本时，不会自动发布正式版。
+- **版本与下载入口**：正式版默认自动递增 patch 版本，也可通过修改 `VERSION` 文件或手动触发时指定更高版本。已发布的版本 Tag 与 APK 不会被覆盖；下载最新版请直接使用 [GitHub 最新版本入口](https://github.com/renyumeng1/fireemblem-wiki-app/releases/latest)。
+- **离线资源更新**：原始 `data/` 不在仓库中，修改数据生成脚本不会自动刷新离线数据库。更新数据时，请先在本地运行 Gradle 资源生成任务及 `tools/game-data/build_offline_assets_pack.py` 生成 ZIP 和 SHA-256，再推送到 `assets-pack` 分支根目录（若推送到不含 workflow 的临时/orphan 分支，请在 Actions 中手动运行 **Update Offline Assets**）。
+
+### Actions Secrets 配置
+
+在仓库 **Settings → Secrets and variables → Actions** 中配置以下 Secrets：
+
+#### 1. 正式发布固定签名（必填）
+
+GitHub Actions 构建机每次运行都是全新临时环境。若未配置固定签名证书，正式发布工作流会直接失败，避免发布无法覆盖安装的临时 APK。配置以下 4 项后，后续更新即可无缝覆盖安装并保留本地存档：
+
+| Secret 名称 | 说明 |
 | --- | --- |
-| [Android CI](.github/workflows/ci.yml) | 开发分支、指向 main 的 PR 中相关代码/测试/构建工具变更，以及 main 中仅测试/工具等变更，或手动触发；运行测试、Lint 和 Debug APK 构建，仅上传临时 Artifact。 |
-| [Build and Release Android APK](.github/workflows/release-apk.yml) | main 中应用/核心功能源码、Gradle 构建配置、VERSION 变更，或者推送 vX.Y.Z 标签、手动触发；验证并签名后自动创建独立版本 Release，生成更新日志与 SHA-256，刷新 latest。 |
-| [Update Offline Assets](.github/workflows/update-assets.yml) | 含本工作流的 assets-pack 分支上传离线包，或在 main 手动运行；校验资源包并更新 assets-v1，资源变化后默认触发 main 正式发布。 |
-| [Repair Latest Release Alias](.github/workflows/repair-latest.yml) | 手动修复兼容的 latest 下载入口，不重新编译或增加版本号。 |
+| `ANDROID_KEYSTORE_BASE64` | Keystore 文件的 Base64 字符串 |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore 密码 |
+| `ANDROID_KEY_ALIAS` | 密钥别名（Alias） |
+| `ANDROID_KEY_PASSWORD` | 密钥密码 |
 
-仅修改 README、文档、截图、CHANGELOG、测试文件、CI 配置或数据生成工具，不会自动发正式版。正式版本默认递增 patch；可通过 VERSION 或手动版本输入指定更高版本。已发布的版本 Tag 与 APK 不会被覆盖，只有滚动 latest 入口会同步更新（允许修正已有版本的发布说明）。同一 major.minor 系列的补丁 Release 自动保留此前 CHANGELOG 中的功能介绍，并单列当前版本的变更。推荐使用 [GitHub 官方最新版本入口](https://github.com/renyumeng1/fireemblem-wiki-app/releases/latest)；旧 /releases/tag/latest 入口继续同步 APK，若 GitHub 权限阻止旧 Tag 移动或历史版归档，则保留旧安装包和校验文件并记录警告。 历史 v0.2.0 的原始 APK 只有在独立版本的 Tag、APK 原始字节和 SHA-256 全部校验成功后，才会从兼容 latest 中删除重复文件。
+#### 2. 进阶与可选配置
 
-如需维护旧提交上的版本 Tag 与滚动 `latest` Tag，请在仓库 Actions Secrets 中设置 `RELEASE_PAT`：仅授权本仓库的 fine-grained PAT，权限为 Contents / Workflows 读写。仅归档与同步 Tag 的步骤使用它，普通 CI 与常规发布仍使用默认 `GITHUB_TOKEN`。令牌到期后更新 Secret，并手动运行 Repair Latest Release Alias，无须重编译 APK。
-
-由于原始 data/ 不在仓库中，修改数据生成脚本本身不会刷新离线数据库。先在本地用现有 Gradle 资源生成任务及 tools/game-data/build_offline_assets_pack.py 生成 ZIP 和 SHA-256，再上传到 assets-pack 分支根目录。若使用不含 workflow 的临时/orphan 分支，请在 Actions 手动运行 Update Offline Assets；如同时推送 main 功能代码，正式发布流程也会兼容并消费待同步的 assets-pack 分支。若使用 ASSETS_PACK_URL，则以配置的 URL 为优先来源，建议同时配置 ASSETS_PACK_SHA256。
-
-> **关于覆盖安装「签名冲突」的说明**：
-> GitHub Actions 的 Linux 构建机每次运行都是全新临时环境，若未配置固定签名证书，正式发布工作流会直接失败，而不是发布无法覆盖安装的临时 Debug APK。
->
-> 在仓库 **Settings → Secrets and variables → Actions** 中配置以下 **4 个 Repository Secrets** 即可开启固定签名自动发布（从此以后每次更新都能无缝覆盖安装、保留本机存档）：
->
-> | Secret 名称 | 说明 |
-> | :--- | :--- |
-> | `ANDROID_KEYSTORE_BASE64` | Keystore 文件的 Base64 字符串 |
-> | `ANDROID_KEYSTORE_PASSWORD` | Keystore 密码 |
-> | `ANDROID_KEY_ALIAS` | 密钥别名（Alias） |
-> | `ANDROID_KEY_PASSWORD` | 密钥密码 |
+| Secret 名称 | 说明 |
+| --- | --- |
+| `RELEASE_PAT` | 仅授权本仓库的 fine-grained PAT（需 `Contents` / `Workflows` 读写权限），用于同步兼容的 `latest` Tag 与维护历史版本归档；常规 CI 与发布默认使用 `GITHUB_TOKEN`。令牌到期后更新 Secret 并手动运行 **Repair Latest Release Alias** 即可，无需重编 APK。 |
+| `ASSETS_PACK_URL` | 自定义离线资源包下载地址；配置后优先于 `assets-pack` 分支使用。 |
+| `ASSETS_PACK_SHA256` | 与 `ASSETS_PACK_URL` 配套的 SHA-256 校验值（建议同时配置）。 |
 
 ---
 
