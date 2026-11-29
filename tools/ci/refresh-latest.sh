@@ -32,6 +32,20 @@ git config user.name 'github-actions[bot]'
 git config user.email 'github-actions[bot]@users.noreply.github.com'
 ALIAS_EXISTS=false
 KEEP_LEGACY=false
+TAG_SYNC_FAILED=false
+
+# Use the elevated token only for historical tag creation and the mutable
+# latest ref. The default workflow token still handles ordinary releases,
+# downloads, uploads and metadata edits. Do not install the PAT into git config.
+if [[ -z "${RELEASE_PAT:-}" ]]; then
+  echo "::warning::RELEASE_PAT is not configured; historical tag operations may be denied."
+fi
+tag_api() {
+  GH_TOKEN="${RELEASE_PAT:-$GH_TOKEN}" gh api "$@"
+}
+tag_release_create() {
+  GH_TOKEN="${RELEASE_PAT:-$GH_TOKEN}" gh release create "$@"
+}
 
 if gh release view latest --repo "$REPO" >/dev/null 2>&1; then
   ALIAS_EXISTS=true
@@ -49,11 +63,14 @@ if gh release view latest --repo "$REPO" >/dev/null 2>&1; then
       gh release download latest --repo "$REPO" --dir "$WORK/legacy" --pattern "$OLD_APK" || return 1
       printf '%s  %s\n' "$OLD_SHA" "$OLD_APK" > "$WORK/legacy/SHA256SUMS.txt"
       (cd "$WORK/legacy" && sha256sum -c SHA256SUMS.txt) || return 1
+      local -a tag_args
       if git rev-parse -q --verify "refs/tags/$OLD_TAG" >/dev/null; then
         [[ "$(git rev-parse "refs/tags/$OLD_TAG^{commit}")" == "$OLD_COMMIT" ]] || return 1
+        tag_args=(--verify-tag)
       else
-        git tag "$OLD_TAG" "$OLD_COMMIT" || return 1
-        git push origin "refs/tags/$OLD_TAG" || return 1
+        # Let the release API create the old tag, rather than issuing a PAT
+        # git push that could execute the historical tag's old workflow.
+        tag_args=(--target "$OLD_COMMIT")
       fi
 
       if ! gh release view "$OLD_TAG" --repo "$REPO" >/dev/null 2>&1; then
@@ -76,8 +93,8 @@ body = (
 )
 Path(path).write_text(body, encoding="utf-8")
 PY
-        gh release create "$OLD_TAG" "$WORK/legacy/$OLD_APK" "$WORK/legacy/SHA256SUMS.txt" \
-          --repo "$REPO" --verify-tag --latest=false \
+        tag_release_create "$OLD_TAG" "$WORK/legacy/$OLD_APK" "$WORK/legacy/SHA256SUMS.txt" \
+          --repo "$REPO" "${tag_args[@]}" --latest=false \
           --title 'Fire Emblem Companion v0.2.0' --notes-file "$WORK/legacy-notes.md" || return 1
       else
         # An existing release may have been created manually without assets.
@@ -91,6 +108,9 @@ PY
           gh release upload "$OLD_TAG" "$WORK/legacy/SHA256SUMS.txt" --repo "$REPO" || return 1
         fi
       fi
+      # The tag must really point to the original commit, not main.
+      git fetch origin "refs/tags/$OLD_TAG:refs/tags/$OLD_TAG" || return 1
+      [[ "$(git rev-parse "refs/tags/$OLD_TAG^{commit}")" == "$OLD_COMMIT" ]] || return 1
       mkdir -p "$WORK/archived"
       gh release download "$OLD_TAG" --repo "$REPO" --dir "$WORK/archived" \
         --pattern "$OLD_APK" --pattern SHA256SUMS.txt || return 1
@@ -117,19 +137,27 @@ if [[ "$ALIAS_EXISTS" == true ]]; then
   gh release upload latest "$APK" "$SUM" --repo "$REPO" --clobber
   gh release edit latest --repo "$REPO" --title "Fire Emblem Companion Latest ($TAG)" --notes-file "$NOTES" --latest=false
 else
-  # Create the tag through Git before asking the release API to use it.
+  # If the compatibility alias ever needs to be recreated, use a ref API
+  # call rather than persisting an elevated credential in the checkout.
   if ! git rev-parse -q --verify refs/tags/latest >/dev/null; then
-    git tag latest "$TARGET"
-    git push origin refs/tags/latest
+    tag_api --method POST "repos/$REPO/git/refs" -f ref=refs/tags/latest -f sha="$TARGET" --silent
   fi
   gh release create latest "$APK" "$SUM" --repo "$REPO" --verify-tag \
     --title "Fire Emblem Companion Latest ($TAG)" --notes-file "$NOTES" --latest=false
 fi
 
-# Only latest is a mutable tag; all numbered releases remain unchanged.
-git tag -f latest "$TARGET"
-if ! git push -f origin refs/tags/latest; then
-  echo "::warning::GitHub denied moving the legacy latest Git tag; the release title, notes and APK are already updated. Use /releases/latest for the canonical version."
+# Only latest is mutable. Use the PAT-backed ref API and verify remotely.
+REMOTE_TARGET="$(gh api "repos/$REPO/git/ref/tags/latest" --jq .object.sha)"
+if [[ "$REMOTE_TARGET" != "$TARGET" ]]; then
+  if ! tag_api --method PATCH "repos/$REPO/git/refs/tags/latest" -f sha="$TARGET" -F force=true --silent; then
+    TAG_SYNC_FAILED=true
+    echo "::warning::GitHub denied moving latest; the latest release page and APK were updated."
+  fi
+fi
+REMOTE_TARGET="$(gh api "repos/$REPO/git/ref/tags/latest" --jq .object.sha)"
+if [[ "$REMOTE_TARGET" != "$TARGET" ]]; then
+  TAG_SYNC_FAILED=true
+  echo "::warning::Remote latest tag does not match $TAG."
 fi
 
 # Remove stale APKs only after the current APK is safely uploaded. If the
@@ -163,4 +191,10 @@ if [[ "$KEEP_LEGACY" == false ]] &&
    gh release view latest --repo "$REPO" --json assets --jq '.assets[].name' | grep -Fxq SHA256SUMS-v0.2.0.txt; then
   gh release delete-asset latest SHA256SUMS-v0.2.0.txt --repo "$REPO" --yes
 fi
-echo "latest now mirrors $TAG"
+# Keep the official latest route pinned to the numbered release.
+gh release edit "$TAG" --repo "$REPO" --latest
+if [[ "$KEEP_LEGACY" == true || "$TAG_SYNC_FAILED" == true ]]; then
+  echo "::error::Latest APK is available, but historical archive or tag synchronization is incomplete."
+  exit 1
+fi
+echo "latest now mirrors $TAG; historical APK archives verified."

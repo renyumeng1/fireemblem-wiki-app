@@ -363,6 +363,8 @@ fireemblem/
 
 仅修改 README、文档、截图、CHANGELOG、测试文件、CI 配置或数据生成工具，不会自动发正式版。正式版本默认递增 patch；可通过 VERSION 或手动版本输入指定更高版本。已发布的版本 Tag 与 APK 不会被覆盖，只有滚动 latest 入口会同步更新（允许修正已有版本的发布说明）。同一 major.minor 系列的补丁 Release 自动保留此前 CHANGELOG 中的功能介绍，并单列当前版本的变更。推荐使用 [GitHub 官方最新版本入口](https://github.com/renyumeng1/fireemblem-wiki-app/releases/latest)；旧 /releases/tag/latest 入口继续同步 APK，若 GitHub 权限阻止旧 Tag 移动或历史版归档，则保留旧安装包和校验文件并记录警告。 历史 v0.2.0 的原始 APK 只有在独立版本的 Tag、APK 原始字节和 SHA-256 全部校验成功后，才会从兼容 latest 中删除重复文件。
 
+如需维护旧提交上的版本 Tag 与滚动 `latest` Tag，请在仓库 Actions Secrets 中设置 `RELEASE_PAT`：仅授权本仓库的 fine-grained PAT，权限为 Contents / Workflows 读写。仅归档与同步 Tag 的步骤使用它，普通 CI 与常规发布仍使用默认 `GITHUB_TOKEN`。令牌到期后更新 Secret，并手动运行 Repair Latest Release Alias，无须重编译 APK。
+
 由于原始 data/ 不在仓库中，修改数据生成脚本本身不会刷新离线数据库。先在本地用现有 Gradle 资源生成任务及 tools/game-data/build_offline_assets_pack.py 生成 ZIP 和 SHA-256，再上传到 assets-pack 分支根目录。若使用不含 workflow 的临时/orphan 分支，请在 Actions 手动运行 Update Offline Assets；如同时推送 main 功能代码，正式发布流程也会兼容并消费待同步的 assets-pack 分支。若使用 ASSETS_PACK_URL，则以配置的 URL 为优先来源，建议同时配置 ASSETS_PACK_SHA256。
 
 > **关于覆盖安装「签名冲突」的说明**：

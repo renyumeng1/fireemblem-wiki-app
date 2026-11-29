@@ -368,6 +368,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_PAT: ${{ secrets.RELEASE_PAT }}
           RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
         run: bash tools/ci/refresh-latest.sh "$RELEASE_TAG"
 

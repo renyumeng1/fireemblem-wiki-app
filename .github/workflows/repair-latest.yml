@@ -27,4 +27,5 @@ jobs:
       - name: Refresh latest from the published version without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_PAT: ${{ secrets.RELEASE_PAT }}
         run: bash tools/ci/refresh-latest.sh
