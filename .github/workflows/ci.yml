@@ -13,6 +13,10 @@ on:
       - 'VERSION'
       - 'tools/**'
       - '.github/**'
+      - '!**/*.md'
+      - '!**/*.mdx'
+      - '!**/docs/**'
+      - '!**/screenshots/**'
   push:
     branches-ignore: [assets-pack]
     paths:
@@ -25,6 +29,10 @@ on:
       - 'VERSION'
       - 'tools/**'
       - '.github/**'
+      - '!**/*.md'
+      - '!**/*.mdx'
+      - '!**/docs/**'
+      - '!**/screenshots/**'
   workflow_dispatch:
 
 permissions:
@@ -56,6 +64,7 @@ jobs:
           fi
           while IFS= read -r -d '' path; do
             case "$path" in
+              *.md|*.mdx|docs/*|*/docs/*|screenshots/*|*/screenshots/*) ;;
               android-app/src/test/*|android-app/src/androidTest/*|core-domain/src/test/*) ;;
               android-app/*|core-domain/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradlew|gradlew.bat|gradle/*|VERSION)
                 echo "skip=true" >> "$GITHUB_OUTPUT"
