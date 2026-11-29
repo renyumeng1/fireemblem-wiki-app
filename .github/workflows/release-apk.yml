@@ -401,6 +401,80 @@ jobs:
               --latest
           fi
 
+      - name: Preserve legacy 0.2.0 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.2.0 --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Versioned v0.2.0 release already exists."
+            exit 0
+          fi
+          if ! gh release view latest --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "No legacy latest release to preserve."
+            exit 0
+          fi
+
+          LEGACY_DIR="${RUNNER_TEMP}/legacy-v0.2.0"
+          mkdir -p "${LEGACY_DIR}"
+          gh release download latest --repo "${GITHUB_REPOSITORY}" --dir "${LEGACY_DIR}"
+          mapfile -t LEGACY_ASSETS < <(find "${LEGACY_DIR}" -maxdepth 1 -type f -print)
+          if [[ "${#LEGACY_ASSETS[@]}" -eq 0 ]]; then
+            echo "::error::The legacy latest release has no assets to preserve."
+            exit 1
+          fi
+
+          LEGACY_COMMIT="$(git rev-parse refs/tags/latest)"
+          gh release view latest --repo "${GITHUB_REPOSITORY}" --json body --jq .body \
+            > "${RUNNER_TEMP}/legacy-v0.2.0-notes.md"
+          gh release create v0.2.0 "${LEGACY_ASSETS[@]}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${LEGACY_COMMIT}" \
+            --title "Fire Emblem Companion v0.2.0" \
+            --notes-file "${RUNNER_TEMP}/legacy-v0.2.0-notes.md" \
+            --latest=false
+
+      - name: Update rolling latest release alias
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          BUILD_VARIANT: ${{ steps.meta.outputs.build_variant }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_FILE="dist/fireemblem-companion-${VERSION_NAME}-${BUILD_VARIANT}.apk"
+          SUM_FILE="dist/SHA256SUMS.txt"
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+
+          LATEST_SEMVER_TAG="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+          if [[ "${RELEASE_TAG}" != "${LATEST_SEMVER_TAG}" ]]; then
+            echo "Skipping latest alias update because ${RELEASE_TAG} is not the highest version tag (${LATEST_SEMVER_TAG})."
+            exit 0
+          fi
+
+          if gh release view latest --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit latest \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Fire Emblem Companion Latest (${RELEASE_TAG})" \
+              --notes-file "${NOTES_FILE}" \
+              --latest=false
+            gh release upload latest "${APK_FILE}" "${SUM_FILE}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --clobber
+          else
+            gh release create latest "${APK_FILE}" "${SUM_FILE}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "Fire Emblem Companion Latest (${RELEASE_TAG})" \
+              --notes-file "${NOTES_FILE}" \
+              --latest=false
+          fi
+
+          git tag -f latest "${GITHUB_SHA}"
+          git push -f origin refs/tags/latest
+
       - name: Clean up temporary keystore
         if: always()
         shell: bash
