@@ -11,6 +11,7 @@
   <img alt="Offline" src="https://img.shields.io/badge/Offline%20Wiki-7%2C937%20Entries%20%7C%202%2C533%20Images-1F4E79" />
   <img alt="OCR" src="https://img.shields.io/badge/On--Device%20OCR-PP--OCRv4%20(14.9%20MB)-5B4B8A" />
   <img alt="CI" src="https://img.shields.io/badge/CI-GitHub%20Actions%20Auto%20Release-2088FF?logo=githubactions&logoColor=white" />
+  <a href="https://github.com/renyumeng1/fireemblem-wiki-app/releases"><img alt="Release Downloads" src="https://img.shields.io/github/downloads/renyumeng1/fireemblem-wiki-app/total?label=Release%20Downloads&amp;logo=github&amp;color=2088FF" /></a>
 </p>
 
 **火纹个人助手** 是一款面向个人游玩的原生 Android（Jetpack Compose）伴侣应用，自适应**手机竖屏底部导航栏**与**平板横屏侧边导航栏 + 双栏工作台**。应用内置三作离线 SQLite 资料库，重点围绕《万缕千丝》的多线养成、乱数反推与转职规划构建闭环，同时提供《风花雪月》期望转职规划与《Engage》固定成长推算器。
