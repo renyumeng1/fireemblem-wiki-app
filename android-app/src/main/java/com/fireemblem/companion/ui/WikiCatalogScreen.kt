@@ -842,6 +842,9 @@ private fun WikiEntryDetail(
     var socialExpanded by rememberSaveable(entry.id, selectedHubTab) {
         mutableStateOf(selectedHubTab == "social")
     }
+    var giftsExpanded by rememberSaveable(entry.id) { mutableStateOf(true) }
+    var mealsExpanded by rememberSaveable(entry.id) { mutableStateOf(true) }
+    var supportsExpanded by rememberSaveable(entry.id) { mutableStateOf(false) }
     var storiesExpanded by rememberSaveable(entry.id, selectedHubTab) {
         mutableStateOf(selectedHubTab == "stories")
     }
@@ -894,6 +897,9 @@ private fun WikiEntryDetail(
                         recruitmentExpanded = true
                         learningExpanded = true
                         socialExpanded = true
+                        giftsExpanded = true
+                        mealsExpanded = true
+                        supportsExpanded = true
                         storiesExpanded = true
                         cultivationExpanded = true
                         linksExpanded = true
@@ -909,6 +915,7 @@ private fun WikiEntryDetail(
                         recruitmentExpanded = false
                         learningExpanded = true
                         socialExpanded = false
+                        supportsExpanded = false
                         storiesExpanded = false
                         cultivationExpanded = false
                         linksExpanded = false
@@ -1033,7 +1040,17 @@ private fun WikiEntryDetail(
                 badge = "$socialCount 项",
                 headerTag = "wiki-collapse-social",
             ) {
-                WikiCharacterSocialSection(entry.title, characterExtras, onOpenEntry)
+                WikiCharacterSocialSection(
+                    characterName = entry.title,
+                    extras = characterExtras,
+                    giftsExpanded = giftsExpanded,
+                    onToggleGifts = { giftsExpanded = !giftsExpanded },
+                    mealsExpanded = mealsExpanded,
+                    onToggleMeals = { mealsExpanded = !mealsExpanded },
+                    supportsExpanded = supportsExpanded,
+                    onToggleSupports = { supportsExpanded = !supportsExpanded },
+                    onOpenEntry = onOpenEntry,
+                )
             }
         }
         if (showStories) {
@@ -2084,89 +2101,46 @@ private fun WikiCharacterCultivationSummary(
 private fun WikiCharacterSocialSection(
     characterName: String,
     extras: WikiCharacterExtras,
+    giftsExpanded: Boolean,
+    onToggleGifts: () -> Unit,
+    mealsExpanded: Boolean,
+    onToggleMeals: () -> Unit,
+    supportsExpanded: Boolean,
+    onToggleSupports: () -> Unit,
     onOpenEntry: (String) -> Unit,
 ) {
     val highPal = statTierPalette(StatRatingTier.HIGH)
     val midPal = statTierPalette(StatRatingTier.MEDIUM)
     val lowPal = statTierPalette(StatRatingTier.LOW)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (extras.supports.isNotEmpty()) {
-            EditorialCard(modifier = Modifier.fillMaxWidth().testTag("wiki-character-supports")) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("支援对象", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        EditorialBadge(text = "${extras.supports.size} 位")
-                    }
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val cols = if (maxWidth >= 560.dp) 3 else 2
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            extras.supports.chunked(cols).forEach { row ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    row.forEach { pair ->
-                                        val partner = if (pair.first.displayName == characterName || pair.first.sourceName == characterName) {
-                                            pair.second
-                                        } else pair.first
-                                        Surface(
-                                            onClick = { partner.wikiCharacterId?.let(onOpenEntry) },
-                                            enabled = partner.wikiCharacterId != null,
-                                            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            shape = RoundedCornerShape(14.dp),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                        ) {
-                                            Row(
-                                                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                WikiImage(partner.imageAsset, partner.displayName, Modifier.size(36.dp), crop = true)
-                                                Column(Modifier.weight(1f)) {
-                                                    Text(partner.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    val meta = buildList {
-                                                        if (pair.hasCombinationBonus) add("组合加成")
-                                                        if (pair.dialogueCount > 0) add("${pair.dialogueCount}段对话")
-                                                    }.joinToString(" · ")
-                                                    if (meta.isNotEmpty()) {
-                                                        Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
         val giftPrefs = extras.gifts?.preferences.orEmpty()
         if (giftPrefs.isNotEmpty()) {
-            EditorialCard(modifier = Modifier.fillMaxWidth().testTag("wiki-character-gifts")) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("礼物偏好", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    GiftPreferenceLevel.entries.forEach { level ->
-                        val items = giftPrefs.filter { it.level == level }
-                        if (items.isNotEmpty()) {
-                            val pal = when (level) {
-                                GiftPreferenceLevel.VERY_LIKED, GiftPreferenceLevel.LIKED -> highPal
-                                GiftPreferenceLevel.SOMEWHAT_LIKED -> midPal
-                                GiftPreferenceLevel.DISLIKED -> lowPal
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("${level.label}（${items.size}）", style = MaterialTheme.typography.labelLarge, color = pal.content)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    items.forEach { rec ->
-                                        Surface(
-                                            onClick = { onOpenEntry(rec.giftEntryId) },
-                                            shape = RoundedCornerShape(100.dp),
-                                            color = pal.container,
-                                            contentColor = pal.content,
-                                            border = BorderStroke(1.dp, pal.bar.copy(alpha = 0.35f)),
-                                        ) {
-                                            Text(rec.giftName, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
-                                        }
+            CollapsibleEditorialCard(
+                title = "礼物偏好",
+                expanded = giftsExpanded,
+                onToggle = onToggleGifts,
+                headerTag = "wiki-character-gifts",
+            ) {
+                GiftPreferenceLevel.entries.forEach { level ->
+                    val items = giftPrefs.filter { it.level == level }
+                    if (items.isNotEmpty()) {
+                        val pal = when (level) {
+                            GiftPreferenceLevel.VERY_LIKED, GiftPreferenceLevel.LIKED -> highPal
+                            GiftPreferenceLevel.SOMEWHAT_LIKED -> midPal
+                            GiftPreferenceLevel.DISLIKED -> lowPal
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("${level.label}（${items.size}）", style = MaterialTheme.typography.labelLarge, color = pal.content)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                items.forEach { rec ->
+                                    Surface(
+                                        onClick = { onOpenEntry(rec.giftEntryId) },
+                                        shape = RoundedCornerShape(100.dp),
+                                        color = pal.container,
+                                        contentColor = pal.content,
+                                        border = BorderStroke(1.dp, pal.bar.copy(alpha = 0.35f)),
+                                    ) {
+                                        Text(rec.giftName, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                             }
@@ -2177,28 +2151,81 @@ private fun WikiCharacterSocialSection(
         }
         val mealPrefs = extras.meals?.preferences.orEmpty().filterNot { it.level == MealPreferenceLevel.ORDINARY }
         if (mealPrefs.isNotEmpty()) {
-            EditorialCard(modifier = Modifier.fillMaxWidth().testTag("wiki-character-meals")) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("料理偏好", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    listOf(MealPreferenceLevel.VERY_LIKED, MealPreferenceLevel.LIKED, MealPreferenceLevel.DISLIKED).forEach { level ->
-                        val items = mealPrefs.filter { it.level == level }
-                        if (items.isNotEmpty()) {
-                            val pal = if (level == MealPreferenceLevel.DISLIKED) lowPal else highPal
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("${level.label}（${items.size}）", style = MaterialTheme.typography.labelLarge, color = pal.content)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    items.forEach { rec ->
-                                        Surface(
-                                            onClick = { onOpenEntry(rec.mealEntryId) },
-                                            shape = RoundedCornerShape(100.dp),
-                                            color = pal.container,
-                                            contentColor = pal.content,
-                                            border = BorderStroke(1.dp, pal.bar.copy(alpha = 0.35f)),
+            CollapsibleEditorialCard(
+                title = "料理偏好",
+                expanded = mealsExpanded,
+                onToggle = onToggleMeals,
+                headerTag = "wiki-character-meals",
+            ) {
+                listOf(MealPreferenceLevel.VERY_LIKED, MealPreferenceLevel.LIKED, MealPreferenceLevel.DISLIKED).forEach { level ->
+                    val items = mealPrefs.filter { it.level == level }
+                    if (items.isNotEmpty()) {
+                        val pal = if (level == MealPreferenceLevel.DISLIKED) lowPal else highPal
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("${level.label}（${items.size}）", style = MaterialTheme.typography.labelLarge, color = pal.content)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                items.forEach { rec ->
+                                    Surface(
+                                        onClick = { onOpenEntry(rec.mealEntryId) },
+                                        shape = RoundedCornerShape(100.dp),
+                                        color = pal.container,
+                                        contentColor = pal.content,
+                                        border = BorderStroke(1.dp, pal.bar.copy(alpha = 0.35f)),
+                                    ) {
+                                        Text(rec.mealName, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (extras.supports.isNotEmpty()) {
+            CollapsibleEditorialCard(
+                title = "支援对象",
+                expanded = supportsExpanded,
+                onToggle = onToggleSupports,
+                badge = "${extras.supports.size} 位",
+                headerTag = "wiki-character-supports",
+            ) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val cols = if (maxWidth >= 560.dp) 3 else 2
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        extras.supports.chunked(cols).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { pair ->
+                                    val partner = if (pair.first.displayName == characterName || pair.first.sourceName == characterName) {
+                                        pair.second
+                                    } else pair.first
+                                    Surface(
+                                        onClick = { partner.wikiCharacterId?.let(onOpenEntry) },
+                                        enabled = partner.wikiCharacterId != null,
+                                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        shape = RoundedCornerShape(14.dp),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    ) {
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Text(rec.mealName, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
+                                            WikiImage(partner.imageAsset, partner.displayName, Modifier.size(36.dp), crop = true)
+                                            Column(Modifier.weight(1f)) {
+                                                Text(partner.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                val meta = buildList {
+                                                    if (pair.hasCombinationBonus) add("组合加成")
+                                                    if (pair.dialogueCount > 0) add("${pair.dialogueCount}段对话")
+                                                }.joinToString(" · ")
+                                                if (meta.isNotEmpty()) {
+                                                    Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                                }
+                                            }
                                         }
                                     }
                                 }
+                                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
