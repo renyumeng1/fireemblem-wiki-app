@@ -1,0 +1,29 @@
+name: Repair Latest Release Alias
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/repair-latest.yml'
+      - 'tools/ci/refresh-latest.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-refs/heads/main
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Refresh latest from the published version without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/refresh-latest.sh
