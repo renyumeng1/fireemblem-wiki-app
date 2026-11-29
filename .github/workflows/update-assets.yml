@@ -1,0 +1,44 @@
+name: Update Offline Assets
+
+on:
+  push:
+    branches: [assets-pack]
+    paths:
+      - 'offline-assets-pack.zip'
+      - 'offline-assets-pack.sha256'
+  workflow_dispatch:
+    inputs:
+      publish_apk:
+        description: Publish a new APK after the pack changes
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+
+# Share the release lock so a pack is never replaced while a release is reading it.
+concurrency:
+  group: android-release-refs/heads/main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/assets-pack' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validate and publish offline pack
+        id: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSETS_PACK_URL: ${{ secrets.ASSETS_PACK_URL }}
+          ASSETS_PACK_SHA256: ${{ secrets.ASSETS_PACK_SHA256 }}
+        run: bash tools/ci/offline-assets.sh sync
+      - name: Request a release build on main
+        if: steps.assets.outputs.changed == 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish_apk)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-apk.yml --repo "$GITHUB_REPOSITORY" --ref main -f skip_unchanged=true

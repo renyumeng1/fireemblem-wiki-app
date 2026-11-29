@@ -1,0 +1,89 @@
+name: Android CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android-app/**'
+      - 'core-domain/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew*'
+      - 'VERSION'
+      - 'tools/**'
+      - '.github/**'
+  push:
+    branches-ignore: [assets-pack]
+    paths:
+      - 'android-app/**'
+      - 'core-domain/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew*'
+      - 'VERSION'
+      - 'tools/**'
+      - '.github/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Test, Lint & Build Debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Skip duplicate main build when the release workflow covers it
+        id: scope
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$BEFORE_SHA" ]] || ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            exit 0
+          fi
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              android-app/src/test/*|android-app/src/androidTest/*|core-domain/src/test/*) ;;
+              android-app/*|core-domain/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradlew|gradlew.bat|gradle/*|VERSION)
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                echo "Release workflow tests and lints these changes; skipping duplicate Debug build."
+                exit 0
+                ;;
+            esac
+          done < <(git diff --name-only --no-renames -z "$BEFORE_SHA" "$GITHUB_SHA")
+      - uses: ./.github/actions/setup-android
+        if: steps.scope.outputs.skip != 'true'
+      - name: Download offline assets (read only)
+        if: steps.scope.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/offline-assets.sh read
+      - name: Check Python tooling syntax
+        if: steps.scope.outputs.skip != 'true'
+        run: python3 -m compileall -q tools
+      - name: Test, lint & assemble debug
+        if: steps.scope.outputs.skip != 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew :core-domain:test :android-app:lintDebug :android-app:assembleDebug \
+            -PprebuiltAssetsDir="$PREBUILT_ASSETS_DIR" --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.skip != 'true'
+        with:
+          name: android-debug-apk
+          path: android-app/build/outputs/apk/debug/android-app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

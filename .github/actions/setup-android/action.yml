@@ -1,0 +1,21 @@
+name: Set up Android build
+description: Install JDK, Gradle and the Android SDK used by the project
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '21'
+    - uses: gradle/actions/setup-gradle@v4
+    - name: Install Android SDK Platform 37 & Build-Tools
+      shell: bash
+      run: |
+        set -euo pipefail
+        SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+        SDKMANAGER="$(command -v sdkmanager || echo "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager")"
+        yes | "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null 2>&1 || true
+        AVAILABLE="$("${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --list 2>/dev/null || true)"
+        PLAT_PKG="$(printf '%s\n' "${AVAILABLE}" | grep -oE 'platforms;android-37(\.[0-9]+)?' | head -n 1 || true)"
+        BT_PKG="$(printf '%s\n' "${AVAILABLE}" | grep -oE 'build-tools;37\.[0-9]+\.[0-9]+' | tail -n 1 || true)"
+        "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --install platform-tools "${PLAT_PKG:-platforms;android-37.0}" "${BT_PKG:-build-tools;37.0.0}"

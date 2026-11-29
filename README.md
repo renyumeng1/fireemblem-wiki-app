@@ -352,10 +352,21 @@ fireemblem/
 
 ### GitHub Actions 自动构建发布与固定签名配置
 
-仓库配置了 [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml)，每次推送至 `main` 分支、手动触发或推送 `v*` 标签都会自动运行单元测试、Lint、构建 APK，按语义化版本号创建独立的 GitHub Release，并自动汇总 `CHANGELOG.md`、提交变更与离线库实测规模写入发布说明。
+仓库将持续集成、自动正式发布和离线资源更新分为三个主要工作流，并提供独立的 latest 修复入口：
+
+| 工作流 | 触发条件与用途 |
+| --- | --- |
+| [Android CI](.github/workflows/ci.yml) | 开发分支、指向 main 的 PR 中相关代码/测试/构建工具变更，以及 main 中仅测试/工具等变更，或手动触发；运行测试、Lint 和 Debug APK 构建，仅上传临时 Artifact。 |
+| [Build and Release Android APK](.github/workflows/release-apk.yml) | main 中应用/核心功能源码、Gradle 构建配置、VERSION 变更，或者推送 vX.Y.Z 标签、手动触发；验证并签名后自动创建独立版本 Release，生成更新日志与 SHA-256，刷新 latest。 |
+| [Update Offline Assets](.github/workflows/update-assets.yml) | 含本工作流的 assets-pack 分支上传离线包，或在 main 手动运行；校验资源包并更新 assets-v1，资源变化后默认触发 main 正式发布。 |
+| [Repair Latest Release Alias](.github/workflows/repair-latest.yml) | 手动修复兼容的 latest 下载入口，不重新编译或增加版本号。 |
+
+仅修改 README、文档、截图、CHANGELOG、测试文件、CI 配置或数据生成工具，不会自动发正式版。正式版本默认递增 patch；可通过 VERSION 或手动版本输入指定更高版本。已发布的版本 Tag 与 APK 不会被覆盖，只有滚动 latest 入口会同步更新（允许修正已有版本的发布说明）。同一 major.minor 系列的补丁 Release 自动保留此前 CHANGELOG 中的功能介绍，并单列当前版本的变更。推荐使用 [GitHub 官方最新版本入口](https://github.com/renyumeng1/fireemblem-wiki-app/releases/latest)；旧 /releases/tag/latest 入口继续同步 APK，若 GitHub 权限阻止旧 Tag 移动或历史版归档，则保留旧安装包和校验文件并记录警告。
+
+由于原始 data/ 不在仓库中，修改数据生成脚本本身不会刷新离线数据库。先在本地用现有 Gradle 资源生成任务及 tools/game-data/build_offline_assets_pack.py 生成 ZIP 和 SHA-256，再上传到 assets-pack 分支根目录。若使用不含 workflow 的临时/orphan 分支，请在 Actions 手动运行 Update Offline Assets；如同时推送 main 功能代码，正式发布流程也会兼容并消费待同步的 assets-pack 分支。若使用 ASSETS_PACK_URL，则以配置的 URL 为优先来源，建议同时配置 ASSETS_PACK_SHA256。
 
 > **关于覆盖安装「签名冲突」的说明**：
-> GitHub Actions 的 Linux 构建机每次运行都是全新临时环境，若未配置固定签名证书，Gradle 每次生成的临时 debug 证书指纹都不同，导致无法直接覆盖安装已有版本。
+> GitHub Actions 的 Linux 构建机每次运行都是全新临时环境，若未配置固定签名证书，正式发布工作流会直接失败，而不是发布无法覆盖安装的临时 Debug APK。
 >
 > 在仓库 **Settings → Secrets and variables → Actions** 中配置以下 **4 个 Repository Secrets** 即可开启固定签名自动发布（从此以后每次更新都能无缝覆盖安装、保留本机存档）：
 >

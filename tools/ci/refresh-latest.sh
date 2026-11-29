@@ -22,6 +22,11 @@ SUM="$WORK/current/SHA256SUMS.txt"
 NOTES="$WORK/notes.md"
 (cd "$WORK/current" && sha256sum -c SHA256SUMS.txt)
 gh release view "$TAG" --repo "$REPO" --json body --jq .body > "$NOTES"
+cp "$NOTES" "$WORK/original-notes.md"
+python3 tools/ci/release-changelog.py "$TAG" "$NOTES"
+if ! cmp -s "$NOTES" "$WORK/original-notes.md"; then
+  gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES" --latest
+fi
 
 git config user.name 'github-actions[bot]'
 git config user.email 'github-actions[bot]@users.noreply.github.com'
@@ -88,7 +93,9 @@ fi
 
 # Only latest is a mutable tag; all numbered releases remain unchanged.
 git tag -f latest "$TARGET"
-git push -f origin refs/tags/latest
+if ! git push -f origin refs/tags/latest; then
+  echo "::warning::GitHub denied moving the legacy latest Git tag; the release title, notes and APK are already updated. Use /releases/latest for the canonical version."
+fi
 
 # Remove stale APKs only after the current APK is safely uploaded. If the
 # historical archive failed, do not delete the sole copy of the old binary.
