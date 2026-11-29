@@ -1,6 +1,6 @@
 # Buddy 固定版本规则与对照样本
 
-此工具从已授权上游的固定提交 `016f048b5c636035ac0b56b0c4b9d89a742fba4a` 获取八个必要文件。下载首先校验已提交来源清单中的 SHA-256，再执行该固定版本的无 DOM 核心；不会加载 `main` 或下载站点 HTML。原始源码只保存到被忽略的 `data/research/buddy-pinned/<revision>/`。
+此工具从上游的固定提交 `016f048b5c636035ac0b56b0c4b9d89a742fba4a` 获取八个必要文件。下载首先校验已提交来源清单中的 SHA-256，再执行该固定版本的无 DOM 核心；不会加载 `main` 或下载站点 HTML。原始源码只保存到被忽略的 `data/research/buddy-pinned/<revision>/`。
 
 需要 Node.js 24 和网络访问：
 
