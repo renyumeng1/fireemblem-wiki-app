@@ -401,6 +401,46 @@ jobs:
               --latest
           fi
 
+      - name: Update rolling latest release alias
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          BUILD_VARIANT: ${{ steps.meta.outputs.build_variant }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_FILE="dist/fireemblem-companion-${VERSION_NAME}-${BUILD_VARIANT}.apk"
+          SUM_FILE="dist/SHA256SUMS.txt"
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+
+          LATEST_SEMVER_TAG="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+          if [[ "${RELEASE_TAG}" != "${LATEST_SEMVER_TAG}" ]]; then
+            echo "Skipping latest alias update because ${RELEASE_TAG} is not the highest version tag (${LATEST_SEMVER_TAG})."
+            exit 0
+          fi
+
+          if gh release view latest --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit latest \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Fire Emblem Companion Latest (${RELEASE_TAG})" \
+              --notes-file "${NOTES_FILE}" \
+              --latest=false
+            gh release upload latest "${APK_FILE}" "${SUM_FILE}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --clobber
+          else
+            gh release create latest "${APK_FILE}" "${SUM_FILE}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "Fire Emblem Companion Latest (${RELEASE_TAG})" \
+              --notes-file "${NOTES_FILE}" \
+              --latest=false
+          fi
+
+          git tag -f latest "${GITHUB_SHA}"
+          git push -f origin refs/tags/latest
+
       - name: Clean up temporary keystore
         if: always()
         shell: bash
