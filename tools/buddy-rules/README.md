@@ -30,4 +30,4 @@ node --experimental-vm-modules tools/buddy-rules/build.mjs --check --offline
 
 Android 的“工具 → 已知种子预测”是只读预览：用户输入种子、升级前等级和固定配置，预测后续十次或到 99 级；不计属性封顶，不改导入存档。领域层另测了跳过只消耗种子、不升级的队列。完整反推、导入记录回放、预测行修正、职业/考试推荐仍未完成，也未做真机布局或性能验收。
 
-来源授权与原游戏权利边界见根目录 `THIRD_PARTY_NOTICES.md`。
+来源与原游戏权利边界见根目录 `THIRD_PARTY_NOTICES.md`。
