@@ -8,6 +8,10 @@ on:
       - 'tools/ci/refresh-latest.sh'
       - 'tools/ci/release-changelog.py'
   workflow_dispatch:
+  # Reconcile after a successful release run, including reruns of older tags.
+  workflow_run:
+    workflows: ["Build and Release Android APK"]
+    types: [completed]
 
 permissions:
   contents: write
@@ -18,12 +22,20 @@ concurrency:
 
 jobs:
   repair:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'push' ||
+         github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
+          persist-credentials: false
       - name: Refresh latest from the published version without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}

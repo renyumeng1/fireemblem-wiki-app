@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
-# Refresh the rolling latest alias using an already-published signed APK.
+# Refresh the rolling latest alias using the highest published stable release.
 set -euo pipefail
 REPO="${GITHUB_REPOSITORY:?}"
-TAG="${1:-$(gh release view --repo "$REPO" --json tagName --jq .tagName)}"
-[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid release version $TAG"; exit 1; }
-LATEST="$(gh release view --repo "$REPO" --json tagName --jq .tagName)"
-if [[ "$TAG" != "$LATEST" ]]; then
-  echo "Skipping alias update: $TAG is not GitHub's latest release ($LATEST)."
-  exit 0
+# Do not use GitHub's current latest flag to select the version: a rerun of a
+# historical workflow can change that flag without publishing a newer version.
+highest_published_version() {
+  gh api --paginate "repos/$REPO/releases?per_page=100" \
+    --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name | select(test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))' |
+    LC_ALL=C sort -V | tail -n 1
+}
+TAG="$(highest_published_version)"
+[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::No published stable version found"; exit 1; }
+if [[ -n "${1:-}" && "$1" != "$TAG" ]]; then
+  echo "::notice::Requested $1; reconciling to highest published stable release $TAG instead."
 fi
 git fetch origin --tags --force
 TARGET="$(git rev-parse "refs/tags/$TAG^{commit}")"
@@ -21,11 +26,76 @@ APK="${APKS[0]}"
 SUM="$WORK/current/SHA256SUMS.txt"
 NOTES="$WORK/notes.md"
 (cd "$WORK/current" && sha256sum -c SHA256SUMS.txt)
+# Restore the canonical flag immediately after verifying the selected APK.
+gh release edit "$TAG" --repo "$REPO" --latest
 gh release view "$TAG" --repo "$REPO" --json body --jq .body > "$NOTES"
 cp "$NOTES" "$WORK/original-notes.md"
 python3 tools/ci/release-changelog.py "$TAG" "$NOTES"
 if ! cmp -s "$NOTES" "$WORK/original-notes.md"; then
   gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES" --latest
+fi
+
+# A historical v0.2.0 workflow was inadvertently run after its original APK
+# was archived. Restore its canonical original checksum and notes if that exact
+# known rebuild is present, without overwriting or deleting the original binary.
+restore_legacy_metadata() {
+  local old_tag=v0.2.0
+  local original=fireemblem-companion-0.2.0-da7f551-release.apk
+  local rebuilt=fireemblem-companion-0.2.0-release.apk
+  local original_sha=5fe7e93a36155db6936e41e67321ef93bf3c37a95895717431b2f4c95e3ae1e7
+  local rebuilt_sha=bc04d708102945ff436c1adb8075c6ef17456eb160354eab3d870d5f4ebb5f08
+  local actual_original actual_rebuilt current_sum wanted_sum
+  if ! gh release view "$old_tag" --repo "$REPO" >/dev/null 2>&1; then
+    return 0
+  fi
+  actual_rebuilt="$(gh api "repos/$REPO/releases/tags/$old_tag" --jq ".assets[] | select(.name == \"$rebuilt\") | .digest // empty")"
+  [[ "$actual_rebuilt" == "sha256:$rebuilt_sha" ]] || return 0
+  [[ "$(git rev-parse "refs/tags/$old_tag^{commit}")" == da7f551fcf89a2c599c12747f6627dcae9ec1e58 ]] || {
+    echo "::error::Unexpected source tag for archived $old_tag"; return 1;
+  }
+  actual_original="$(gh api "repos/$REPO/releases/tags/$old_tag" --jq ".assets[] | select(.name == \"$original\") | .digest // empty")"
+  [[ "$actual_original" == "sha256:$original_sha" ]] || {
+    echo "::error::Original v0.2.0 binary does not match the historical checksum"; return 1;
+  }
+  # Both binaries are distinct; retain the later rebuild explicitly as an
+  # additional historical file rather than silently deleting it.
+  mkdir -p "$WORK/restore-v020"
+  printf '%s  %s\n%s  %s\n' "$original_sha" "$original" "$rebuilt_sha" "$rebuilt" > "$WORK/restore-v020/SHA256SUMS.txt"
+  wanted_sum="sha256:$(sha256sum "$WORK/restore-v020/SHA256SUMS.txt" | cut -d ' ' -f 1)"
+  current_sum="$(gh api "repos/$REPO/releases/tags/$old_tag" --jq '.assets[] | select(.name == "SHA256SUMS.txt") | .digest // empty')"
+  if [[ "$current_sum" != "$wanted_sum" ]]; then
+    gh release upload "$old_tag" "$WORK/restore-v020/SHA256SUMS.txt" --repo "$REPO" --clobber
+  fi
+  python3 - "$WORK/restore-v020/notes.md" "$WORK/restore-v020/SHA256SUMS.txt" <<'PY'
+import re
+import sys
+from pathlib import Path
+notes, sums = map(Path, sys.argv[1:])
+changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+m = re.search(r"^##\s+\[?v?0\.2\.0\]?[^\n]*\n(.*?)(?=^##\s+|\Z)", changelog, re.M | re.S)
+changes = m.group(1).strip() if m else ""
+notes.write_text(
+    "## Fire Emblem Companion v0.2.0\n\n"
+    "- **原始发布**：0.2.0-da7f551（commit da7f551），正式签名 APK，原始文件完整保留。\n"
+    "- **推荐下载**：fireemblem-companion-0.2.0-da7f551-release.apk。\n"
+    "- **补充文件**：fireemblem-companion-0.2.0-release.apk 为历史 Tag 恢复时自动触发的额外构建，并非新功能版本。\n"
+    "- **自动化校验**：核心单元测试与 Android Lint 通过。\n"
+    "- **离线资料**：《万缕千丝》、《风花雪月》、《Engage》SQLite、世界地图与 WebP 立绘。\n\n"
+    "### 本版更新\n\n" + changes + "\n\n"
+    "### 安装包 SHA-256 校验\n\n" + chr(96)*3 + "text\n"
+    + sums.read_text(encoding="utf-8").strip() + "\n" + chr(96)*3 + "\n",
+    encoding="utf-8",
+)
+PY
+  gh release view "$old_tag" --repo "$REPO" --json body --jq .body > "$WORK/restore-v020/previous-notes.md"
+  if ! cmp -s "$WORK/restore-v020/notes.md" "$WORK/restore-v020/previous-notes.md"; then
+    gh release edit "$old_tag" --repo "$REPO" --notes-file "$WORK/restore-v020/notes.md" --latest=false
+  fi
+  echo "Verified original v0.2.0 APK and restored historical release metadata."
+}
+
+if [[ "$TAG" != v0.2.0 ]]; then
+  restore_legacy_metadata
 fi
 
 git config user.name 'github-actions[bot]'
@@ -134,7 +204,15 @@ PY
 fi
 
 if [[ "$ALIAS_EXISTS" == true ]]; then
-  gh release upload latest "$APK" "$SUM" --repo "$REPO" --clobber
+  # Do not re-upload already identical files on every reconciliation.
+  for file in "$APK" "$SUM"; do
+    filename="$(basename "$file")"
+    local_digest="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
+    remote_digest="$(gh api "repos/$REPO/releases/tags/latest" --jq ".assets[] | select(.name == \"$filename\") | .digest // empty")"
+    if [[ "$local_digest" != "$remote_digest" ]]; then
+      gh release upload latest "$file" --repo "$REPO" --clobber
+    fi
+  done
   gh release edit latest --repo "$REPO" --title "Fire Emblem Companion Latest ($TAG)" --notes-file "$NOTES" --latest=false
 else
   # If the compatibility alias ever needs to be recreated, use a ref API
@@ -191,8 +269,15 @@ if [[ "$KEEP_LEGACY" == false ]] &&
    gh release view latest --repo "$REPO" --json assets --jq '.assets[].name' | grep -Fxq SHA256SUMS-v0.2.0.txt; then
   gh release delete-asset latest SHA256SUMS-v0.2.0.txt --repo "$REPO" --yes
 fi
-# Keep the official latest route pinned to the numbered release.
+# Recheck the highest published version before changing the canonical flag.
+CURRENT_HIGHEST="$(highest_published_version)"
+if [[ "$CURRENT_HIGHEST" != "$TAG" ]]; then
+  echo "::error::A newer release ($CURRENT_HIGHEST) appeared; refusing to mark $TAG latest."
+  exit 1
+fi
 gh release edit "$TAG" --repo "$REPO" --latest
+OFFICIAL_LATEST="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
+[[ "$OFFICIAL_LATEST" == "$TAG" ]] || { echo "::error::Latest flag verification failed"; exit 1; }
 if [[ "$KEEP_LEGACY" == true || "$TAG_SYNC_FAILED" == true ]]; then
   echo "::error::Latest APK is available, but historical archive or tag synchronization is incomplete."
   exit 1
