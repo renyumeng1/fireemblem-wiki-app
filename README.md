@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/Platform-Android%208.0%2B%20(Phone%20%26%20Tablet)-3DDC84?logo=android&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/Version-v0.3.1-B3472B" />
+  <img alt="Version" src="https://img.shields.io/badge/Version-v0.3.2-B3472B" />
   <img alt="Offline" src="https://img.shields.io/badge/Offline%20Wiki-7%2C937%20Entries%20%7C%202%2C533%20Images-1F4E79" />
   <img alt="OCR" src="https://img.shields.io/badge/On--Device%20OCR-PP--OCRv4%20(14.9%20MB)-5B4B8A" />
   <img alt="CI" src="https://img.shields.io/badge/CI-GitHub%20Actions%20Auto%20Release-2088FF?logo=githubactions&logoColor=white" />
@@ -400,6 +400,7 @@ GitHub Actions 构建机每次运行都是全新临时环境。若未配置固�
 - [x] **v0.15**：GPU Compute Shader 乱数种子反推、99 级养成工作台、多线融合面板、端侧 PP-OCRv4 Switch 截图批量识别、接入《风花雪月》与《Engage》离线资料包。
 - [x] **v0.2**：战策参谋多模型分轨路由与自动记忆/压缩、全站模糊搜索与视觉头像筛选、阅读滚动位置还原、《万缕千丝》转职分档方案（前期门控 + `需考试解锁` + 一键导入角色个人培养计划）、《风花雪月》精确 2 点保底重抽与考证蹭保底规划、《Engage》固定成长推算器。
 - [x] **v0.3**：《风花雪月》课堂教导问答 + 烦恼信箱 + 全 40 名角色（含灰狼 DLC / 锥里察 / 安娜 / 蕾雅）茶会指南；《Engage》25 分类图鉴与 9 大详情 Hub 全面重构（纹章士 3 分栏、牵绊戒指 S/A/B/C 切换、外传与邪龙之章、40 主厨 + 47 前缀料理、刻印/投资/井掉落），以及 GitHub Actions 版本化 Release 与自动功能更新日志。
+- [x] **v0.3.2**：调整《万缕千丝》角色详情「好感与支援」为礼物偏好 → 料理偏好 → 支援对象（默认收起）并支持各子栏独立折叠，补全实机回归测试与版号同步。
 
 ### 后续演进计划
 - [ ] **完善世界地图功能**：补全剧情阶段封锁条件、点位与图鉴/任务/种植采集的双向联动、更直观的路线步骤列表与标记管理。

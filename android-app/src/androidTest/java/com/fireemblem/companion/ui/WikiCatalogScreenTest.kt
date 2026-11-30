@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasClickAction
@@ -909,5 +910,50 @@ class WikiCatalogScreenTest {
         // Expand all sections and verify structured 4-route matrix renders cleanly
         compose.onNodeWithTag("wiki-detail-expand-all").performScrollTo().performClick()
         compose.onAllNodesWithText("支付3000G", substring = true)[0].performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun characterSocialSectionsToggleIndependentlyWithSupportsLastAndCollapsed() {
+        compose.setContent {
+            CompositionLocalProvider(LocalContext provides context) {
+                MaterialTheme {
+                    WikiCatalogPane(
+                        repository = repository,
+                        query = "",
+                        selectedCategoryId = "characters",
+                        selectedEntryId = characterId,
+                        onQueryChange = {},
+                        onOpenCategory = {},
+                        onOpenEntry = {},
+                        onBackToCategories = {},
+                        onCloseEntry = {},
+                        onCompare = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        compose.waitUntil(15000) {
+            compose.onAllNodesWithTag("wiki-hub-tab:social").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("wiki-hub-tab:social").performScrollTo().performClick()
+
+        val gifts = compose.onNodeWithTag("wiki-character-gifts")
+        val meals = compose.onNodeWithTag("wiki-character-meals")
+        val supports = compose.onNodeWithTag("wiki-character-supports")
+        gifts.assertTextContains("收起 ▲")
+        meals.assertTextContains("收起 ▲")
+        supports.assertTextContains("展开 ▼")
+
+        gifts.performScrollTo().performClick().assertTextContains("展开 ▼")
+        meals.assertTextContains("收起 ▲")
+        meals.performScrollTo().performClick().assertTextContains("展开 ▼")
+        supports.performScrollTo()
+        assertTrue(gifts.fetchSemanticsNode().positionInRoot.y < meals.fetchSemanticsNode().positionInRoot.y)
+        assertTrue(meals.fetchSemanticsNode().positionInRoot.y < supports.fetchSemanticsNode().positionInRoot.y)
+
+        supports.performClick().assertTextContains("收起 ▲")
+        gifts.assertTextContains("展开 ▼")
+        meals.assertTextContains("展开 ▼")
+        supports.performScrollTo().performClick().assertTextContains("展开 ▼")
     }
 }
