@@ -327,6 +327,21 @@ def build_content_database(package: Path, output: Path, adapters_path: Path,
                     "sha256": gs_digest,
                     "records": growth_simulator["characters"] + growth_simulator["classes"] + growth_simulator["mounts"],
                 }
+            transcript_source_path = record_sources.get("support-transcripts")
+            if transcript_source_path is None:
+                support_transcripts = _build_support_transcripts(connection, None)
+            else:
+                transcript_source_bytes = transcript_source_path.read_bytes()
+                transcript_source_data = json.loads(transcript_source_bytes)
+                support_transcripts = _build_support_transcripts(connection, transcript_source_data)
+                transcript_digest = _sha256(transcript_source_bytes)
+                external_source_digests["support-transcripts"] = transcript_digest
+                external_source_records["support-transcripts"] = {
+                    "uri": support_transcripts["source_url"],
+                    "revision": support_transcripts["source_revision"],
+                    "sha256": transcript_digest,
+                    "records": support_transcripts["transcripts"],
+                }
             version_inputs = ((package / "manifest.json").read_bytes() + adapters_path.read_bytes()
                               + (package / "image-assets-manifest.json").read_bytes()
                               + json.dumps(external_source_digests, sort_keys=True).encode("utf-8"))
@@ -336,6 +351,7 @@ def build_content_database(package: Path, output: Path, adapters_path: Path,
                 "source_revision": str(source["revision"]), "source_uri": source.get("uri", ""),
                 "source_title": source.get("title", "火纹资料库"), "category_count": str(len(category_counts)),
                 "entry_count": str(sum(category_counts.values())), "asset_count": str(len(asset_records)),
+                "support_transcript_count": str(support_transcripts["transcripts"]),
             }
             if bird_dialogues["source_note"]:
                 metadata_records["bird_dialogues_source_note"] = bird_dialogues["source_note"]
@@ -377,6 +393,7 @@ def build_content_database(package: Path, output: Path, adapters_path: Path,
         "bird_dialogues": bird_dialogues,
         "planting": planting,
         "supports": supports,
+        "support_transcripts": support_transcripts,
         "mechanics": mechanics,
         "growth_simulator": growth_simulator,
         "restoration": restoration,
@@ -384,6 +401,135 @@ def build_content_database(package: Path, output: Path, adapters_path: Path,
         "relations": relation_count(output),
     }
     _atomic_write(output.with_suffix(".report.json"), (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    return report
+
+
+def _build_support_transcripts(connection: sqlite3.Connection,
+                               source_data: dict[str, Any] | None) -> dict[str, Any]:
+    import sys
+    game_data_tools = str(Path(__file__).resolve().parents[1] / "game-data")
+    if game_data_tools not in sys.path:
+        sys.path.insert(0, game_data_tools)
+    from prepare_support_transcripts import store_support_translation_metadata, validate_translation_line
+    report: dict[str, Any] = {
+        "pairs": 0, "transcripts": 0, "conversations": 0, "lines": 0,
+        "source_title": "", "source_url": "", "source_revision": "",
+    }
+    if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='support_transcript_translations'").fetchone():
+        connection.execute("DELETE FROM support_transcript_translations")
+    connection.execute("DELETE FROM support_transcripts")
+    if source_data is None:
+        return report
+    if (source_data.get("schema_version") != 1 or source_data.get("game_id") != "fortunes-weave"
+            or not isinstance(source_data.get("pairs"), list)):
+        raise ContentDatabaseError("支援原文记录来源格式无效")
+    source_title = source_data.get("source_title")
+    source_url = source_data.get("source_url")
+    source_revision = source_data.get("source_revision")
+    if (not isinstance(source_title, str) or not source_title.strip()
+            or not isinstance(source_url, str) or not source_url.startswith("https://")
+            or not isinstance(source_revision, str) or not source_revision.strip()):
+        raise ContentDatabaseError("支援原文来源标注不完整")
+
+    pair_ids: dict[tuple[str, str], str] = {}
+    for pair_id, first_name, second_name in connection.execute(
+        "SELECT pair_id,first_person_name,second_person_name FROM support_pairs"
+    ):
+        names = tuple(sorted((first_name, second_name)))
+        if names in pair_ids:
+            raise ContentDatabaseError(f"支援关系人物身份不唯一：{names}")
+        pair_ids[names] = pair_id
+
+    inserted_pairs: set[str] = set()
+    for pair in source_data["pairs"]:
+        if not isinstance(pair, dict):
+            raise ContentDatabaseError("支援原文配对记录格式无效")
+        names = pair.get("pair_names")
+        languages = pair.get("languages")
+        if (not isinstance(names, list) or len(names) != 2
+                or any(not isinstance(name, str) or not name.strip() for name in names)
+                or names[0] == names[1] or not isinstance(languages, list)):
+            raise ContentDatabaseError("支援原文配对身份或语言列表无效")
+        pair_key = tuple(sorted(names))
+        pair_id = pair_ids.get(pair_key)
+        if pair_id is None:
+            raise ContentDatabaseError(f"支援原文人物未能精确对应到支援关系：{names}")
+        inserted_pairs.add(pair_id)
+        for language in languages:
+            if not isinstance(language, dict):
+                raise ContentDatabaseError(f"支援原文语言记录格式无效：{names}")
+            language_tag = language.get("language_tag")
+            language_label = language.get("language_label")
+            source_sha256 = language.get("source_sha256")
+            conversations = language.get("conversations")
+            if (language_tag not in {"ja", "en", "zh-Hans"} or not isinstance(language_label, str)
+                    or not language_label.strip() or not isinstance(source_sha256, str)
+                    or not re.fullmatch(r"[0-9a-f]{64}", source_sha256)
+                    or not isinstance(conversations, list) or not conversations):
+                raise ContentDatabaseError(f"支援原文语言内容或来源校验无效：{names}/{language_tag}")
+            for conversation in conversations:
+                if (not isinstance(conversation, dict) or conversation.get("rank") not in {"C", "B", "A", "S"}
+                        or not isinstance(conversation.get("lines"), list)
+                        or not conversation["lines"]):
+                    raise ContentDatabaseError(f"支援原文等级对话格式无效：{names}/{language_tag}")
+                for line in conversation["lines"]:
+                    if (not isinstance(line, dict) or not isinstance(line.get("t"), str)
+                            or not line["t"].strip() or line.get("kind", "speech") not in {"speech", "choice"}
+                            or not isinstance(line.get("s", ""), str)):
+                        raise ContentDatabaseError(f"支援原文台词格式无效：{names}/{language_tag}")
+            if language_tag == "zh-Hans":
+                original = next((item for item in languages if item.get("language_tag") == "en"), None)
+                if original is None or len(original["conversations"]) != len(conversations):
+                    raise ContentDatabaseError("中文译文没有一一对应的英文原文")
+                for original_conversation, conversation in zip(original["conversations"], conversations):
+                    if (original_conversation["rank"] != conversation["rank"] or
+                            original_conversation.get("source_group") != conversation.get("source_group") or
+                            original_conversation.get("variant_label") != conversation.get("variant_label") or
+                            len(original_conversation["lines"]) != len(conversation["lines"])):
+                        raise ContentDatabaseError("中文译文的等级、版本或原文行数不一致")
+                    for original_line, line in zip(original_conversation["lines"], conversation["lines"]):
+                        validate_translation_line(original_line["t"], line)
+                        expected_line_id = "\x1f".join((
+                            "fortunes-weave", original_conversation.get("source_path", ""),
+                            original_conversation.get("source_group", ""), original_line.get("source_key", ""),
+                        ))
+                        if line["source_line_id"] != expected_line_id:
+                            raise ContentDatabaseError("中文译文的台词身份与原文不一致")
+                        for field in ("source_key", "source_sequence", "kind", "branch_tag", "branch_option", "branch_phase"):
+                            if original_line.get(field) != line.get(field):
+                                raise ContentDatabaseError(f"中文译文改变了原文身份或选项分支：{field}")
+            payload = json.dumps(conversations, ensure_ascii=False, separators=(",", ":"))
+            display_source_title = language.get("source_title") or source_title
+            if language_tag == "en":
+                display_source_title = "《万缕千丝》英文原文（Unburger文本档案）"
+            elif language_tag == "ja":
+                display_source_title = "《万缕千丝》日文原文（Unburger文本档案）"
+            connection.execute(
+                "INSERT INTO support_transcripts VALUES(?,?,?,?,?,?,?,?)",
+                (pair_id, language_tag, language_label, payload, display_source_title, source_url,
+                 source_revision, source_sha256),
+            )
+            if language_tag == "zh-Hans":
+                store_support_translation_metadata(connection, pair_id, language_tag, language.get("translation", {}))
+            report["transcripts"] += 1
+            report["conversations"] += len(conversations)
+            report["lines"] += sum(len(conversation["lines"]) for conversation in conversations)
+
+    if not inserted_pairs:
+        raise ContentDatabaseError("支援原文来源没有映射到任何支援关系")
+    report.update({"pairs": len(inserted_pairs), "source_title": source_title,
+                   "source_url": source_url, "source_revision": source_revision})
+    coverage = source_data.get("coverage")
+    if isinstance(coverage, dict):
+        expected = {
+            "mapped_pairs": report["pairs"],
+            "rank_conversations": report["conversations"],
+            "language_lines": report["lines"],
+        }
+        for key, actual in expected.items():
+            declared = coverage.get(key)
+            if declared is not None and declared != actual:
+                raise ContentDatabaseError(f"支援原文覆盖计数不匹配：{key}={declared}，实际{actual}")
     return report
 
 
@@ -2733,6 +2879,11 @@ CREATE TABLE support_dialogues(dialogue_id TEXT PRIMARY KEY,pair_id TEXT NOT NUL
  date_pending INTEGER NOT NULL CHECK(date_pending IN (0,1)),source_revision TEXT NOT NULL,
  CHECK(start_part>0),CHECK((end_part=0 AND end_chapter=0) OR end_part>0));
 CREATE INDEX support_dialogues_pair_rank ON support_dialogues(pair_id,rank,start_part,start_chapter,dialogue_id);
+CREATE TABLE support_transcripts(pair_key TEXT NOT NULL REFERENCES support_pairs(pair_id),
+ language_tag TEXT NOT NULL,language_label TEXT NOT NULL,conversations_json TEXT NOT NULL,
+ source_title TEXT NOT NULL,source_url TEXT NOT NULL,source_revision TEXT NOT NULL,
+ source_sha256 TEXT NOT NULL CHECK(length(source_sha256)=64),PRIMARY KEY(pair_key,language_tag));
+CREATE INDEX support_transcripts_pair ON support_transcripts(pair_key,language_tag);
 CREATE TABLE restoration_metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE TABLE restoration_materials(material_id TEXT PRIMARY KEY,title TEXT NOT NULL UNIQUE,
  item_entry_id TEXT REFERENCES wiki_entries(id),match_status TEXT NOT NULL CHECK(match_status IN ('matched','missing','ambiguous')));

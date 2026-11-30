@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MilitaryTech
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -845,7 +846,7 @@ private fun SkillMatrixTrackRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val isPersonalTrack = track.trackKey.equals("personal", ignoreCase = true) || track.trackLabel.contains("个人")
-            if (!isPersonalTrack && trackIconContent != null) {
+            if (trackIconContent != null) {
                 trackIconContent(track)
             } else {
                 Surface(
@@ -1069,35 +1070,76 @@ internal fun WikiSectionTabBar(
     selectedKey: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onCustomizeOrder: (() -> Unit)? = null,
+    isCustomized: Boolean = false,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+        modifier = modifier.fillMaxWidth().testTag("wiki-hub-tab-bar"),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        tabs.forEach { (key, label) ->
-            val isSelected = key == selectedKey
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEach { (key, label) ->
+                val isSelected = key == selectedKey
+                Surface(
+                    onClick = { onSelect(key) },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { selected = isSelected }
+                        .testTag("wiki-hub-tab:$key"),
+                    shape = RoundedCornerShape(100.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                ) {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+        }
+        if (onCustomizeOrder != null) {
             Surface(
-                onClick = { onSelect(key) },
+                onClick = onCustomizeOrder,
                 modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .semantics { selected = isSelected }
-                    .testTag("wiki-hub-tab:$key"),
+                    .heightIn(min = 48.dp)
+                    .testTag("wiki-hub-customize-order"),
                 shape = RoundedCornerShape(100.dp),
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isCustomized) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = if (isCustomized) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
                 border = BorderStroke(
                     1.dp,
-                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    if (isCustomized) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                    else MaterialTheme.colorScheme.outlineVariant,
                 ),
             ) {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SwapVert,
+                        contentDescription = "自定义角色页排序",
+                        modifier = Modifier.size(16.dp),
+                    )
                     Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        if (isCustomized) "已排序" else "排序",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }

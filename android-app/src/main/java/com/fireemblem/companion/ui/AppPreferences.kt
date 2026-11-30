@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.fireemblem.companion.content.CharacterDetailLayoutEngine
+import com.fireemblem.companion.content.CharacterLayoutOrderConfig
 import com.fireemblem.companion.content.CompanionGame
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -140,4 +142,64 @@ internal object RecentWikiHistory {
             .putString(RECENT_WIKI_KEY, array.toString())
             .apply()
     }
+}
+
+private const val CHARACTER_LAYOUT_PREFIX = "character-layout-order:"
+
+internal data class CharacterDetailLayoutSettings(
+    val config: CharacterLayoutOrderConfig,
+    val save: (CharacterLayoutOrderConfig) -> Unit,
+    val reset: () -> Unit,
+)
+
+internal object CharacterDetailLayoutStore {
+    fun keyFor(gameId: String): String = "$CHARACTER_LAYOUT_PREFIX$gameId"
+
+    fun read(context: Context, gameId: String): CharacterLayoutOrderConfig {
+        val raw = context.getSharedPreferences("personal-view", 0).getString(keyFor(gameId), null)
+        return CharacterDetailLayoutEngine.decodeJson(raw)
+    }
+
+    fun write(context: Context, gameId: String, config: CharacterLayoutOrderConfig) {
+        val prefs = context.getSharedPreferences("personal-view", 0)
+        if (!config.isCustomized) {
+            prefs.edit().remove(keyFor(gameId)).apply()
+        } else {
+            prefs.edit().putString(keyFor(gameId), CharacterDetailLayoutEngine.encodeJson(config)).apply()
+        }
+    }
+
+    fun clear(context: Context, gameId: String) {
+        context.getSharedPreferences("personal-view", 0).edit().remove(keyFor(gameId)).apply()
+    }
+}
+
+@Composable
+internal fun rememberCharacterDetailLayoutSettings(gameId: String): CharacterDetailLayoutSettings {
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("personal-view", 0) }
+    val prefKey = remember(gameId) { CharacterDetailLayoutStore.keyFor(gameId) }
+    var config by remember(preferences, prefKey) {
+        mutableStateOf(CharacterDetailLayoutEngine.decodeJson(preferences.getString(prefKey, null)))
+    }
+    DisposableEffect(preferences, prefKey) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == prefKey) {
+                config = CharacterDetailLayoutEngine.decodeJson(preferences.getString(prefKey, null))
+            }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return CharacterDetailLayoutSettings(
+        config = config,
+        save = { next ->
+            config = next
+            CharacterDetailLayoutStore.write(context, gameId, next)
+        },
+        reset = {
+            config = CharacterLayoutOrderConfig()
+            CharacterDetailLayoutStore.clear(context, gameId)
+        },
+    )
 }

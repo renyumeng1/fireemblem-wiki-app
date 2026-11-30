@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,17 +70,21 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -88,9 +94,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fireemblem.companion.content.BirdDialogueRecord
 import com.fireemblem.companion.content.BirdDialogueRequest
+import com.fireemblem.companion.content.CharacterDetailLayoutEngine
 import com.fireemblem.companion.content.CharacterGiftGuideData
 import com.fireemblem.companion.content.CharacterMealGuideData
 import com.fireemblem.companion.content.CharacterRouteSummary
+import com.fireemblem.companion.content.CompanionGame
 import com.fireemblem.companion.content.GiftPreferenceLevel
 import com.fireemblem.companion.content.MealPreferenceLevel
 import com.fireemblem.companion.content.SkillMatrixItem
@@ -345,6 +353,10 @@ internal fun WikiCatalogPane(
         "wiki:${catalog.contentVersion}:" + (selectedEntryId ?: request.browseStateKey()),
         ready = state is WikiQueryState.Ready,
     )
+    var layoutApplyGeneration by remember(selectedEntryId) { mutableIntStateOf(0) }
+    LaunchedEffect(layoutApplyGeneration) {
+        if (layoutApplyGeneration > 0) listState.scrollToItem(1)
+    }
     val detailStates = detailStateHolder ?: androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val openEntry = onOpenEntry
     BackHandler(enabled = handleBack && (selectedEntryId != null || selectedCategoryId != null)) {
@@ -451,16 +463,18 @@ internal fun WikiCatalogPane(
                     if (state.entry != null) {
                         detailStates.SaveableStateProvider(state.entry.id) {
                         WikiEntryDetail(
-                            state.entry,
-                            catalog.sourceRevision,
-                            state.links,
-                            state.characterLearning,
-                            state.characterExtras,
-                            openEntry,
+                            repository = repository,
+                            entry = state.entry,
+                            revision = catalog.sourceRevision,
+                            links = state.links,
+                            characterLearning = state.characterLearning,
+                            characterExtras = state.characterExtras,
+                            onOpenEntry = openEntry,
                             onCompare = { onCompare(state.entry.id) },
                             onOpenJournal = onOpenJournal,
                             onOpenTierList = onOpenTierList,
                             onOpenRouteMerge = onOpenRouteMerge,
+                            onLayoutApplied = { layoutApplyGeneration++ },
                         )
                         }
                     }
@@ -744,6 +758,7 @@ internal fun categoryIcon(title: String): ImageVector = when {
 
 @Composable
 private fun WikiEntryDetail(
+    repository: WikiRepository,
     entry: WikiEntry,
     revision: String,
     links: List<WikiLink>,
@@ -754,6 +769,7 @@ private fun WikiEntryDetail(
     onOpenJournal: () -> Unit = {},
     onOpenTierList: () -> Unit = {},
     onOpenRouteMerge: (String) -> Unit = {},
+    onLayoutApplied: () -> Unit = {},
 ) {
     val categoryId = entry.id.substringBefore(':')
     val pairedIconAssets = buildMap {
@@ -810,7 +826,24 @@ private fun WikiEntryDetail(
             characterExtras.meals?.preferences?.isNotEmpty() == true
         )
     val hasBirdOrEndingExtras = categoryId == "characters" && (characterExtras.birds.isNotEmpty() || endingLinks.isNotEmpty())
-    var selectedHubTab by rememberSaveable(entry.id) { mutableStateOf("all") }
+    val layoutSettings = rememberCharacterDetailLayoutSettings(CompanionGame.FORTUNES_WEAVE.id)
+    val rawCharTabs = remember(hasSocialExtras, hasBirdOrEndingExtras) {
+        buildList {
+            add("all" to "全部总览")
+            add("overview" to "基础与属性")
+            add("skills" to "可学技能")
+            if (hasSocialExtras) add("social" to "好感与支援")
+            if (hasBirdOrEndingExtras) add("stories" to "逗鸟与结局")
+        }
+    }
+    val charTabs = remember(rawCharTabs, layoutSettings.config) {
+        CharacterDetailLayoutEngine.resolveTabs(rawCharTabs, layoutSettings.config)
+    }
+    var selectedHubTab by rememberSaveable(entry.id) {
+        mutableStateOf(charTabs.firstOrNull()?.first ?: "all")
+    }
+    var showLayoutDialog by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var activeSupportPair by remember(entry.id) { mutableStateOf<SupportPairSummary?>(null) }
 
     val recruitmentLabels = setOf("最早加入章节", "加入条件", "挖角条件")
     val rawRecruitmentFields = if (categoryId == "characters") {
@@ -857,23 +890,34 @@ private fun WikiEntryDetail(
     }
     var additionalExpanded by rememberSaveable(entry.id) { mutableStateOf(false) }
     var forcePrimaryExpanded by rememberSaveable(entry.id) { mutableStateOf<Boolean?>(null) }
+    val socialOrderFocus = remember(entry.id) { BringIntoViewRequester() }
+    val storiesOrderFocus = remember(entry.id) { BringIntoViewRequester() }
+    var layoutFocusGroup by remember(entry.id) { mutableStateOf<String?>(null) }
+    var layoutFocusGeneration by remember(entry.id) { mutableIntStateOf(0) }
+    val focusHeaderHeight = with(LocalDensity.current) { 52.dp.toPx() }
+    LaunchedEffect(layoutFocusGeneration) {
+        if (layoutFocusGeneration > 0) {
+            withFrameNanos { }
+            val focus = when (layoutFocusGroup) {
+                "social" -> socialOrderFocus
+                "stories" -> storiesOrderFocus
+                else -> null
+            }
+            focus?.bringIntoView(Rect(0f, 0f, 1f, focusHeaderHeight))
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         WikiEntryHero(entry, visibleHeaderFacts, wikiCategoryLabel(categoryId))
         WikiEntryActions(entry, onCompare)
         if (categoryId == "characters") {
-            val charTabs = buildList {
-                add("all" to "全部总览")
-                add("overview" to "基础与属性")
-                add("skills" to "可学技能")
-                if (hasSocialExtras) add("social" to "好感与支援")
-                if (hasBirdOrEndingExtras) add("stories" to "逗鸟与结局")
-            }
-            if (charTabs.none { it.first == selectedHubTab }) selectedHubTab = "all"
+            if (charTabs.none { it.first == selectedHubTab }) selectedHubTab = charTabs.firstOrNull()?.first ?: "all"
             WikiSectionTabBar(
                 tabs = charTabs,
                 selectedKey = selectedHubTab,
                 onSelect = { selectedHubTab = it },
+                onCustomizeOrder = { showLayoutDialog = true },
+                isCustomized = layoutSettings.config.isCustomized,
             )
         }
         val showOverview = categoryId != "characters" || selectedHubTab == "all" || selectedHubTab == "overview"
@@ -935,173 +979,267 @@ private fun WikiEntryDetail(
         if (entry.fields.isEmpty()) {
             Text("目前没有更多已整理的条目资料。", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (showOverview) {
-            if (growthFields.isNotEmpty()) WikiStatGrid(
-                title = "成长率",
-                fields = growthFields,
-                display = { field -> field.label.removeSuffix("成长率") to field.value.removeSuffix("%") + "%" },
-                rateBand = { field -> growthRateBand(field.value) },
+
+        val overviewOrder = if (categoryId == "characters") {
+            CharacterDetailLayoutEngine.resolveSectionKeys(
+                tabKey = "overview",
+                availableKeys = listOf("growth", "starting", "combat", "primary_fields", "recruitment", "cultivation", "links", "additional"),
+                config = layoutSettings.config,
             )
-            if (startingFields.isNotEmpty()) {
-                val initLevel = startingFields.firstOrNull { it.label == "初始等级" }
-                val combatInit = startingFields.filterNot { it.label == "初始等级" }
-                RatedStatGridCard(
-                    title = "初始能力",
-                    gameShortTitle = "万缕千丝",
-                    metricKind = StatMetricKind.BASE_STAT,
-                    benchmarks = StatRatingEngine.FORTUNES_WEAVE_BENCHMARKS,
-                    stats = combatInit.map { f ->
-                        val short = f.label.removePrefix("初始")
-                        StatTileEntry(short, f.value, f.value)
-                    },
-                    metaBadges = initLevel?.let { listOf("初始等级" to it.value) }.orEmpty(),
-                )
-            }
-            if (growthModifierFields.isNotEmpty()) WikiStatGrid(
-                title = "成长修正",
-                fields = growthModifierFields,
-                modifierBand = { field -> growthModifierBand(field.value) },
-                display = { field -> field.label.removeSuffix("成长修正") to field.value },
-            )
-            if (baseFields.isNotEmpty()) {
-                RatedStatGridCard(
-                    title = "基础能力",
-                    gameShortTitle = "万缕千丝",
-                    metricKind = StatMetricKind.CLASS_BASE_STAT,
-                    benchmarks = StatRatingEngine.FORTUNES_WEAVE_BENCHMARKS,
-                    stats = baseFields.map { f ->
-                        val short = f.label.removePrefix("基础")
-                        val cleanVal = f.value.trim().let { v ->
-                            if (v.endsWith(".0") && v.dropLast(2).removePrefix("-").removePrefix("+").all(Char::isDigit)) {
-                                v.dropLast(2)
-                            } else v
-                        }
-                        StatTileEntry(short, cleanVal, cleanVal)
-                    },
-                )
-            }
-            if (combatFields.isNotEmpty()) WikiStatGrid("战斗数据", combatFields) { field -> field.label to field.value }
-            WikiFieldSections(
-                categoryId = categoryId,
-                fields = nonRecruitmentPrimaryFields,
-                defaultExpanded = forcePrimaryExpanded ?: true,
-            )
-            if (categoryId == "characters" && (routeSummaries.isNotEmpty() || rawRecruitmentFields.isNotEmpty())) {
-                val recruitBadge = when {
-                    routeSummaries.any { it.routeKey != "other" } -> {
-                        val recruitableCount = routeSummaries.count { it.joinKind != "unrecruitable" && it.routeKey != "other" }
-                        "四线可加入 $recruitableCount/4"
-                    }
-                    routeSummaries.isNotEmpty() -> routeSummaries.first().joinChapter.take(14)
-                    else -> "${rawRecruitmentFields.size} 项"
-                }
-                val recruitSubtitle = if (routeSummaries.any { it.routeKey != "other" }) {
-                    routeSummaries.joinToString(" · ") { rs ->
-                        val tag = when (rs.joinKind) {
-                            "story" -> "剧情"
-                            "free" -> "免费"
-                            "unrecruitable" -> "不可"
-                            else -> "名声${rs.fameLevel}"
-                        }
-                        "${rs.routeLabel.removeSuffix("篇")}:$tag"
-                    }
-                } else null
-                CollapsibleEditorialCard(
-                    title = "加入与招募",
-                    expanded = recruitmentExpanded,
-                    onToggle = { recruitmentExpanded = !recruitmentExpanded },
-                    badge = recruitBadge,
-                    subtitle = recruitSubtitle,
-                    headerTag = "wiki-collapse-recruitment",
-                ) {
-                    WikiCharacterRecruitmentMatrix(
-                        routeSummaries = routeSummaries,
-                        fallbackFields = if (hasCustomRecruitmentFields || routeSummaries.isEmpty()) rawRecruitmentFields else emptyList(),
+        } else {
+            listOf("growth", "starting", "growth_modifier", "base", "combat", "primary_fields", "links", "additional")
+        }
+        val socialCardOrder = CharacterDetailLayoutEngine.resolveSectionKeys(
+            tabKey = "social",
+            availableKeys = listOf("gifts", "meals", "supports"),
+            config = layoutSettings.config,
+        )
+        val storiesCardOrder = CharacterDetailLayoutEngine.resolveSectionKeys(
+            tabKey = "stories",
+            availableKeys = listOf("birds", "endings"),
+            config = layoutSettings.config,
+        )
+
+        val renderOverviewSection: @Composable () -> Unit = {
+            overviewOrder.forEach { cardKey ->
+                when (cardKey) {
+                    "growth" -> if (growthFields.isNotEmpty()) WikiStatGrid(
+                        title = "成长率",
+                        fields = growthFields,
+                        display = { field -> field.label.removeSuffix("成长率") to field.value.removeSuffix("%") + "%" },
+                        rateBand = { field -> growthRateBand(field.value) },
                     )
+                    "starting" -> if (startingFields.isNotEmpty()) {
+                        val initLevel = startingFields.firstOrNull { it.label == "初始等级" }
+                        val combatInit = startingFields.filterNot { it.label == "初始等级" }
+                        RatedStatGridCard(
+                            title = "初始能力",
+                            gameShortTitle = "万缕千丝",
+                            metricKind = StatMetricKind.BASE_STAT,
+                            benchmarks = StatRatingEngine.FORTUNES_WEAVE_BENCHMARKS,
+                            stats = combatInit.map { f ->
+                                val short = f.label.removePrefix("初始")
+                                StatTileEntry(short, f.value, f.value)
+                            },
+                            metaBadges = initLevel?.let { listOf("初始等级" to it.value) }.orEmpty(),
+                        )
+                    }
+                    "growth_modifier" -> if (growthModifierFields.isNotEmpty()) WikiStatGrid(
+                        title = "成长修正",
+                        fields = growthModifierFields,
+                        modifierBand = { field -> growthModifierBand(field.value) },
+                        display = { field -> field.label.removeSuffix("成长修正") to field.value },
+                    )
+                    "base" -> if (baseFields.isNotEmpty()) {
+                        RatedStatGridCard(
+                            title = "基础能力",
+                            gameShortTitle = "万缕千丝",
+                            metricKind = StatMetricKind.CLASS_BASE_STAT,
+                            benchmarks = StatRatingEngine.FORTUNES_WEAVE_BENCHMARKS,
+                            stats = baseFields.map { f ->
+                                val short = f.label.removePrefix("基础")
+                                val cleanVal = f.value.trim().let { v ->
+                                    if (v.endsWith(".0") && v.dropLast(2).removePrefix("-").removePrefix("+").all(Char::isDigit)) {
+                                        v.dropLast(2)
+                                    } else v
+                                }
+                                StatTileEntry(short, cleanVal, cleanVal)
+                            },
+                        )
+                    }
+                    "combat" -> if (combatFields.isNotEmpty()) WikiStatGrid("战斗数据", combatFields) { field -> field.label to field.value }
+                    "primary_fields" -> WikiFieldSections(
+                        categoryId = categoryId,
+                        fields = nonRecruitmentPrimaryFields,
+                        defaultExpanded = forcePrimaryExpanded ?: true,
+                    )
+                    "recruitment" -> if (categoryId == "characters" && (routeSummaries.isNotEmpty() || rawRecruitmentFields.isNotEmpty())) {
+                        val recruitBadge = when {
+                            routeSummaries.any { it.routeKey != "other" } -> {
+                                val recruitableCount = routeSummaries.count { it.joinKind != "unrecruitable" && it.routeKey != "other" }
+                                "四线可加入 $recruitableCount/4"
+                            }
+                            routeSummaries.isNotEmpty() -> routeSummaries.first().joinChapter.take(14)
+                            else -> "${rawRecruitmentFields.size} 项"
+                        }
+                        val recruitSubtitle = if (routeSummaries.any { it.routeKey != "other" }) {
+                            routeSummaries.joinToString(" · ") { rs ->
+                                val tag = when (rs.joinKind) {
+                                    "story" -> "剧情"
+                                    "free" -> "免费"
+                                    "unrecruitable" -> "不可"
+                                    else -> "名声${rs.fameLevel}"
+                                }
+                                "${rs.routeLabel.removeSuffix("篇")}:$tag"
+                            }
+                        } else null
+                        CollapsibleEditorialCard(
+                            title = "加入与招募",
+                            expanded = recruitmentExpanded,
+                            onToggle = { recruitmentExpanded = !recruitmentExpanded },
+                            badge = recruitBadge,
+                            subtitle = recruitSubtitle,
+                            headerTag = "wiki-collapse-recruitment",
+                        ) {
+                            WikiCharacterRecruitmentMatrix(
+                                routeSummaries = routeSummaries,
+                                fallbackFields = if (hasCustomRecruitmentFields || routeSummaries.isEmpty()) rawRecruitmentFields else emptyList(),
+                            )
+                        }
+                    }
+                    "cultivation" -> if (categoryId == "characters") {
+                        CollapsibleEditorialCard(
+                            title = "养成与个人记录摘要",
+                            expanded = cultivationExpanded,
+                            onToggle = { cultivationExpanded = !cultivationExpanded },
+                            headerTag = "wiki-collapse-cultivation",
+                        ) {
+                            WikiCharacterCultivationSummary(entry, onOpenJournal, onOpenTierList, onOpenRouteMerge)
+                        }
+                    }
+                    "links" -> if (relatedLinks.isNotEmpty()) {
+                        CollapsibleEditorialCard(
+                            title = "相关资料",
+                            expanded = linksExpanded,
+                            onToggle = { linksExpanded = !linksExpanded },
+                            badge = "${relatedLinks.size} 条",
+                            headerTag = "wiki-collapse-links",
+                        ) {
+                            WikiRelatedEntries(entry, relatedLinks, onOpenEntry, showHeading = false)
+                        }
+                    }
+                    "additional" -> if (additionalFields.isNotEmpty()) {
+                        CollapsibleEditorialCard(
+                            title = "更多资料 · ${additionalFields.size} 项",
+                            expanded = additionalExpanded,
+                            onToggle = { additionalExpanded = !additionalExpanded },
+                            headerTag = "wiki-collapse-additional",
+                        ) {
+                            WikiFieldSections("other", additionalFields, defaultTitle = "补充信息")
+                        }
+                    }
                 }
             }
         }
-        if (showSkills) {
-            CollapsibleEditorialCard(
-                title = "可学技能",
-                expanded = learningExpanded,
-                onToggle = { learningExpanded = !learningExpanded },
-                badge = if (characterLearning.hasSourceData) "${characterLearning.skills.size} 项" else null,
-                headerTag = "wiki-collapse-learning",
-            ) {
-                WikiCharacterLearningSection(characterLearning, onOpenEntry, showHeader = false)
-            }
+
+        val moduleOrder = if (categoryId == "characters") {
+            CharacterDetailLayoutEngine.resolveOverviewModuleOrder(
+                availableModules = listOf("overview", "skills", "social", "stories"),
+                config = layoutSettings.config,
+            )
+        } else {
+            listOf("overview")
         }
-        if (showSocial) {
-            val socialCount = characterExtras.supports.size +
-                (characterExtras.gifts?.preferences?.size ?: 0) +
-                (characterExtras.meals?.preferences?.size ?: 0)
-            CollapsibleEditorialCard(
-                title = "好感与支援（礼物·餐饮·支援）",
-                expanded = socialExpanded,
-                onToggle = { socialExpanded = !socialExpanded },
-                badge = "$socialCount 项",
-                headerTag = "wiki-collapse-social",
-            ) {
-                WikiCharacterSocialSection(
-                    characterName = entry.title,
-                    extras = characterExtras,
-                    giftsExpanded = giftsExpanded,
-                    onToggleGifts = { giftsExpanded = !giftsExpanded },
-                    mealsExpanded = mealsExpanded,
-                    onToggleMeals = { mealsExpanded = !mealsExpanded },
-                    supportsExpanded = supportsExpanded,
-                    onToggleSupports = { supportsExpanded = !supportsExpanded },
-                    onOpenEntry = onOpenEntry,
-                )
-            }
-        }
-        if (showStories) {
-            CollapsibleEditorialCard(
-                title = "逗鸟问答与结局",
-                expanded = storiesExpanded,
-                onToggle = { storiesExpanded = !storiesExpanded },
-                badge = "${characterExtras.birds.size + endingLinks.size} 条",
-                headerTag = "wiki-collapse-stories",
-            ) {
-                WikiCharacterBirdAndEndingsSection(characterExtras.birds, endingLinks, onOpenEntry)
-            }
-        }
-        if (showOverview && categoryId == "characters") {
-            CollapsibleEditorialCard(
-                title = "养成与个人记录摘要",
-                expanded = cultivationExpanded,
-                onToggle = { cultivationExpanded = !cultivationExpanded },
-                headerTag = "wiki-collapse-cultivation",
-            ) {
-                WikiCharacterCultivationSummary(entry, onOpenJournal, onOpenTierList, onOpenRouteMerge)
-            }
-        }
-        if (showOverview && relatedLinks.isNotEmpty()) {
-            CollapsibleEditorialCard(
-                title = "相关资料",
-                expanded = linksExpanded,
-                onToggle = { linksExpanded = !linksExpanded },
-                badge = "${relatedLinks.size} 条",
-                headerTag = "wiki-collapse-links",
-            ) {
-                WikiRelatedEntries(entry, relatedLinks, onOpenEntry, showHeading = false)
-            }
-        }
-        if (showOverview && additionalFields.isNotEmpty()) {
-            CollapsibleEditorialCard(
-                title = "更多资料 · ${additionalFields.size} 项",
-                expanded = additionalExpanded,
-                onToggle = { additionalExpanded = !additionalExpanded },
-                headerTag = "wiki-collapse-additional",
-            ) {
-                WikiFieldSections("other", additionalFields, defaultTitle = "补充信息")
+
+        moduleOrder.forEach { moduleKey ->
+            when (moduleKey) {
+                "overview" -> if (showOverview) renderOverviewSection()
+                "skills" -> if (showSkills) {
+                    CollapsibleEditorialCard(
+                        title = "可学技能",
+                        expanded = learningExpanded,
+                        onToggle = { learningExpanded = !learningExpanded },
+                        badge = if (characterLearning.hasSourceData) "${characterLearning.skills.size} 项" else null,
+                        headerTag = "wiki-collapse-learning",
+                    ) {
+                        WikiCharacterLearningSection(characterLearning, onOpenEntry, showHeader = false)
+                    }
+                }
+                "social" -> if (showSocial) {
+                    val socialCount = characterExtras.supports.size +
+                        (characterExtras.gifts?.preferences?.size ?: 0) +
+                        (characterExtras.meals?.preferences?.size ?: 0)
+                    CollapsibleEditorialCard(
+                        title = "好感与支援（礼物·餐饮·支援）",
+                        expanded = socialExpanded,
+                        onToggle = { socialExpanded = !socialExpanded },
+                        badge = "$socialCount 项",
+                        headerTag = "wiki-collapse-social",
+                    ) {
+                        WikiCharacterSocialSection(
+                            characterEntryId = entry.id,
+                            extras = characterExtras,
+                            sectionOrder = socialCardOrder,
+                            giftsExpanded = giftsExpanded,
+                            onToggleGifts = { giftsExpanded = !giftsExpanded },
+                            mealsExpanded = mealsExpanded,
+                            onToggleMeals = { mealsExpanded = !mealsExpanded },
+                            supportsExpanded = supportsExpanded,
+                            onToggleSupports = { supportsExpanded = !supportsExpanded },
+                            orderFocusRequester = socialOrderFocus,
+                            onOpenEntry = onOpenEntry,
+                            onOpenSupportPair = { activeSupportPair = it },
+                        )
+                    }
+                }
+                "stories" -> if (showStories) {
+                    CollapsibleEditorialCard(
+                        title = "逗鸟问答与结局",
+                        modifier = Modifier.bringIntoViewRequester(storiesOrderFocus),
+                        expanded = storiesExpanded,
+                        onToggle = { storiesExpanded = !storiesExpanded },
+                        badge = "${characterExtras.birds.size + endingLinks.size} 条",
+                        headerTag = "wiki-collapse-stories",
+                    ) {
+                        WikiCharacterBirdAndEndingsSection(
+                            birds = characterExtras.birds,
+                            endings = endingLinks,
+                            sectionOrder = storiesCardOrder,
+                            onOpenEntry = onOpenEntry,
+                        )
+                    }
+                }
             }
         }
         Text(
             "资料来源：${entry.sourceSheetName} · 第 ${entry.sourceRowNumber} 行 · 修订 $revision",
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
             style = MaterialTheme.typography.labelSmall,
+        )
+    }
+
+    if (showLayoutDialog && categoryId == "characters") {
+        CharacterLayoutCustomizerDialog(
+            gameId = CompanionGame.FORTUNES_WEAVE.id,
+            gameTitle = CompanionGame.FORTUNES_WEAVE.shortTitle,
+            currentConfig = layoutSettings.config,
+            onSave = { next ->
+                val changedGroups = CharacterDetailLayoutEngine.changedSectionGroups(
+                    CompanionGame.FORTUNES_WEAVE.id, layoutSettings.config, next,
+                )
+                val nextTabs = CharacterDetailLayoutEngine.resolveTabs(rawCharTabs, next)
+                val affectedTab = changedGroups.firstOrNull { group -> nextTabs.any { it.first == group } }
+                val tabsChanged = charTabs.map { it.first } != nextTabs.map { it.first }
+                layoutSettings.save(next)
+                if (selectedHubTab == "all" && affectedTab != null) {
+                    if ("social" in changedGroups) socialExpanded = true
+                    if ("stories" in changedGroups) storiesExpanded = true
+                } else if (affectedTab != null) {
+                    selectedHubTab = affectedTab
+                } else if (tabsChanged) {
+                    selectedHubTab = nextTabs.firstOrNull()?.first ?: "all"
+                }
+                if (affectedTab == "social" || affectedTab == "stories") {
+                    layoutFocusGroup = affectedTab
+                    layoutFocusGeneration++
+                } else onLayoutApplied()
+            },
+            onReset = {
+                layoutSettings.reset()
+                selectedHubTab = "all"
+                onLayoutApplied()
+            },
+            onDismiss = { showLayoutDialog = false },
+        )
+    }
+
+    activeSupportPair?.let { pair ->
+        FortunesWeaveSupportPairDialog(
+            repository = repository,
+            pair = pair,
+            currentCharacterEntryId = entry.id,
+            onOpenCharacter = onOpenEntry,
+            onDismiss = { activeSupportPair = null },
         )
     }
 }
@@ -1562,7 +1700,7 @@ private fun WikiEntryHero(entry: WikiEntry, facts: List<WikiField>, categoryLabe
                     entry.title,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.semantics { heading() }.testTag("character-detail-identity:" + entry.id),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -2102,133 +2240,146 @@ private fun WikiCharacterCultivationSummary(
 
 @Composable
 private fun WikiCharacterSocialSection(
-    characterName: String,
+    characterEntryId: String,
     extras: WikiCharacterExtras,
+    sectionOrder: List<String>,
     giftsExpanded: Boolean,
     onToggleGifts: () -> Unit,
     mealsExpanded: Boolean,
     onToggleMeals: () -> Unit,
     supportsExpanded: Boolean,
     onToggleSupports: () -> Unit,
+    orderFocusRequester: BringIntoViewRequester,
     onOpenEntry: (String) -> Unit,
+    onOpenSupportPair: (SupportPairSummary) -> Unit,
 ) {
     val highPal = statTierPalette(StatRatingTier.HIGH)
     val midPal = statTierPalette(StatRatingTier.MEDIUM)
     val lowPal = statTierPalette(StatRatingTier.LOW)
+    val giftPrefs = extras.gifts?.preferences.orEmpty()
+    val mealPrefs = extras.meals?.preferences.orEmpty().filterNot { it.level == MealPreferenceLevel.ORDINARY }
+    val firstRenderedCardKey = sectionOrder.firstOrNull { cardKey ->
+        when (cardKey) {
+            "gifts" -> giftPrefs.isNotEmpty()
+            "meals" -> mealPrefs.isNotEmpty()
+            "supports" -> extras.supports.isNotEmpty()
+            else -> false
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val giftPrefs = extras.gifts?.preferences.orEmpty()
-        if (giftPrefs.isNotEmpty()) {
-            WikiCharacterSocialCard(
-                title = "礼物偏好",
-                expanded = giftsExpanded,
-                onToggle = onToggleGifts,
-                headerTag = "wiki-character-gifts",
-            ) {
-                GiftPreferenceLevel.entries.forEach { level ->
-                    val items = giftPrefs.filter { it.level == level }
-                    if (items.isNotEmpty()) {
-                        val pal = when (level) {
-                            GiftPreferenceLevel.VERY_LIKED, GiftPreferenceLevel.LIKED -> highPal
-                            GiftPreferenceLevel.SOMEWHAT_LIKED -> midPal
-                            GiftPreferenceLevel.DISLIKED -> lowPal
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("${level.label}（${items.size}）", style = MaterialTheme.typography.labelLarge, color = pal.content)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                items.forEach { rec ->
-                                    Surface(
-                                        onClick = { onOpenEntry(rec.giftEntryId) },
-                                        shape = RoundedCornerShape(100.dp),
-                                        color = pal.container,
-                                        contentColor = pal.content,
-                                        border = BorderStroke(1.dp, pal.bar.copy(alpha = 0.35f)),
-                                    ) {
-                                        Text(rec.giftName, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
-                                    }
-                                }
+        sectionOrder.forEach { cardKey ->
+            val orderFocusModifier = if (cardKey == firstRenderedCardKey) {
+                Modifier.bringIntoViewRequester(orderFocusRequester)
+            } else {
+                Modifier
+            }
+            when (cardKey) {
+                "gifts" -> if (giftPrefs.isNotEmpty()) {
+                    WikiCharacterSocialCard(
+                        "礼物偏好", giftsExpanded, onToggleGifts, "wiki-character-gifts",
+                        modifier = orderFocusModifier,
+                    ) {
+                        GiftPreferenceLevel.entries.forEach { level ->
+                            val items = giftPrefs.filter { it.level == level }
+                            val palette = when (level) {
+                                GiftPreferenceLevel.VERY_LIKED, GiftPreferenceLevel.LIKED -> highPal
+                                GiftPreferenceLevel.SOMEWHAT_LIKED -> midPal
+                                GiftPreferenceLevel.DISLIKED -> lowPal
                             }
+                            CharacterPreferenceGroup(
+                                title = level.label,
+                                items = items.map {
+                                    CharacterPreferenceTileItem(
+                                        key = it.giftEntryId,
+                                        name = it.giftName,
+                                        assetPath = it.giftImageAsset?.let { path -> "wiki/" + path },
+                                        targetEntryId = it.giftEntryId,
+                                    )
+                                },
+                                accent = palette.content,
+                                tagPrefix = "wiki-gift:" + level.name.lowercase(),
+                                onOpenEntry = onOpenEntry,
+                            )
                         }
                     }
                 }
-            }
-        }
-        val mealPrefs = extras.meals?.preferences.orEmpty().filterNot { it.level == MealPreferenceLevel.ORDINARY }
-        if (mealPrefs.isNotEmpty()) {
-            WikiCharacterSocialCard(
-                title = "料理偏好",
-                expanded = mealsExpanded,
-                onToggle = onToggleMeals,
-                headerTag = "wiki-character-meals",
-            ) {
-                listOf(MealPreferenceLevel.VERY_LIKED, MealPreferenceLevel.LIKED, MealPreferenceLevel.DISLIKED).forEach { level ->
-                    val items = mealPrefs.filter { it.level == level }
-                    if (items.isNotEmpty()) {
-                        val pal = if (level == MealPreferenceLevel.DISLIKED) lowPal else highPal
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("${level.label}（${items.size}）", style = MaterialTheme.typography.labelLarge, color = pal.content)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                items.forEach { rec ->
-                                    Surface(
-                                        onClick = { onOpenEntry(rec.mealEntryId) },
-                                        shape = RoundedCornerShape(100.dp),
-                                        color = pal.container,
-                                        contentColor = pal.content,
-                                        border = BorderStroke(1.dp, pal.bar.copy(alpha = 0.35f)),
-                                    ) {
-                                        Text(rec.mealName, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
-                                    }
-                                }
-                            }
+                "meals" -> if (mealPrefs.isNotEmpty()) {
+                    WikiCharacterSocialCard(
+                        "料理偏好", mealsExpanded, onToggleMeals, "wiki-character-meals",
+                        modifier = orderFocusModifier,
+                    ) {
+                        listOf(MealPreferenceLevel.VERY_LIKED, MealPreferenceLevel.LIKED, MealPreferenceLevel.DISLIKED).forEach { level ->
+                            CharacterPreferenceGroup(
+                                title = level.label,
+                                items = mealPrefs.filter { it.level == level }.map {
+                                    CharacterPreferenceTileItem(
+                                        key = it.mealEntryId,
+                                        name = it.mealName,
+                                        assetPath = it.mealImageAsset?.let { path -> "wiki/" + path },
+                                        targetEntryId = it.mealEntryId,
+                                    )
+                                },
+                                accent = if (level == MealPreferenceLevel.DISLIKED) lowPal.content else highPal.content,
+                                tagPrefix = "wiki-meal:" + level.name.lowercase(),
+                                onOpenEntry = onOpenEntry,
+                            )
                         }
                     }
                 }
-            }
-        }
-        if (extras.supports.isNotEmpty()) {
-            WikiCharacterSocialCard(
-                title = "支援对象",
-                expanded = supportsExpanded,
-                onToggle = onToggleSupports,
-                badge = "${extras.supports.size} 位",
-                headerTag = "wiki-character-supports",
-            ) {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val cols = if (maxWidth >= 560.dp) 3 else 2
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        extras.supports.chunked(cols).forEach { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { pair ->
-                                    val partner = if (pair.first.displayName == characterName || pair.first.sourceName == characterName) {
-                                        pair.second
-                                    } else pair.first
-                                    Surface(
-                                        onClick = { partner.wikiCharacterId?.let(onOpenEntry) },
-                                        enabled = partner.wikiCharacterId != null,
-                                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                        shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    ) {
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            WikiImage(partner.imageAsset, partner.displayName, Modifier.size(36.dp), crop = true)
-                                            Column(Modifier.weight(1f)) {
-                                                Text(partner.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                val meta = buildList {
-                                                    if (pair.hasCombinationBonus) add("组合加成")
-                                                    if (pair.dialogueCount > 0) add("${pair.dialogueCount}段对话")
-                                                }.joinToString(" · ")
-                                                if (meta.isNotEmpty()) {
-                                                    Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                "supports" -> if (extras.supports.isNotEmpty()) {
+                    WikiCharacterSocialCard(
+                        title = "支援对象",
+                        expanded = supportsExpanded,
+                        onToggle = onToggleSupports,
+                        badge = "${extras.supports.size} 位",
+                        headerTag = "wiki-character-supports",
+                        modifier = orderFocusModifier,
+                    ) {
+                        Text(
+                            "点击任意对象查看两人的组合战斗加成与支援对话解锁条件",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val cols = if (maxWidth >= 560.dp) 3 else 2
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                extras.supports.chunked(cols).forEach { row ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        row.forEach { pair ->
+                                            val partner = if (pair.first.wikiCharacterId == characterEntryId) {
+                                                pair.second
+                                            } else pair.first
+                                            Surface(
+                                                onClick = { onOpenSupportPair(pair) },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .heightIn(min = 56.dp)
+                                                    .testTag("wiki-support-partner:${partner.displayName}"),
+                                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                                shape = RoundedCornerShape(14.dp),
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            ) {
+                                                Row(
+                                                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    WikiImage(partner.imageAsset, partner.displayName, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)), crop = true)
+                                                    Column(Modifier.weight(1f)) {
+                                                        Text(partner.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        val meta = buildList {
+                                                            if (pair.hasCombinationBonus) add("组合加成")
+                                                            if (pair.dialogueCount > 0) add("${pair.dialogueCount}段对话")
+                                                        }.joinToString(" · ").ifEmpty { "查看支援详情" }
+                                                        Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    }
+                                                    Text("›", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                                                 }
                                             }
                                         }
+                                        repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
-                                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
@@ -2244,91 +2395,80 @@ private fun WikiCharacterSocialCard(
     expanded: Boolean,
     onToggle: () -> Unit,
     headerTag: String,
+    modifier: Modifier = Modifier,
     badge: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    EditorialCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().testTag(headerTag).clickable(role = Role.Button, onClick = onToggle),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    title,
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                badge?.let { EditorialBadge(text = it) }
-                Text(
-                    if (expanded) "收起 ▲" else "展开 ▼",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (expanded) content()
-        }
-    }
+    CollapsibleEditorialCard(
+        title = title,
+        expanded = expanded,
+        onToggle = onToggle,
+        modifier = modifier,
+        badge = badge,
+        headerTag = headerTag,
+        content = content,
+    )
 }
 
 @Composable
 private fun WikiCharacterBirdAndEndingsSection(
     birds: List<BirdDialogueRecord>,
     endings: List<WikiLink>,
+    sectionOrder: List<String>,
     onOpenEntry: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (birds.isNotEmpty()) {
-            var expanded by rememberSaveable(birds.first().entryId) { mutableStateOf(false) }
-            val shown = if (expanded) birds else birds.take(4)
-            EditorialCard(modifier = Modifier.fillMaxWidth().testTag("wiki-character-birds")) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("逗鸟问答", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        EditorialBadge(text = "${birds.size} 条")
-                    }
-                    shown.forEach { b ->
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(b.translatedPrompt, style = MaterialTheme.typography.bodyMedium)
-                                EditorialBadge(
-                                    text = "推荐反应：${b.recommendedReaction}",
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
+        sectionOrder.forEach { cardKey ->
+            when (cardKey) {
+                "birds" -> if (birds.isNotEmpty()) {
+                    var expanded by rememberSaveable(birds.first().entryId) { mutableStateOf(false) }
+                    val shown = if (expanded) birds else birds.take(4)
+                    EditorialCard(modifier = Modifier.fillMaxWidth().testTag("wiki-character-birds")) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("逗鸟问答", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                                EditorialBadge(text = "${birds.size} 条")
+                            }
+                            shown.forEach { b ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(b.translatedPrompt, style = MaterialTheme.typography.bodyMedium)
+                                        EditorialBadge(
+                                            text = "推荐反应：${b.recommendedReaction}",
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                    }
+                                }
+                            }
+                            if (birds.size > 4) {
+                                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Text(if (expanded) "收起逗鸟问答" else "展开全部 ${birds.size} 条问答")
+                                }
                             }
                         }
                     }
-                    if (birds.size > 4) {
-                        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(if (expanded) "收起逗鸟问答" else "展开全部 ${birds.size} 条问答")
-                        }
-                    }
                 }
-            }
-        }
-        if (endings.isNotEmpty()) {
-            EditorialCard(modifier = Modifier.fillMaxWidth().testTag("wiki-character-endings")) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("角色结局", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        EditorialBadge(text = "${endings.size} 篇")
-                    }
-                    endings.forEach { link ->
-                        OutlinedButton(
-                            onClick = { onOpenEntry(link.targetId) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Text(link.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("阅读 ›", color = MaterialTheme.colorScheme.primary)
+                "endings" -> if (endings.isNotEmpty()) {
+                    EditorialCard(modifier = Modifier.fillMaxWidth().testTag("wiki-character-endings")) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("角色结局", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                                EditorialBadge(text = "${endings.size} 篇")
+                            }
+                            endings.forEach { link ->
+                                OutlinedButton(
+                                    onClick = { onOpenEntry(link.targetId) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                ) {
+                                    Text(link.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("阅读 ›", color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
                         }
                     }
                 }

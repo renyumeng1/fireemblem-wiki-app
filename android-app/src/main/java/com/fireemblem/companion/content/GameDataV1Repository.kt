@@ -926,32 +926,32 @@ class GameDataV1Repository private constructor(
             }
         }
 
-        // Batch-resolve real game icons for skills, weapons, and Engage Emblem mentors
+        // Engage skills resolve only from exact skill entries and their skill artwork.
         val skillTargetIds = rawSkillTracks.flatMap { tr -> tr.items.mapNotNull(SkillMatrixItem::targetEntryId) }
-        val skillAssets = lookupPrimaryAssets(skillTargetIds)
-        val emblemAssetsByToken: Map<String, String> = if (gameId == "engage" && rawSkillTracks.any { tr -> tr.items.any { it.kind == "纹章士资质" } }) {
-            lookupEmblemAssetsByName()
-        } else emptyMap()
+        val skillAssets = if (gameId == "engage") lookupEngageSkillAssets(skillTargetIds)
+            else lookupPrimaryAssets(skillTargetIds)
+        val engageProficiencyTracks = setOf("sword", "lance", "axe", "bow", "dagger", "reason", "faith", "brawl")
 
         val skillTracks = rawSkillTracks.map { tr ->
             tr.copy(
                 items = tr.items.map { item ->
-                    val resolvedAsset = item.targetEntryId?.let(skillAssets::get)
-                        ?: if (item.kind == "纹章士资质") {
-                            val mentorName = item.name.removeSuffix(" 传授").removeSuffix("传授").trim()
-                            emblemAssetsByToken[mentorName]
-                        } else null
+                    val resolvedAsset = when {
+                        gameId == "engage" && item.kind in setOf("天性资质", "初始武器", "纹章士资质") &&
+                            tr.trackKey in engageProficiencyTracks ->
+                            "games/engage/assets/app/rank_${tr.trackKey}.webp"
+                        else -> item.targetEntryId?.let(skillAssets::get)
+                    }
                     if (resolvedAsset != null) item.copy(imageAsset = resolvedAsset) else item
                 },
             )
         }
 
-        // Resolve personal skill entry & icon (42/42 Engage characters have real game skill icons!)
+        // Personal and class skill target IDs remain authoritative for Engage artwork.
         val personalSkillItem = skillTracks.firstOrNull { it.trackKey == "personal" }
             ?.items?.firstOrNull { it.kind == "个人特技" }
         var personalSkillEntryId = personalSkillItem?.targetEntryId
         var personalSkillIconAsset = personalSkillItem?.imageAsset
-        if (personalSkillIconAsset == null && !personalSkillName.isNullOrBlank()) {
+        if (gameId != "engage" && personalSkillIconAsset == null && !personalSkillName.isNullOrBlank()) {
             val matched = lookupEntryAndAssetByTitle(personalSkillName, listOf("skills"))
             if (matched != null) {
                 if (personalSkillEntryId == null) personalSkillEntryId = matched.first
@@ -1009,6 +1009,7 @@ class GameDataV1Repository private constructor(
                         name = name,
                         targetEntryId = obj.optString("target_id", "").takeIf { it.isNotBlank() && it != "null" },
                         liked = true,
+                        artworkId = obj.optString("artwork_id", "").takeIf { it.isNotBlank() && it != "null" },
                     )
                 }
             }
@@ -1022,6 +1023,7 @@ class GameDataV1Repository private constructor(
                         name = name,
                         targetEntryId = obj.optString("target_id", "").takeIf { it.isNotBlank() && it != "null" },
                         liked = false,
+                        artworkId = obj.optString("artwork_id", "").takeIf { it.isNotBlank() && it != "null" },
                     )
                 }
             }
@@ -1078,31 +1080,49 @@ class GameDataV1Repository private constructor(
                 }
             }
             if (supportEntryIds.isNotEmpty()) {
-                // Resolve partner character ID & portrait for each support pair
+                val rankPlaceholders = supportEntryIds.joinToString(",") { "?" }
+                val supportRankLookup = database.rawQuery(
+                    "SELECT entry_id, support_rank FROM support_details WHERE entry_id IN ($rankPlaceholders)",
+                    supportEntryIds.map { it.second }.toTypedArray(),
+                ).use { rc ->
+                    buildMap<String, List<String>> {
+                        while (rc.moveToNext()) {
+                            val sid = rc.getString(0)
+                            val rawRanks = rc.nullableText(1).orEmpty()
+                            val parsedRanks = rawRanks.split("/", "／", "·", ",", "、")
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() }
+                                .distinct()
+                            if (parsedRanks.isNotEmpty()) put(sid, parsedRanks)
+                        }
+                    }
+                }
+                // Resolve the other participant from exact pair-to-character relations.
                 val charLookup = database.rawQuery(
-                    "SELECT e.id, e.title, " +
+                    "SELECT r.source_entry_id, e.id, e.title, " +
                         "(SELECT ca.app_file FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
                         "WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY $ASSET_ROLE_PRIORITY_SQL,ea.role LIMIT 1) " +
-                        "FROM content_entries e WHERE e.category_id='characters'",
-                    null,
+                        "FROM content_relations r JOIN content_entries e ON e.id=r.target_entry_id " +
+                        "WHERE r.source_entry_id IN ($rankPlaceholders) AND e.category_id='characters' " +
+                        "AND e.id != ? AND r.relation_type IN ('support_pair_character','support_member')",
+                    (supportEntryIds.map { it.second } + entryId).toTypedArray(),
                 ).use { cc ->
-                    buildList {
+                    buildMap<String, MutableList<Triple<String, String, String?>>> {
                         while (cc.moveToNext()) {
-                            add(Triple(cc.getString(0), cc.getString(1), cc.nullableText(2)?.let { "games/$gameId/$it" }))
+                            getOrPut(cc.getString(0)) { mutableListOf() }.add(
+                                Triple(cc.getString(1), cc.getString(2), cc.nullableText(3)?.let { "games/$gameId/$it" }),
+                            )
                         }
                     }
                 }
                 supportEntryIds.forEach { (partnerLabel, supportEntryId, _) ->
-                    val baseName = partnerLabel.substringBefore('（').substringBefore('(').trim()
-                    val matchedChar = charLookup.firstOrNull { (_, fullTitle, _) ->
-                        fullTitle == partnerLabel ||
-                            fullTitle.substringBefore('·') == baseName ||
-                            (baseName.startsWith("贝雷") && fullTitle.startsWith("贝雷"))
-                    }
+                    val matchedChar = charLookup[supportEntryId]?.distinctBy { it.first }?.singleOrNull()
                     supportPartners += GamePackSocialPartner(
                         name = partnerLabel,
-                        targetEntryId = matchedChar?.first ?: supportEntryId,
+                        targetEntryId = matchedChar?.first,
                         imageAsset = matchedChar?.third,
+                        supportEntryId = supportEntryId,
+                        dialogueRanks = supportRankLookup[supportEntryId].orEmpty(),
                     )
                 }
             }
@@ -1207,6 +1227,15 @@ class GameDataV1Repository private constructor(
             }
         }
 
+        val giftArtwork = lookupPreferenceArtwork(
+            "gift",
+            (likedGifts + dislikedGifts).mapNotNull { it.artworkId ?: it.targetEntryId },
+        )
+        val mealArtwork = lookupPreferenceArtwork(
+            "meal",
+            (likedMeals + dislikedMeals).mapNotNull { it.artworkId ?: it.targetEntryId },
+        )
+
         return GamePackCharacterWikiData(
             affiliation = affiliation,
             startingClass = startingClass,
@@ -1222,10 +1251,18 @@ class GameDataV1Repository private constructor(
             supportBonusNote = supportBonusNote,
             skillTracks = skillTracks,
             supportPartners = supportPartners,
-            likedGifts = likedGifts,
-            dislikedGifts = dislikedGifts,
-            likedMeals = likedMeals,
-            dislikedMeals = dislikedMeals,
+            likedGifts = likedGifts.map { item ->
+                item.copy(imageAsset = (item.artworkId ?: item.targetEntryId)?.let(giftArtwork::get) ?: item.imageAsset)
+            },
+            dislikedGifts = dislikedGifts.map { item ->
+                item.copy(imageAsset = (item.artworkId ?: item.targetEntryId)?.let(giftArtwork::get) ?: item.imageAsset)
+            },
+            likedMeals = likedMeals.map { item ->
+                item.copy(imageAsset = (item.artworkId ?: item.targetEntryId)?.let(mealArtwork::get) ?: item.imageAsset)
+            },
+            dislikedMeals = dislikedMeals.map { item ->
+                item.copy(imageAsset = (item.artworkId ?: item.targetEntryId)?.let(mealArtwork::get) ?: item.imageAsset)
+            },
             lectureQuestions = lectureQuestions,
             teaParty = teaParty,
             adviceQuestions = adviceQuestions,
@@ -1671,7 +1708,7 @@ class GameDataV1Repository private constructor(
                         add(
                             GamePackSocialPartner(
                                 name = nm,
-                                targetEntryId = p.optString("entry_id", "").trim().ifEmpty { nm },
+                                targetEntryId = p.optString("entry_id", "").trim().takeIf { it.isNotEmpty() && it != "null" },
                                 imageAsset = p.optString("image_asset", "").trim().takeIf { it.isNotEmpty() && it != "null" },
                             ),
                         )
@@ -1779,6 +1816,52 @@ class GameDataV1Repository private constructor(
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 cursor.nullableText(1)?.let { result[cursor.getString(0)] = "games/$gameId/$it" }
+            }
+        }
+        return result
+    }
+
+    private fun lookupEngageSkillAssets(entryIds: List<String>): Map<String, String> {
+        val result = mutableMapOf<String, String>()
+        entryIds.distinct().chunked(600).forEach { chunk ->
+            val placeholders = chunk.joinToString(",") { "?" }
+            database.rawQuery(
+                "SELECT e.id,ca.app_file FROM content_entries e " +
+                    "JOIN entry_assets ea ON ea.entry_id=e.id " +
+                    "JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
+                    "WHERE e.category_id='skills' AND ea.role='skill_icon_candidate' " +
+                    "AND ca.app_file IS NOT NULL AND e.id IN ($placeholders) " +
+                    "ORDER BY CASE WHEN ca.asset_id='fe17_native_skill:'||e.id THEN 0 ELSE 1 END,ca.asset_id",
+                chunk.toTypedArray(),
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    result.putIfAbsent(cursor.getString(0), "games/engage/${cursor.getString(1)}")
+                }
+            }
+        }
+        return result
+    }
+
+    private fun lookupPreferenceArtwork(kind: String, entryIds: List<String>): Map<String, String> {
+        if (entryIds.isEmpty()) return emptyMap()
+        val hasTable = database.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='preference_artwork' LIMIT 1",
+            null,
+        ).use { it.moveToFirst() }
+        if (!hasTable) return emptyMap()
+
+        val result = mutableMapOf<String, String>()
+        entryIds.distinct().chunked(600).forEach { chunk ->
+            val placeholders = chunk.joinToString(",") { "?" }
+            database.rawQuery(
+                "SELECT artwork_id,app_file FROM preference_artwork WHERE kind=? AND artwork_id IN ($placeholders)",
+                (listOf(kind) + chunk).toTypedArray(),
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    cursor.nullableText(1)?.takeIf(String::isNotBlank)?.let { appFile ->
+                        result[cursor.getString(0)] = "games/$gameId/$appFile"
+                    }
+                }
             }
         }
         return result
@@ -2302,6 +2385,43 @@ class GameDataV1Repository private constructor(
         val s = raw.toString().trim().removeSuffix("%").removePrefix("+").trim()
         if (s.isEmpty() || s == "--" || s == "-") return default
         return s.toIntOrNull() ?: s.toDoubleOrNull()?.toInt() ?: default
+    }
+
+    override fun supportTiersForCharacter(
+        characterName: String,
+        characterEntryId: String?,
+    ): List<Pair<String, String>> {
+        val targetId = characterEntryId?.takeIf { it.isNotBlank() } ?: return emptyList()
+        return database.rawQuery(
+            "SELECT description FROM content_entries WHERE category_id='supports'",
+            null,
+        ).use { cursor ->
+            val matches = buildList {
+                while (cursor.moveToNext()) {
+                    val raw = cursor.nullableText(0)?.trim().orEmpty()
+                    if (!raw.startsWith("{")) continue
+                    val root = JSONObject(raw)
+                    val profile = root.optJSONObject("social_matrix_profile") ?: continue
+                    if (profile.optString("character_entry_id") == targetId) {
+                        add(parseSocialMatrix(profile).supportTiers.filter {
+                            it.first.isNotBlank() && it.second.isNotBlank()
+                        })
+                    }
+                }
+            }
+            matches.singleOrNull().orEmpty()
+        }
+    }
+
+    override fun supportDialogueForCharacters(
+        firstCharacterEntryId: String,
+        secondCharacterEntryId: String,
+    ): List<SupportDialogueTranscript> {
+        if (firstCharacterEntryId.isBlank() || secondCharacterEntryId.isBlank() ||
+            firstCharacterEntryId == secondCharacterEntryId
+        ) return emptyList()
+        val pairKey = listOf(firstCharacterEntryId, secondCharacterEntryId).sorted().joinToString("\u001f")
+        return readSupportTranscripts(database, pairKey)
     }
 
     override fun close() = database.close()

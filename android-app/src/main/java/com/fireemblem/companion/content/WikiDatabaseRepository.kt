@@ -1013,6 +1013,9 @@ class WikiDatabaseRepository private constructor(
         return SupportPairPage(entries, total, request.offset, request.limit)
     }
 
+    override fun supportDialogueForPair(pairId: String): List<SupportDialogueTranscript> =
+        readSupportTranscripts(database, pairId)
+
     override fun supportPair(pairId: String): SupportPairDetail? {
         if (database.version < 8) return null
         val sourceUri = supportMetadata("source_uri") ?: return null

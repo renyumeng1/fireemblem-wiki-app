@@ -11,6 +11,7 @@ import re
 import shutil
 import sqlite3
 import tempfile
+import unicodedata
 from typing import Any
 import uuid
 
@@ -56,6 +57,7 @@ from zh_localization import (
     translate_join_condition,
     translate_skill_title,
 )
+from prepare_support_transcripts import attach_engage_support_transcripts
 
 
 APPLICATION_ID = 0x46454744
@@ -98,6 +100,149 @@ _THREE_HOUSES_MONSTER_PORTRAIT_KEYS: dict[str, tuple[str, ...]] = {
 
 def _norm_tokens(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+
+
+def _preference_item_identity(game_id: str, kind: str, name: str) -> str:
+    normalized = unicodedata.normalize("NFC", " ".join(name.split()))
+    return "preference-item:" + str(uuid.uuid5(
+        uuid.NAMESPACE_URL,
+        json.dumps([game_id, kind, normalized], ensure_ascii=False, separators=(",", ":")),
+    ))
+
+
+def _ingest_native_preference_art(
+    conn: sqlite3.Connection,
+    game_id: str,
+    game_root: Path,
+) -> list[tuple[Path, str]]:
+    manifest_path = game_root / "sources" / "extracts" / "native-preference-art.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"缺少原版礼物偏好图片清单：{manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != 1 or manifest.get("game_id") != game_id:
+        raise ValueError(f"原版礼物图片清单身份无效：{manifest_path}")
+    artwork = manifest.get("artwork")
+    if not isinstance(artwork, list):
+        raise ValueError(f"原版礼物图片清单格式无效：{manifest_path}")
+
+    ids_by_kind: dict[str, set[str]] = {"gift": set(), "meal": set()}
+    if game_id == "engage":
+        for (description,) in conn.execute(
+            "SELECT description FROM content_entries WHERE category_id='characters'"
+        ).fetchall():
+            try:
+                wiki_profile = json.loads(description or "{}").get("wiki_profile", {})
+            except (json.JSONDecodeError, AttributeError):
+                continue
+            if not isinstance(wiki_profile, dict):
+                continue
+            for key in ("liked_gifts", "disliked_gifts"):
+                preferences = wiki_profile.get(key)
+                if not isinstance(preferences, list):
+                    continue
+                for preference in preferences:
+                    if not isinstance(preference, dict):
+                        continue
+                    name = preference.get("name")
+                    if not isinstance(name, str) or not name.strip():
+                        continue
+                    artwork_id = _preference_item_identity(game_id, "gift", name)
+                    declared_id = preference.get("artwork_id")
+                    if declared_id not in {None, artwork_id}:
+                        raise ValueError(f"Engage 礼物图片身份与名称不一致：{name}")
+                    ids_by_kind["gift"].add(artwork_id)
+    elif game_id == "three-houses":
+        for kind, relation_types in {
+            "gift": ("likes_gift", "dislikes_gift"),
+            "meal": ("likes_meal", "dislikes_meal"),
+        }.items():
+            placeholders = ",".join("?" for _ in relation_types)
+            rows = conn.execute(
+                "SELECT r.source_entry_id,e.category_id FROM content_relations r "
+                "JOIN content_entries e ON e.id=r.source_entry_id "
+                f"WHERE r.relation_type IN ({placeholders}) "
+                "UNION "
+                "SELECT r.target_entry_id,e.category_id FROM content_relations r "
+                "JOIN content_entries e ON e.id=r.target_entry_id "
+                f"WHERE r.relation_type IN ({placeholders})",
+                (*relation_types, *relation_types),
+            ).fetchall()
+            ids_by_kind[kind].update(entry_id for entry_id, category_id in rows if category_id == "social")
+    else:
+        raise ValueError(f"不支持的原版偏好图片游戏：{game_id}")
+
+    table = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='preference_artwork'"
+    ).fetchone()
+    if table:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(preference_artwork)")}
+        expected_columns = {
+            "kind", "artwork_id", "app_file", "source_url", "source_page",
+            "source_sha256", "usage", "rights_status",
+        }
+        if not expected_columns.issubset(columns):
+            raise ValueError("来源数据库含有不兼容的 preference_artwork 表")
+    else:
+        conn.execute("""
+            CREATE TABLE preference_artwork(
+                kind TEXT NOT NULL CHECK(kind IN ('gift','meal')),
+                artwork_id TEXT NOT NULL,
+                app_file TEXT NOT NULL,
+                source_url TEXT NOT NULL,
+                source_page TEXT NOT NULL,
+                source_sha256 TEXT NOT NULL CHECK(length(source_sha256)=64),
+                usage TEXT NOT NULL,
+                rights_status TEXT NOT NULL,
+                PRIMARY KEY(kind,artwork_id)
+            )
+        """)
+    conn.execute("DELETE FROM preference_artwork")
+
+    copied: list[tuple[Path, str]] = []
+    seen_kinds: set[str] = set()
+    for item in artwork:
+        if not isinstance(item, dict):
+            raise ValueError("原版礼物图片记录格式无效")
+        kind = item.get("kind")
+        original_file = item.get("original_file")
+        source_url = item.get("source_url")
+        source_page = item.get("source_page")
+        source_sha256 = item.get("sha256")
+        usage = item.get("usage")
+        rights_status = item.get("rights_status")
+        if (kind not in ids_by_kind or kind in seen_kinds
+                or not isinstance(original_file, str) or not original_file
+                or not isinstance(source_url, str) or not source_url.startswith("https://")
+                or not isinstance(source_page, str) or not source_page.startswith("https://")
+                or not isinstance(source_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", source_sha256)
+                or not isinstance(usage, str) or not usage.strip()
+                or rights_status != "personal_use_only"):
+            raise ValueError(f"原版偏好图片来源信息无效：{item}")
+        relative_source = Path(original_file)
+        if relative_source.is_absolute() or ".." in relative_source.parts:
+            raise ValueError(f"原版偏好图片路径无效：{original_file}")
+        source_file = (game_root / relative_source).resolve()
+        if not source_file.is_relative_to(game_root.resolve()) or not source_file.is_file():
+            raise FileNotFoundError(f"找不到清单指定的原版偏好图片：{source_file}")
+        source_bytes = source_file.read_bytes()
+        if hashlib.sha256(source_bytes).hexdigest() != source_sha256:
+            raise ValueError(f"原版偏好图片 SHA-256 校验失败：{source_file}")
+        suffix = source_file.suffix.lower()
+        if suffix not in {".webp", ".png"}:
+            raise ValueError(f"原版偏好图片格式不支持：{source_file}")
+        if not ids_by_kind[kind]:
+            raise ValueError(f"原版图片 {kind} 没有关联到任何精确偏好条目：{game_id}")
+        app_file = f"assets/app/native-preferences/{kind}{suffix}"
+        conn.executemany(
+            "INSERT INTO preference_artwork VALUES(?,?,?,?,?,?,?,?)",
+            [
+                (kind, artwork_id, app_file, source_url, source_page, source_sha256, usage, rights_status)
+                for artwork_id in sorted(ids_by_kind[kind])
+            ],
+        )
+        copied.append((source_file, app_file))
+        seen_kinds.add(kind)
+    return copied
 
 
 def _three_houses_portrait_rank(title: str) -> tuple[int, str, str]:
@@ -423,6 +568,96 @@ def _register_engage_wiki_icons(
                 rank_files[track_key] = p
 
     return (list(pending_conversions.values()), rank_files)
+
+
+def _register_engage_native_skill_icons(
+    conn: sqlite3.Connection, game_root: Path,
+) -> list[tuple[Path, str]]:
+    manifest_path = game_root / "sources" / "extracts" / "native-skill-art.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"缺少精确角色技能原图清单：{manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    mapping_bytes = Path(__file__).with_name("engage-character-skill-icons.json").read_bytes()
+    if (manifest.get("schema_version") != 1 or manifest.get("game_id") != "engage"
+            or manifest.get("mapping_sha256") != hashlib.sha256(mapping_bytes).hexdigest()
+            or not isinstance(manifest.get("artwork"), list)):
+        raise ValueError("Engage 角色技能原图清单或映射校验失败")
+    mapping = json.loads(mapping_bytes)
+    if manifest.get("source_wiki_revision") != mapping.get("source_wiki_revision"):
+        raise ValueError("Engage 技能原图索引来源版本不匹配")
+    expected_names = {item["entry_id"]: item["name_zh"] for item in mapping["skills"]}
+    records = {item["entry_id"]: item for item in manifest["artwork"]}
+    if len(records) != len(manifest["artwork"]) or set(records) != set(expected_names):
+        raise ValueError("Engage 角色技能原图身份缺失或重复")
+    required_ids: set[str] = set()
+    for (description,) in conn.execute(
+        "SELECT description FROM content_entries WHERE category_id='characters'"
+    ).fetchall():
+        for track in json.loads(description or "{}").get("wiki_profile", {}).get("skill_tracks", []):
+            for item in track.get("items", []):
+                if item.get("kind") in {"个人特技", "兵种特技"}:
+                    target_id = item.get("target_id")
+                    if not target_id:
+                        raise ValueError(f"角色技能没有精确的技能条目：{item.get('name')}")
+                    required_ids.add(target_id)
+    if not required_ids or not required_ids.issubset(records):
+        raise ValueError(f"Engage 角色技能缺少原版图片：{sorted(required_ids - set(records))}")
+    asset_columns = {row[1] for row in conn.execute("PRAGMA table_info(content_assets)")}
+    files: list[tuple[Path, str]] = []
+    for entry_id, item in sorted(records.items()):
+        title = conn.execute(
+            "SELECT title FROM content_entries WHERE id=? AND category_id='skills'", (entry_id,),
+        ).fetchall()
+        if title != [(expected_names[entry_id],)] or item.get("name_zh") != expected_names[entry_id]:
+            raise ValueError(f"Engage 原版技能图片绑定的条目身份无效：{entry_id}")
+        original_file = item.get("original_file", "")
+        if (not isinstance(original_file, str) or not original_file.startswith("assets/original/native-skills/")
+                or ".." in Path(original_file).parts):
+            raise ValueError(f"Engage 原版技能图片路径无效：{entry_id}")
+        source_file = (game_root / original_file).resolve()
+        source_sha256 = item.get("sha256", "")
+        if (not source_file.is_relative_to(game_root.resolve()) or not source_file.is_file()
+                or not re.fullmatch(r"[0-9a-f]{64}", source_sha256)
+                or _sha256(source_file) != source_sha256
+                or source_file.suffix.lower() != ".png"
+                or not str(item.get("source_url", "")).startswith("https://")
+                or item.get("rights_status") != "personal_use_only"):
+            raise ValueError(f"Engage 原版技能图片来源或 SHA-256 校验失败：{entry_id}")
+        if Image is None:
+            raise RuntimeError("Engage 原版技能图片验证需要 Pillow")
+        with Image.open(source_file) as image:
+            if image.size != (item.get("width"), item.get("height")):
+                raise ValueError(f"Engage 原版技能图片尺寸校验失败：{entry_id}")
+            image.verify()
+        app_file = f"assets/app/native-skills/{source_file.name}"
+        asset_id = f"fe17_native_skill:{entry_id}"
+        _upsert_content_asset_row(
+            conn, asset_columns, asset_id, original_file, app_file, source_file,
+            "engage_native_skill_icon", item,
+        )
+        if "mime_type" in asset_columns:
+            processing = json.dumps({
+                "manifest_source_id": "fireemblemwiki-org-native-character-skills",
+                "source_url": item["source_url"],
+                "source_page": item.get("source_page"),
+                "source_wiki_revision": manifest["source_wiki_revision"],
+                "translation_revision": manifest.get("translation_revision"),
+                "translation_key": item.get("translation_key"),
+                "mapping_sha256": manifest["mapping_sha256"],
+            }, ensure_ascii=False, sort_keys=True)
+            conn.execute(
+                "UPDATE content_assets SET mime_type='image/png',processing_json=? WHERE asset_id=?",
+                (processing, asset_id),
+            )
+        conn.execute(
+            "DELETE FROM entry_assets WHERE entry_id=? AND role='skill_icon_candidate'", (entry_id,),
+        )
+        conn.execute(
+            "INSERT INTO entry_assets(entry_id,asset_id,role,locator) VALUES(?,?,?,?)",
+            (entry_id, asset_id, "skill_icon_candidate", f"Fire Emblem Wiki revision {manifest['source_wiki_revision']}: {item['wiki_file']}"),
+        )
+        files.append((source_file, app_file))
+    return files
 
 
 def _propagate_engage_bond_ring_portraits(conn: sqlite3.Connection) -> int:
@@ -3546,8 +3781,16 @@ def _build_engage_character_wiki_data(
         prefs = fields.get("赠礼偏好")
         if not isinstance(prefs, dict):
             continue
-        liked = [{"name": g, "target_id": None} for g, pref in prefs.items() if str(pref).strip() == "喜欢"]
-        disliked = [{"name": g, "target_id": None} for g, pref in prefs.items() if str(pref).strip() == "讨厌"]
+        liked = [
+            {"name": g, "target_id": None,
+             "artwork_id": _preference_item_identity("engage", "gift", g)}
+            for g, pref in prefs.items() if str(pref).strip() == "喜欢"
+        ]
+        disliked = [
+            {"name": g, "target_id": None,
+             "artwork_id": _preference_item_identity("engage", "gift", g)}
+            for g, pref in prefs.items() if str(pref).strip() == "讨厌"
+        ]
         gifts_by_char[title.strip()] = (liked, disliked)
 
     # 4. Attach wiki_profile to every Engage character
@@ -5676,6 +5919,61 @@ def _enrich_three_houses_academy_and_tea(
     return (copied_count, total_bytes)
 
 
+def _refresh_game_pack_content_version(conn: sqlite3.Connection, game_id: str) -> None:
+    base_row = conn.execute(
+        "SELECT value FROM content_metadata WHERE key='content_version'"
+    ).fetchone()
+    base_version = base_row[0] if base_row else ""
+    transcript_rows: list[tuple[Any, ...]] = []
+    transcript_translation_rows: list[tuple[Any, ...]] = []
+    artwork_rows: list[tuple[Any, ...]] = []
+    skill_artwork_rows: list[tuple[Any, ...]] = []
+    if _has_table(conn, "support_transcripts"):
+        transcript_rows = conn.execute(
+            "SELECT pair_key,language_tag,language_label,conversations_json,source_title,source_url,"
+            "source_revision,source_sha256 FROM support_transcripts ORDER BY pair_key,language_tag"
+        ).fetchall()
+    if _has_table(conn, "support_transcript_translations"):
+        transcript_translation_rows = conn.execute(
+            "SELECT pair_key,language_tag,provider_name,provider_url,provider_revision,source_language_tag,"
+            "source_sha256,cache_sha256,glossary_sha256 FROM support_transcript_translations "
+            "ORDER BY pair_key,language_tag"
+        ).fetchall()
+    if _has_table(conn, "preference_artwork"):
+        artwork_rows = conn.execute(
+            "SELECT kind,artwork_id,app_file,source_url,source_page,source_sha256,usage,rights_status "
+            "FROM preference_artwork ORDER BY kind,artwork_id"
+        ).fetchall()
+    if _has_table(conn, "content_assets"):
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(content_assets)")}
+        if "classification" in columns:
+            skill_artwork_rows = conn.execute(
+                "SELECT ea.entry_id,a.app_file,a.source_sha256 FROM entry_assets ea "
+                "JOIN content_assets a ON a.asset_id=ea.asset_id "
+                "WHERE ea.role='skill_icon_candidate' AND a.classification='engage_native_skill_icon' "
+                "ORDER BY ea.entry_id,a.app_file"
+            ).fetchall()
+    if not transcript_rows and not transcript_translation_rows and not artwork_rows and not skill_artwork_rows:
+        return
+    version_payload = json.dumps(
+        {
+            "game_id": game_id,
+            "base_content_version": base_version,
+            "support_transcripts": transcript_rows,
+            "support_transcript_translations": transcript_translation_rows,
+            "preference_artwork": artwork_rows,
+            "native_skill_artwork": skill_artwork_rows,
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    conn.execute(
+        "INSERT OR REPLACE INTO content_metadata(key,value) VALUES('content_version',?)",
+        (hashlib.sha256(version_payload).hexdigest(),),
+    )
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -5710,9 +6008,13 @@ def prepare_single_game_pack(
     source_assets_root: Path | None,
     output_game_dir: Path,
     max_image_dim: int = 192,
+    source_game_root: Path | None = None,
 ) -> dict[str, Any]:
     if not source_db.is_file():
         raise FileNotFoundError(f"找不到游戏数据库：{source_db}")
+    if source_game_root is None and source_assets_root is not None:
+        if (source_assets_root / "sources" / "extracts").is_dir():
+            source_game_root = source_assets_root
     with closing(sqlite3.connect(f"{source_db.resolve().as_uri()}?mode=ro", uri=True)) as src_conn:
         app_id = src_conn.execute("PRAGMA application_id").fetchone()[0]
         user_ver = src_conn.execute("PRAGMA user_version").fetchone()[0]
@@ -5738,6 +6040,10 @@ def prepare_single_game_pack(
 
     engage_wiki_conversions: list[tuple[Path, str, bool, int]] = []
     engage_rank_files: dict[str, Path] = {}
+    engage_support_summary: dict[str, int] = {"transcripts": 0, "rank_conversations": 0, "utterances": 0}
+    native_preference_files: list[tuple[Path, str]] = []
+    native_skill_files: list[tuple[Path, str]] = []
+    preference_artwork_count = 0
     try:
         shutil.copy2(source_db, tmp_db)
         with closing(sqlite3.connect(tmp_db)) as conn:
@@ -5807,6 +6113,16 @@ def prepare_single_game_pack(
                         asset_total_bytes += extra_bytes3
                     else:
                         _finalize_three_houses_magic_entries(conn)
+                if game_id == "engage" and source_game_root is not None:
+                    engage_support_summary = attach_engage_support_transcripts(conn, source_game_root)
+                    native_skill_files = _register_engage_native_skill_icons(conn, source_game_root)
+                if game_id in {"engage", "three-houses"} and source_game_root is not None:
+                    native_preference_files = _ingest_native_preference_art(conn, game_id, source_game_root)
+                    preference_artwork_count = conn.execute(
+                        "SELECT COUNT(*) FROM preference_artwork"
+                    ).fetchone()[0]
+                if source_game_root is not None:
+                    _refresh_game_pack_content_version(conn, game_id)
                 for stmt in INDEX_STATEMENTS:
                     conn.execute(stmt)
                 if _has_table(conn, "character_details"):
@@ -5892,6 +6208,13 @@ def prepare_single_game_pack(
             asset_total_bytes += b
             asset_files_copied += 1
 
+    for source_file, app_file in [*native_preference_files, *native_skill_files]:
+        destination_file = output_game_dir / app_file
+        destination_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_file, destination_file)
+        asset_total_bytes += destination_file.stat().st_size
+        asset_files_copied += 1
+
     db_sha = _sha256(pack_db)
     (output_game_dir / "pack.sha256").write_text(db_sha + "\n", encoding="ascii")
     return {
@@ -5903,6 +6226,9 @@ def prepare_single_game_pack(
         "relations": rel_count,
         "assets_count": asset_files_copied,
         "assets_bytes": asset_total_bytes,
+        "support_transcripts": engage_support_summary,
+        "preference_artwork": preference_artwork_count,
+        "native_skill_icons": len(native_skill_files),
     }
 
 
@@ -5923,6 +6249,7 @@ def main() -> int:
             source_assets_root=game_dir if has_assets else None,
             output_game_dir=args.output_root / game_id,
             max_image_dim=args.max_image_dim,
+            source_game_root=game_dir,
         )
         manifests[game_id] = summary
         print(

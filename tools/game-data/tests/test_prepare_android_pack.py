@@ -16,30 +16,20 @@ class PrepareAndroidPackTests(unittest.TestCase):
             root = Path(tmp)
             src_db = root / "src.db"
             with closing(sqlite3.connect(src_db)) as conn:
-                conn.executescript(f"""
-                PRAGMA application_id={APPLICATION_ID};
-                PRAGMA user_version={SCHEMA_VERSION};
-                CREATE TABLE content_metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL);
-                CREATE TABLE categories(id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
-                 position INTEGER NOT NULL, applicable INTEGER NOT NULL, coverage_status TEXT NOT NULL,
-                 source_count INTEGER NOT NULL, record_count INTEGER NOT NULL);
-                CREATE TABLE content_entries(id TEXT PRIMARY KEY, category_id TEXT NOT NULL, stable_key TEXT NOT NULL,
-                 title TEXT NOT NULL, title_ja TEXT, title_en TEXT, subtitle TEXT NOT NULL, description TEXT NOT NULL,
-                 search_text TEXT NOT NULL, verification_status TEXT NOT NULL);
-                CREATE TABLE content_relations(source_entry_id TEXT NOT NULL, target_entry_id TEXT NOT NULL,
-                 relation_type TEXT NOT NULL, evidence TEXT NOT NULL, verification_status TEXT NOT NULL,
-                 source_id TEXT NOT NULL, locator TEXT NOT NULL);
-                CREATE TABLE content_assets(asset_id TEXT PRIMARY KEY, app_file TEXT);
-                CREATE TABLE entry_assets(entry_id TEXT NOT NULL, asset_id TEXT NOT NULL, role TEXT NOT NULL, locator TEXT);
-                CREATE TABLE entry_sources(entry_id TEXT NOT NULL, source_id TEXT NOT NULL);
-                CREATE TABLE workbook_sheets(sheet_id TEXT PRIMARY KEY);
-                CREATE TABLE workbook_cells(cell_id TEXT PRIMARY KEY);
-                CREATE TABLE workbook_image_placements(id TEXT PRIMARY KEY);
-                CREATE TABLE image_ocr_results(asset_id TEXT PRIMARY KEY);
+                schema = Path(__file__).resolve().parents[1] / "schema" / "game-data-v1.sql"
+                conn.executescript(schema.read_text(encoding="utf-8"))
+                self.assertEqual(APPLICATION_ID, conn.execute("PRAGMA application_id").fetchone()[0])
+                self.assertEqual(SCHEMA_VERSION, conn.execute("PRAGMA user_version").fetchone()[0])
+                conn.executescript("""
+                INSERT INTO sources(source_id, source_type, title, retrieved_at, access_status, rights_status)
+                 VALUES('test-source', 'fixture', '测试数据', '2026-01-01', 'local_file', 'unknown');
                 INSERT INTO categories VALUES('characters', '角色', '角色列表', 0, 1, 'partial', 1, 1);
-                INSERT INTO content_entries VALUES('characters:1', 'characters', '1', '琉尔', NULL, 'Alear', '神龙', '{{}}', '琉尔 神龙', 'source_only');
-                INSERT INTO workbook_sheets VALUES('sheet1');
-                INSERT INTO workbook_cells VALUES('cell1');
+                INSERT INTO content_entries VALUES('characters:1', 'characters', '1', '琉尔', NULL, 'Alear', '神龙', '{}', '琉尔 神龙', 'source_only');
+                INSERT INTO workbook_sheets(sheet_id, source_id, sheet_number, name, visibility,
+                 explicit_cell_count, formula_count, merge_count, json_file, json_sha256, csv_file, csv_sha256)
+                 VALUES('sheet1', 'test-source', 1, '测试表', 'visible', 1, 0, 0, 'sheet.json', '', 'sheet.csv', '');
+                INSERT INTO workbook_cells(sheet_id, address, row_number, column_number, cell_type, raw_value)
+                 VALUES('sheet1', 'A1', 1, 1, 'string', '原始单元格');
                 """)
             out_dir = root / "out" / "engage"
             summary = prepare_single_game_pack("engage", src_db, None, out_dir)
