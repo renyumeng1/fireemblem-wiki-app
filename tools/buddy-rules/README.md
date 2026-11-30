@@ -1,6 +1,6 @@
 # Buddy 固定版本规则与对照样本
 
-此工具从已授权上游的固定提交 `016f048b5c636035ac0b56b0c4b9d89a742fba4a` 获取八个必要文件。下载首先校验已提交来源清单中的 SHA-256，再执行该固定版本的无 DOM 核心；不会加载 `main` 或下载站点 HTML。原始源码只保存到被忽略的 `data/research/buddy-pinned/<revision>/`。
+此工具从上游的固定提交 `016f048b5c636035ac0b56b0c4b9d89a742fba4a` 获取八个必要文件。下载首先校验已提交来源清单中的 SHA-256，再执行该固定版本的无 DOM 核心；不会加载 `main` 或下载站点 HTML。原始源码只保存到被忽略的 `data/research/buddy-pinned/<revision>/`。
 
 需要 Node.js 24 和网络访问：
 
@@ -30,4 +30,4 @@ node --experimental-vm-modules tools/buddy-rules/build.mjs --check --offline
 
 Android 的“工具 → 已知种子预测”是只读预览：用户输入种子、升级前等级和固定配置，预测后续十次或到 99 级；不计属性封顶，不改导入存档。领域层另测了跳过只消耗种子、不升级的队列。完整反推、导入记录回放、预测行修正、职业/考试推荐仍未完成，也未做真机布局或性能验收。
 
-来源授权与原游戏权利边界见根目录 `THIRD_PARTY_NOTICES.md`。
+来源与原游戏权利边界见根目录 `THIRD_PARTY_NOTICES.md`。

@@ -17,6 +17,10 @@ on:
       - 'gradlew.bat'
       - 'gradle/**'
       - 'VERSION'
+      - '!**/*.md'
+      - '!**/*.mdx'
+      - '!**/docs/**'
+      - '!**/screenshots/**'
     tags:
       - "v*"
   workflow_dispatch:
