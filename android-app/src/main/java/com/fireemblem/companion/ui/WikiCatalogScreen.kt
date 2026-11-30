@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -78,6 +80,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -2115,7 +2118,7 @@ private fun WikiCharacterSocialSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val giftPrefs = extras.gifts?.preferences.orEmpty()
         if (giftPrefs.isNotEmpty()) {
-            CollapsibleEditorialCard(
+            WikiCharacterSocialCard(
                 title = "礼物偏好",
                 expanded = giftsExpanded,
                 onToggle = onToggleGifts,
@@ -2151,7 +2154,7 @@ private fun WikiCharacterSocialSection(
         }
         val mealPrefs = extras.meals?.preferences.orEmpty().filterNot { it.level == MealPreferenceLevel.ORDINARY }
         if (mealPrefs.isNotEmpty()) {
-            CollapsibleEditorialCard(
+            WikiCharacterSocialCard(
                 title = "料理偏好",
                 expanded = mealsExpanded,
                 onToggle = onToggleMeals,
@@ -2182,7 +2185,7 @@ private fun WikiCharacterSocialSection(
             }
         }
         if (extras.supports.isNotEmpty()) {
-            CollapsibleEditorialCard(
+            WikiCharacterSocialCard(
                 title = "支援对象",
                 expanded = supportsExpanded,
                 onToggle = onToggleSupports,
@@ -2231,6 +2234,43 @@ private fun WikiCharacterSocialSection(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WikiCharacterSocialCard(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    headerTag: String,
+    badge: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    EditorialCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().testTag(headerTag).clickable(role = Role.Button, onClick = onToggle),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    title,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                badge?.let { EditorialBadge(text = it) }
+                Text(
+                    if (expanded) "收起 ▲" else "展开 ▼",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (expanded) content()
         }
     }
 }
