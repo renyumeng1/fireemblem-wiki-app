@@ -1,0 +1,1503 @@
+{
+  "schema_version": 1,
+  "corrections": [
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/alear-x-gregory/\u001fC\u001f1",
+      "source_sha256": "9d181dd334aa67092caae0a37f0a89202d928adfb813ce1c52994fd494a9e67e",
+      "text": "至少书都没摔坏。得赶在被人发现之前把它们捡起来……",
+      "reason": "The speaker has dropped books and wants to pick them up before anyone sees."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/alear-x-gregory/\u001fC\u001f4",
+      "source_sha256": "ad4e7113e5f208773a42eb2aaa467403facd6dff4d89d70c81aa7efe1d9138b6",
+      "text": "结果书全掉下来了，是吧？就算是神龙，也没办法一次全搬走啊！",
+      "reason": "The scene concerns carrying dropped books, not an abstract collapse or responsibility."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/alear-x-gregory/\u001fC\u001f7",
+      "source_sha256": "cbf46d6af88379a8630df99e27e0985c22ef59a98785e719c1556a71c14009b5",
+      "text": "我们一起搬的话，我想再多搬几趟就能搬完了。",
+      "reason": "Trips refers to carrying books back and forth in this scene."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Ale/SE_Ism_Ale_AS.json\u001fMID_SE_Ism_Ale_A\u001fMID_SE_Ism_Ale_A_001",
+      "source_sha256": "d232871e5b5f8f1178b09652419e99cde00907866fae3996a1b75ab5736ff7fb",
+      "text": "上吧，布克发拉斯！呀！",
+      "reason": "Tyah is a battle cry; Bucephalus uses the existing exact Wiki mount label."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Ale/SE_Ism_Ale_AS.json\u001fMID_SE_Ism_Ale_S\u001fMID_SE_Ism_Ale_S_006",
+      "source_sha256": "a30703f6c2288da61de8fba1ae4bc1eeefa9766bc241da5a55ab3e8501b01af9",
+      "text": "是关于我伯父的事。话题……总是绕回他身上，对吧？我又查到了很多事情。",
+      "reason": "It refers to the recurring subject of the uncle, not the uncle returning."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Ale/SE_Ism_Ale_AS.json\u001fMID_SE_Ism_Ale_S\u001fMID_SE_Ism_Ale_S_012",
+      "source_sha256": "8a8dbd779149b560ac06118d4fcc66c08f687c44e480517d4b5d5bbf819c2320",
+      "text": "哦，这得感谢布克发拉斯。那天我们回了一趟我以前的家……",
+      "reason": "The speaker is thanking the mount for discovering documents; here is not an opportunity."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Ale/SE_Ism_Ale_AS.json\u001fMID_SE_Ism_Ale_S\u001fMID_SE_Ism_Ale_S_028",
+      "source_sha256": "32c6fa2573186ffa07dc113f7fabd1427f501a802588bec55fa8bec3b673130e",
+      "text": "但愿如此。不过，这得感谢身边的这个小家伙……还有你。",
+      "reason": "This one refers to the companion mount, not an opportunity."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/alear-x-madeline/\u001fS\u001f6",
+      "source_sha256": "4af08060cd5d9b4c28753345d277b658b9823598bb5a4bee0a69b6df89634d89",
+      "text": "啊……是啊。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/alear-x-madeline/\u001fS\u001f8",
+      "source_sha256": "725f860e668f13335ecd6351ba97bd1f1e7e5e116432b2013e3473102bd7e6f2",
+      "text": "真希望我当时能早点发现那根传送杖……要是我能更强一些就好了。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/alear-x-rafal/\u001fC\u001f3",
+      "source_sha256": "563d517c08c62ed3fda2e21d0d1259b5f4d47941b6f9a5e84e931c95f1701cea",
+      "text": "所以，谢谢你来到索拉涅尔。你愿意加入我们，我很感激。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/alfred-x-rafal/\u001fA\u001f21",
+      "source_sha256": "fd3e8af587e2ede368e065c709ae451f2af6f3ed95e94892164e3c8e4f000856",
+      "text": "费列聂崇拜神龙，而你是那里的王子。你应该憎恨邪龙才对。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/diamant-x-nel/\u001fC\u001f5",
+      "source_sha256": "96694b8c270cde64c9104bef121777e43eafe23b3496c98887d58b15dd34c03c",
+      "text": "你应该知道，我是邪龙尚卜尔的孩子。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/ivy-x-rafal/\u001fB\u001f6",
+      "source_sha256": "03f04b6d232d604e42931c21b3e98c0c17c98224c3e7b2c52e5a798449bb3908",
+      "text": "既然你这么说。那所学院是伊尔席翁的高等教育机构，大家都聚在那里学习。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/mauvier-x-gregory/\u001fB\u001f13",
+      "source_sha256": "6361bb3d9574e8708679669cb87e05171b90262a4a0cfbe4ae27620f0ac1c90f",
+      "text": "另一个世界的你遭父母遗弃，被邪龙教会收养了。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/mauvier-x-gregory/\u001fB\u001f16",
+      "source_sha256": "f1f519e46508d2b72e6755f64d15539f82870d81f8607d1ecfe121c2a52e9288",
+      "text": "据传，他把自己的痛苦视为精神上的奉献——献给邪龙的供品。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/mauvier-x-madeline/\u001fB\u001f24",
+      "source_sha256": "23f958f102b296cc4876363e40ae3b45bf22697012a0791eacd70e1cb84b7ab8",
+      "text": "我现在明白爱尔大人为什么会那样冷淡地对待神龙了。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/rafal-x-gregory/\u001fC\u001f4",
+      "source_sha256": "aa44f0c070fd2b81c7d401d6528573f6ce83b23ae7aa1accd62a5e089e05dadc",
+      "text": "啊！那锐利的目光、刻薄的话语……你跟还是伊尔大人的时候完全不一样。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/veyle-x-nel/\u001fB\u001f9",
+      "source_sha256": "af5267c6f26c5cde1d1f33a32ec95853eb4b08c24a9a19d66616c7f83c4d2e1a",
+      "text": "同样身为邪龙的女儿，我也想尽自己的一份力，欢迎你来到这里。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/veyle-x-zelestia/\u001fC\u001f20",
+      "source_sha256": "345a7d8c28a029166b06a7a6711f97288a3079d50c4ae128ec0420bb5a1a7c80",
+      "text": "啊……我忘了把你的那份饭留下来。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/veyle-x-zelestia/\u001fC\u001f21",
+      "source_sha256": "42ffa26d93dd338da33f48f52b4c245561acf2af10f3b65faad53260947a1890",
+      "text": "呵……",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-gregory/\u001fB\u001f21",
+      "source_sha256": "65618e26969b4030e3a9c8f2ccd6f12b7fe9969e861d6b3f376ffe69dc1366d7",
+      "text": "所以那时我才当场邀请你到里特司，与我们并肩作战。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-madeline/\u001fC\u001f15",
+      "source_sha256": "568afc4e2afee70d8a46d6d8c9c17fa82c969d4e4767dc695e752016d265e8ee",
+      "text": "你们两人来到里特司时，我真的很惊讶。我还以为你是他的女儿。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-madeline/\u001fB\u001f12",
+      "source_sha256": "a50a62496c55290459476855957cf525e875be7fb59e5ecd57f5e7bd4375fda0",
+      "text": "是啊……现在想起来真难为情。就连去里特司的记忆都很模糊。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-madeline/\u001fA\u001f2",
+      "source_sha256": "08cf3a5b78b1fa2670f02736d70aabf54224bb3df51f8ee36edc4ef43038bf3b",
+      "text": "一千多年前，琉弥艾尔女王还在世的时候……",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-madeline/\u001fA\u001f7",
+      "source_sha256": "66a501b3225eeabc2b9814afdb8187324c0563b73f5c8162bef719e89952d76b",
+      "text": "神龙琉弥艾尔和她的孩子像家人一样欢迎我。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-madeline/\u001fA\u001f14",
+      "source_sha256": "e0099e2a395df40670d0d1f2ab1f3275bc48bde76044f20953d9a166393e2973",
+      "text": "爱尔大人和伊尔大人——我是说，拉法尔大人——也是在那时候来到里特司的吗？",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-madeline/\u001fA\u001f29",
+      "source_sha256": "6802cf345548644ceded3e8fb943d73e815c2e0ed6afaf0b29fc7f3c03f2b337",
+      "text": "看来，里特司对你来说也和对我一样，是一个疗愈与成长的地方。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-madeline/\u001fA\u001f30",
+      "source_sha256": "16fe0b8296774d3b0840f5f773e7c28689d036ac3f9695eb20b0f28029a07be4",
+      "text": "而我们还会继续在这里成长下去。",
+      "reason": "AI source comparison of a rejected translation: preserve exact original meaning, localize established Engage terminology, and remove untranslated English or template artifacts."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Ale/SE_Kai_Ale_CBA.json\u001fMID_SE_Kai_Ale_A\u001fMID_SE_Kai_Ale_A_013",
+      "source_sha256": "030aa8930bc5909a98f03af156728f53612847f103a2c54ec05ed84cb39104b7",
+      "text": "看起来布克发拉斯也同意！你觉得他开始亲近我了吗？",
+      "reason": "AI cross-review of source and scene: preserve the horse warming to the speaker, rather than reverse the relationship."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Hur_Naz/SE_Hur_Naz_CB.json\u001fMID_SE_Hur_Naz_B\u001fMID_SE_Hur_Naz_B_015",
+      "source_sha256": "1412ea2ee21b50ffba136565c80ac1b78c38e028f2f61922eb90d2d319e65d69",
+      "text": "他们还是让我心烦。不过我从没觉得你烦人，就连很久以前也是。",
+      "reason": "AI cross-review: the prior scene asks about annoyance at temple people; preserve that referent."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Gol/SE_Ism_Gol_AS.json\u001fMID_SE_Ism_Gol_A\u001fMID_SE_Ism_Gol_A_009",
+      "source_sha256": "c2598ba2203c2eb7e77739b70b49beaf8c8867036e2b19408ff5d7562b9fe671",
+      "text": "呵呵，我会帮你转达的！",
+      "reason": "AI cross-review: reply to choice A relays the apology, rather than sharing an invented experience."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Urs_Sci/SE_Urs_Sci_CB.json\u001fMID_SE_Urs_Sci_B\u001fMID_SE_Urs_Sci_B_020",
+      "source_sha256": "c68c13a85e3332fdb1c0e5aec2652a4927f04713b8bc2faee4990dbcf9554d78",
+      "text": "你一直都不知道究竟是什么让她说不出话来！哈哈！",
+      "reason": "AI cross-review: preserve the silence in a teasing remark, not invented admiration."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/alear-x-madeline/\u001fS\u001f19",
+      "source_sha256": "c1bd1ce51ffc865fb44a2e5214307ab6e9d098df15fccaebbe7e9c5fac58fb3c",
+      "text": "什、什么？",
+      "reason": "AI cross-review of source P-pardon: retain the startled stammer."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/veyle-x-madeline/\u001fB\u001f0",
+      "source_sha256": "049d32da20f3df0d78424dd838e30c00641e45282c0dc4fc2e5e9337fae475dc",
+      "text": "玛德琳，对不起，上次聊天时我的情绪太激动了。",
+      "reason": "AI cross-review: preserve the speaker apologizing for her own emotions."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Urs/SE_Ism_Urs_AS.json\u001fMID_SE_Ism_Urs_A\u001fMID_SE_Ism_Urs_A_027",
+      "source_sha256": "5612138ed7c6f7c019682116de245011c4f52b36f2bdc40a311d09035f99a004",
+      "text": "好吧……我明白了。",
+      "reason": "AI cross-review of the English source and surrounding choice scene: translate the short spoken acknowledgment instead of leaving ‘OK’ in English."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Oly/SE_Led_Oly_CBA.json\u001fMID_SE_Led_Oly_B\u001fMID_SE_Led_Oly_B_022",
+      "source_sha256": "a755aa46092bf93fe6a3dc165c998f8a7e37306445bf39dbb403b3c71bd87f54",
+      "text": "（倒吸一口气）你是在捉弄我！我可不喜欢你拿我寻开心！",
+      "reason": "AI cross-review of the English source and surrounding exchange: preserve the gasp and teasing accusation, and omit the source page’s trailing HTML line-break marker."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Oly/SE_Led_Oly_CBA.json\u001fMID_SE_Led_Oly_B\u001fMID_SE_Led_Oly_B_024",
+      "source_sha256": "03ce1886bd7afe2fc6a3e59ba3e39411bc24fa2bdcb76cdeedafea79cebd91b6",
+      "text": "听说这么多年来，一直有人占据着你的心思……",
+      "reason": "AI cross-review of the English source and surrounding exchange: preserve the long-held feeling of being on someone’s mind, and omit the source page’s trailing HTML line-break marker."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Max/SE_Led_Max_CB.json\u001fMID_SE_Led_Max_B\u001fMID_SE_Led_Max_B_001",
+      "source_sha256": "1f13bf837c11cca6f5f45f4d7152ac76b82e13bc6473a6ffb676b002cfdc3aaf",
+      "text": "呃，蕾达！",
+      "reason": "AI cross-review of the source and scene: render the hesitant stammer in Chinese instead of retaining the English ‘U-uh’."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Pet_Moo/SE_Pet_Moo_CBA.json\u001fMID_SE_Pet_Moo_B\u001fMID_SE_Pet_Moo_B_024",
+      "source_sha256": "930912461e7f3d2988bc432e651d243ca060ee8344156c3716685bbecf9275ee",
+      "text": "嘿，这事先替我保密，好吗？我不该一时嘴快说出来，不过跟你聊天真的很轻松。",
+      "reason": "AI cross-review of the English source and adjacent dialogue: render ‘OK?’ as a request to keep the secret and preserve the speaker’s ease in confiding in Mu."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Anh_Fab/SE_Anh_Fab_CB.json\u001fMID_SE_Anh_Fab_B\u001fMID_SE_Anh_Fab_B_003",
+      "source_sha256": "79fd3690b8e9bcf2682afa02043b4a8190d291ed7c93e87ce138db1e076fe18a",
+      "text": "弗栗多当然仍是我的仇敌，不过这些日子，我通常都在思索隆老师的教诲。",
+      "reason": "Preserve the contrast between the enemy and reflecting on the teacher's lessons. Vritra follows the existing Wiki; Long is a marked provisional transliteration of ロン."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Anh_Tob/SE_Anh_Tob_CB.json\u001fMID_SE_Anh_Tob_B\u001fMID_SE_Anh_Tob_B_027",
+      "source_sha256": "036ab87b72b0ce55ec06914314bfdfe1fff8ca4478e32a660535b38ce6aa5a76",
+      "text": "这还用问！爱娜，你想学什么我都教你，咱们边吃香喷喷的烤羊肉边聊！",
+      "reason": "Toli is the addressee Anatolia's nickname (JP アナ); retain the friendly promise to teach over grilled lamb."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Anh_Yan/SE_Anh_Yan_CB.json\u001fMID_SE_Anh_Yan_C\u001fMID_SE_Anh_Yan_C_018",
+      "source_sha256": "996fe0d6718d2cffaff28fd2807f7e507355bcdb1735267f9275ca19b6222763",
+      "text": "我是个旅人，曾走遍诺尔玛利亚以东的土地，远至赛国！",
+      "reason": "Preserve the speaker's travel claim and both locations without importing extra geography from the differing Japanese sentence."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Bel_Tal/SE_Bel_Tal_BA.json\u001fMID_SE_Bel_Tal_B\u001fMID_SE_Bel_Tal_B_025",
+      "source_sha256": "e226eec614c167158eba53a0ea264228aa5b6af6aba46215b2626277c1c51b88",
+      "text": "上等的戈什酒、市面上最柔软的寝具！或者送给恋人的珠宝？你想要什么都行！",
+      "reason": "Preserve the list of gifts and rhetorical offer. Other same-corpus ghosh lines establish a drink used for revelry and wounds; its name is a provisional transliteration."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Bon_Tob/SE_Bon_Tob_CBA.json\u001fMID_SE_Bon_Tob_B\u001fMID_SE_Bon_Tob_B_028",
+      "source_sha256": "b360f4716d47e79b441958f290a2c9873fad996d7e6bc4aed643c46d5362a962",
+      "text": "这才像话，波拿！",
+      "reason": "Preserve the enthusiastic encouragement. Bona is the abbreviated Bonaventure/波拿帕尔特 name, with JP ボナ."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Buc_Moo/SE_Buc_Moo_CBA.json\u001fMID_SE_Buc_Moo_B\u001fMID_SE_Buc_Moo_B_011",
+      "source_sha256": "835576f5d0a08e42908523a3a23806e2c520880669b63cceddeb97acde63c01f",
+      "text": "那、那是我在希多尼亚写下的训练方法！",
+      "reason": "Retain the startled stammer and the source city's existing bilingual Wiki name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Cat/SE_Dit_Cat_CB.json\u001fMID_SE_Dit_Cat_B\u001fMID_SE_Dit_Cat_B_012",
+      "source_sha256": "5638db004799e08dacde197a69c5995d3038c9fe181cbbbb93309e280c982b1c",
+      "text": "我听说了。你当时正要前往艾芙岛。盖博尔格竞技场聚集着许多强大的战士。",
+      "reason": "Preserve the destination and the arena's reputation. Both proper names have explicit EN/JP evidence and marked provisional Chinese transliterations."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Esm/SE_Dit_Esm_CBA.json\u001fMID_SE_Dit_Esm_A\u001fMID_SE_Dit_Esm_A_004",
+      "source_sha256": "f3823e00ea93ce0ac32f424b616a43c59d89849b64518975c1e0941bb963f52c",
+      "text": "我想，既然你这么喜欢玛达津，就试着做些给你吃。",
+      "reason": "The scene is making a treat the addressee liked; use the existing exact Wiki meal title."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Esm/SE_Dit_Esm_CBA.json\u001fMID_SE_Dit_Esm_B\u001fMID_SE_Dit_Esm_B_002",
+      "source_sha256": "59b43b6057057687e59b99b87918c191fd796d98cfab7594fbaa00658b98aeea",
+      "text": "这叫“玛达津”。我以前也没吃过，不过味道真不错！",
+      "reason": "Retain the name, first tasting, and positive reaction; the named meal exists in the Chinese Wiki."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Esm/SE_Dit_Esm_CBA.json\u001fMID_SE_Dit_Esm_B\u001fMID_SE_Dit_Esm_B_025",
+      "source_sha256": "106ec116e1ede44d2e378673f86c85e9dd63892ec60d585f6b676eecf9640bc7",
+      "text": "呃，达令？我想艾尔弗丽德希望你能帮助大家解决问题，光听他们说可不够。",
+      "reason": "The preceding lines contrast listening with helping the villagers. Sweetie is a pet name; Elfrida is a marked provisional name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Esm/SE_Dit_Esm_CBA.json\u001fMID_SE_Dit_Esm_C\u001fMID_SE_Dit_Esm_C_004",
+      "source_sha256": "e9b8ce467a2a8e423904ee3e337981c66bd0caf63f2a6c33428718b16566406b",
+      "text": "只希望达令不会看见我像个小孩一样狼吞虎咽地吃这些面包！",
+      "reason": "Follow the supplied English source about hiding her eating; Sweetie refers to Dietrich, not a food."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Esm/SE_Dit_Esm_CBA.json\u001fMID_SE_Dit_Esm_C\u001fMID_SE_Dit_Esm_C_007",
+      "source_sha256": "23a2fb4e315fe51afbd264d30379b8ac2e4cf1f3edefb8be425c8823e7cd4fe0",
+      "text": "嘿，达令！在找我吗？我就在这儿，什么都没藏！",
+      "reason": "Retain the greeting and conspicuous denial of hiding the buns in the preceding scene."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Fab/SE_Dit_Fab_CBA.json\u001fMID_SE_Dit_Fab_A\u001fMID_SE_Dit_Fab_A_002",
+      "source_sha256": "2b5d643a9c2de389289a59f8d3118cf33145422e9e0c04c6869b25287c0d10c8",
+      "text": "迪托利希……能让我看看“回答者”吗？",
+      "reason": "Answerer is Dietrich's blade in this scene and has an existing bilingual Wiki rendering."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Fab/SE_Dit_Fab_CBA.json\u001fMID_SE_Dit_Fab_A\u001fMID_SE_Dit_Fab_A_008",
+      "source_sha256": "c84f17cbf1619481c2967892a23330222d4cb61c514328e40c5be6f92d87a9e8",
+      "text": "迪托利希，“回答者”正是我打造的。",
+      "reason": "Retain Fabio's claim to have made the blade, using the same source-backed weapon name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Fab/SE_Dit_Fab_CBA.json\u001fMID_SE_Dit_Fab_B\u001fMID_SE_Dit_Fab_B_011",
+      "source_sha256": "aa21d63207ab7cf5d5ed212b8aea563ccbcf8174533acab3208d18c90f797fb1",
+      "text": "你是说阿纳卡尔西斯吧。没错，法毕欧是个假名字。",
+      "reason": "Retain the correction of identity and the false-name admission. The original name is transliterated provisionally from アナカルシス/Anacharsis."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Fab/SE_Dit_Fab_CBA.json\u001fMID_SE_Dit_Fab_B\u001fMID_SE_Dit_Fab_B_029",
+      "source_sha256": "e5e1dd6335b9d376b97b5ee4e59d01ef9c0cd7916dc55d68033b5df9ae4cc25d",
+      "text": "嗯……阿纳卡尔西斯，是吧？这个名字听着太正式了。我还是继续叫你法毕欧吧。",
+      "reason": "Follow the English source's description of the formal name and explicit decision to keep calling him Fabio."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Tal/SE_Dit_Tal_BA.json\u001fMID_SE_Dit_Tal_A\u001fMID_SE_Dit_Tal_A_003",
+      "source_sha256": "b7b116a468cba5b561d917f88c364a13e67865ff1fcdeee0dac21e0c5f943667",
+      "text": "原来他是个惯偷。不过我想，把他雇进旺达尔商会，或许能让他改邪归正。",
+      "reason": "Preserve the thief's recruitment and hoped-for reform; use the existing Wiki company name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Tal/SE_Dit_Tal_BA.json\u001fMID_SE_Dit_Tal_A\u001fMID_SE_Dit_Tal_A_027",
+      "source_sha256": "52482d27d8ce1f2d7de1b77f7615d5ac50043dac9674315197761b9005618bc0",
+      "text": "那么，朋友，就让“扎拉坦号”载你返回芙朵拉吧。",
+      "reason": "The English source names the vessel; keep it as a vessel name with a marked provisional transliteration and retain Fodlan."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Esm_Dai/SE_Esm_Dai_CB.json\u001fMID_SE_Esm_Dai_B\u001fMID_SE_Esm_Dai_B_012",
+      "source_sha256": "15d9d89c3090c2f08981e860e622087476f2b47c8ab5b194507e90a2567bf699",
+      "text": "我看不惯！我就是看不惯！吼啊！",
+      "reason": "The speaker is shouting angrily while carrying a club. Preserve the repeated objection and battle cry without untranslated Latin or invented action."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Esm_Kir/SE_Esm_Kir_C.json\u001fMID_SE_Esm_Kir_C\u001fMID_SE_Esm_Kir_C_031",
+      "source_sha256": "57b61416058071b9f60d06bb99788f4fb2caee852739b717461d55f5c230cc6a",
+      "text": "闭嘴！那是海兽！你自己也这么说了！游呀游的！她说的是这个，对吧？",
+      "reason": "Retain the speaker's insistence and the repeated swim-like sound; the next line shows he is speaking to nobody. Do not add a supernatural explanation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Esm_Lou/SE_Esm_Lou_CB.json\u001fMID_SE_Esm_Lou_B\u001fMID_SE_Esm_Lou_B_012",
+      "source_sha256": "c3d8b1e807644e2c24c12d37372ecf90ff9d7cf2e65212b943e11cee65bbbf66",
+      "text": "噢，真吓人！碰上一个和自己一模一样的人……达令肯定会感兴趣！",
+      "reason": "Preserve the fear of a double and the claim that Dietrich would be interested; keep the pet name as a pet name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Esm_Lou/SE_Esm_Lou_CB.json\u001fMID_SE_Esm_Lou_B\u001fMID_SE_Esm_Lou_B_020",
+      "source_sha256": "44a42b53250774dd8742310d2b60851aa039a81e5d5514a298f9d8db5190690b",
+      "text": "后来，他想用骷髅大军占领村子……达令当然把它们都砍倒了！",
+      "reason": "Preserve the villain's attempted attack and Dietrich cutting down the skeletons."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Esm_Lys/SE_Esm_Lys_CBA.json\u001fMID_SE_Esm_Lys_A\u001fMID_SE_Esm_Lys_A_024",
+      "source_sha256": "1c6fba81d03fd138bca8e04c99cd81e0042b86a986a6944d89f98669f8a115c5",
+      "text": "那时，我顿觉眼前豁然开朗。从那以后，我也像幽·法丝爱着我们一样爱着她。",
+      "reason": "Retain the restored clarity and reciprocal love for the goddess; use the existing bilingual Wiki name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Esm_Mic/SE_Esm_Mic_CBA.json\u001fMID_SE_Esm_Mic_B\u001fMID_SE_Esm_Mic_B_017",
+      "source_sha256": "4522bb916f9b6bc7e69ec10d79b0269c1a7e1d46e6dd6828b46102d8b8152e5a",
+      "text": "不用谢。我只是爱操心罢了，有个十几岁女儿的妈妈都这样。",
+      "reason": "Translate the self-deprecating busybody remark as a mother's concern; retain the source's teenage-daughter comparison."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Esm/SE_Fab_Esm_CBA.json\u001fMID_SE_Fab_Esm_A\u001fMID_SE_Fab_Esm_A_022",
+      "source_sha256": "3d5f791f557fd935986d5c792d858d73d819611781b2dba8caba741b37a2b739",
+      "text": "不！我改主意了！还给我！那不是给你的，是给达令的！",
+      "reason": "Preserve the retracted gift and the explicit contrast of intended recipients."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Esm/SE_Fab_Esm_CBA.json\u001fMID_SE_Fab_Esm_A\u001fMID_SE_Fab_Esm_A_024",
+      "source_sha256": "3a2c1ef4a4996989c4b6a26e5edb584ce9d1beab4dc0c41879f1fedf24bba077",
+      "text": "太失礼了！你给我记住，我可是达令未来的新娘！",
+      "reason": "Preserve the insult response and the speaker's claim about being Dietrich's future bride."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Esm/SE_Fab_Esm_CBA.json\u001fMID_SE_Fab_Esm_A\u001fMID_SE_Fab_Esm_A_026",
+      "source_sha256": "94bf4a6fbe717523779762ebeabf6a5842227d8175a47690edd7a91af79efc9b",
+      "text": "我走？该走的是你吧！我就是要和达令在一起，谁也别想改变！走开！",
+      "reason": "Preserve the refusal to leave, the rebuttal, and determination to stay beside Dietrich."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Esm/SE_Fab_Esm_CBA.json\u001fMID_SE_Fab_Esm_A\u001fMID_SE_Fab_Esm_A_028",
+      "source_sha256": "7f77525278db1a8e4a848c0f92be6055ff22a07f2f577211aae4772c48bc17fd",
+      "text": "好了好了，走吧，该回去了。达令还在等着呢。",
+      "reason": "Preserve the decision to return and avoid making the pet name an untranslated personal name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Esm/SE_Fab_Esm_CBA.json\u001fMID_SE_Fab_Esm_C\u001fMID_SE_Fab_Esm_C_008",
+      "source_sha256": "1b815b49732a980be99b498c6e50d9cfdccb8def905115defde3d682bfcf8414",
+      "text": "只要能打架，达令就高兴。所以，保护他就得靠我了！",
+      "reason": "Retain the causal link between Dietrich's preoccupation with fighting and the speaker deciding to protect him."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Tob/SE_Fab_Tob_CBA.json\u001fMID_SE_Fab_Tob_B\u001fMID_SE_Fab_Tob_B_011",
+      "source_sha256": "5f8d4dd69d499273bc3e78072b6fed3692c592b39d017a3d8c6e5d4c2ccb7da8",
+      "text": "等等，法毕！可别以为我们萨拉弥斯人都是傻子。",
+      "reason": "Fabi is Fabio's abbreviated address (JP ファビ); use the existing bilingual Wiki country name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Tob/SE_Fab_Tob_CBA.json\u001fMID_SE_Fab_Tob_B\u001fMID_SE_Fab_Tob_B_019",
+      "source_sha256": "cfb57cc356a0fab6bb74eaa96e069f10ab269973b0573a82e132a4aea0fab1bb",
+      "text": "你真能想象我这种人过那样的日子吗？哇哈哈哈……",
+      "reason": "Preserve the rhetorical question about a sedentary writing life and natural Chinese laughter."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Tob/SE_Fab_Tob_CBA.json\u001fMID_SE_Fab_Tob_C\u001fMID_SE_Fab_Tob_C_003",
+      "source_sha256": "04f7298b492cbcec38d3779b2fff551412aa39ad162442f3d333170af7cd4a02",
+      "text": "啊，又是个不识趣的家伙。说吧，你来这里做什么？",
+      "reason": "The speaker reacts to Tobias interrupting the plant sketching. Retain irritation and the question; no added characterization or action."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Gat_Urs/SE_Gat_Urs_CBA.json\u001fMID_SE_Gat_Urs_B\u001fMID_SE_Gat_Urs_B_017",
+      "source_sha256": "1c9801d2e5bcc2c8d3ece4caa85e5ec5aa3a0ae0a6a5ca93c3c9a99e477bdf1b",
+      "text": "你看穿我了。看来我低估了旺达尔商会的情报网。",
+      "reason": "Preserve the admission that his hidden identity was discovered, and use the source-backed company name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Hur_Cen/SE_Hur_Cen_C.json\u001fMID_SE_Hur_Cen_C\u001fMID_SE_Hur_Cen_C_004",
+      "source_sha256": "5865958f755fd702222009d31ab03e9cbf3eac509833c480565a49fd97b7f9fb",
+      "text": "我正考虑推荐你成为新的瓦尔坎。",
+      "reason": "Keep this as a proposed recommendation, not an appointment already granted. Vulkan is the existing Chinese Wiki rank/title."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Hur_Cen/SE_Hur_Cen_C.json\u001fMID_SE_Hur_Cen_C\u001fMID_SE_Hur_Cen_C_013",
+      "source_sha256": "1e5d4e42d094b08f3aee1111eebaa8e2f2797a048f2172622b5582ba030edc92",
+      "text": "也正因如此，我才确信你应该成为瓦尔坎。",
+      "reason": "The previous lines establish her loyalty; preserve that reason for the recommendation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Hur_Naz/SE_Hur_Naz_CB.json\u001fMID_SE_Hur_Naz_B\u001fMID_SE_Hur_Naz_B_024",
+      "source_sha256": "4e6ef825fcebd95021e2b0718ff3547db799468aa1cea61a226e79e7bc122cda",
+      "text": "制、制造出来的？可即使如此，你看起来还是更成熟了。",
+      "reason": "The following line explains personal growth, so render older as more mature while retaining the stammered reaction to manufactured."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Hur_Tob/SE_Hur_Tob_CB.json\u001fMID_SE_Hur_Tob_C\u001fMID_SE_Hur_Tob_C_024",
+      "source_sha256": "3475116b199cc07cb1ade14b02ca500044955741680e014ec2f05fd6fe304390",
+      "text": "这是特内巴豆，一种营养丰富的发酵豆。",
+      "reason": "The source explicitly identifies fermented beans; retain the named dish with a marked provisional transliteration rather than claiming an official Chinese item name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Die/SE_Ism_Die_AS.json\u001fMID_SE_Ism_Die_A\u001fMID_SE_Ism_Die_A_004",
+      "source_sha256": "b0373ead795f6d916e5af02bc01e3a4d811828fc0ef9aa490ee55938755c8ae5",
+      "text": "不过，既然你问了，我就告诉你吧。他们是哈尔·哈里族的一些人，正在这片地方艰难求生。",
+      "reason": "Preserve the reluctant answer, clan membership, and survival context. The clan name has exact bilingual Wiki evidence."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Die/SE_Ism_Die_AS.json\u001fMID_SE_Ism_Die_S\u001fMID_SE_Ism_Die_S_011",
+      "source_sha256": "cf03cb65fa3042bd971590cfb3ced43c3ae20d69854cd00718917def11a4484f",
+      "text": "好了，我们走吧。还记得我帮过的那些哈尔·哈里族人吗？",
+      "reason": "Retain the callback to the people helped in the A support and use the same verified clan name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Jas/SE_Ism_Jas_AS.json\u001fMID_SE_Ism_Jas_S\u001fMID_SE_Ism_Jas_S_024",
+      "source_sha256": "b31117e1a52f77e6ed96aca7643f475658a652b84107e54dbccaa8b5cf5b36df",
+      "text": "有空的时候，可要来布里吉德看我，好吗？",
+      "reason": "Preserve the invitation and spare-time condition using the current Fortunes Weave bilingual Wiki country name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Lor/SE_Ism_Lor_AS.json\u001fMID_SE_Ism_Lor_A\u001fMID_SE_Ism_Lor_A_002",
+      "source_sha256": "02013ec9922a35619889743747d97da82ef29e5a8e16990fb3dccd44ddb47d2a",
+      "text": "嘿，救世主大人！你在这儿干什么？就这么……望着城里？",
+      "reason": "Big Promise is Loretta's familiar address to the Promised One, confirmed by JP 救世主サマ; it is not a separate proper name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Lor/SE_Ism_Lor_AS.json\u001fMID_SE_Ism_Lor_A\u001fMID_SE_Ism_Lor_A_017",
+      "source_sha256": "ce6ca7a4a9fac96e9a155673cef594bca8fcec55333b0c92f6e720ece9533f45",
+      "text": "那个，救世主大人……我最近一直在照顾他和其他一些孩子。",
+      "reason": "Retain the child and other children as the objects of care, and translate the familiar address consistently."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Lor/SE_Ism_Lor_AS.json\u001fMID_SE_Ism_Lor_S\u001fMID_SE_Ism_Lor_S_025",
+      "source_sha256": "d3b13fbc68d5594fa782ab8246e0fc383e0d5a874967c2bcae8bd5f86d191bf5",
+      "text": "喂，救世主大人！你有这么多主意，不如也来帮帮我？",
+      "reason": "Keep the teasing challenge to help with the orphanage instead of treating Big Promise as an untranslated name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Lou/SE_Ism_Lou_AS.json\u001fMID_SE_Ism_Lou_A\u001fMID_SE_Ism_Lou_A_016",
+      "source_sha256": "a39b6baa62d11ab6b1d7a136498d7f0ee8bd085c8d103b36a7d243ce80501305",
+      "text": "我从小就被培养成军事专家。比起在旺达尔商会做事，我恐怕更擅长打仗。",
+      "reason": "Preserve the comparison between lifelong military training and commercial work; Vandahl is the company, not a person here."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Mic/SE_Ism_Mic_AS.json\u001fMID_SE_Ism_Mic_S\u001fMID_SE_Ism_Mic_S_002",
+      "source_sha256": "18d3a792c39a29c1b7475d653709e8eb4d4874220b9671cb1e061db467c08226",
+      "text": "现在站在原地别动……喝呀！",
+      "reason": "The next line describes blocking the strike. Preserve the command and battle cry without inventing further action."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Nin/SE_Ism_Nin_AS.json\u001fMID_SE_Ism_Nin_A\u001fMID_SE_Ism_Nin_A_010",
+      "source_sha256": "5ab0af4f377d9df98f77328a36052e9a451e4b8bc9e4044519648f605ece1062",
+      "text": "你能看到上面刻着幽·法丝的印记——“使徒之天冠”。",
+      "reason": "Preserve the goddess's mark on the necklace and the named symbol; the original Japanese specifies 使徒の天冠."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Oly/SE_Ism_Oly_AS.json\u001fMID_SE_Ism_Oly_S\u001fMID_SE_Ism_Oly_S_013",
+      "source_sha256": "426a026d6b92ed06fdca78033ccaced0e67ab583c2b4ae06e35f303119cd47d0",
+      "text": "我曾以为，“凯路斯的蓝蔷薇”才是最适合我的称号……",
+      "reason": "Use the exact existing bilingual Wiki rendering of the whole title, retaining the speaker's past belief."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Seo/SE_Ism_Seo_AS.json\u001fMID_SE_Ism_Seo_A\u001fMID_SE_Ism_Seo_A_004",
+      "source_sha256": "0c2ed8bcc4bdfd33a190e6ba60ad5c9e78b0db2569473b84fa983ef96f3e3a1f",
+      "text": "“是库柏勒郡的事吗？”",
+      "reason": "Preserve the exact choice question and county identity; Chinese county name is a marked provisional transliteration of キュベレー."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Seo/SE_Ism_Seo_AS.json\u001fMID_SE_Ism_Seo_A\u001fMID_SE_Ism_Seo_A_005",
+      "source_sha256": "fdea7321b004631f15b909debe51186e5be4b8156b375235d1c675999a511c65",
+      "text": "是的。我的王国要兼并库柏勒郡，在此之前，还有许多准备工作要做。",
+      "reason": "Preserve the future annexation and preparations as stated in the English source; use the same county term as the adjacent choice."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Seo/SE_Ism_Seo_AS.json\u001fMID_SE_Ism_Seo_A\u001fMID_SE_Ism_Seo_A_008",
+      "source_sha256": "fc6dfc0b0b0aadb17906544582451f52b8cdb6f0b7f6cf3a75bf0fc50bdd9ed8",
+      "text": "我还得按对波拿帕尔特的承诺，建一所教人识字的学校。",
+      "reason": "Bonaventure is the same exact roster identity as 波拿帕尔特 (JP ボナパルテ), not a different person. Preserve the literacy-school promise."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Sop/SE_Ism_Sop_AS.json\u001fMID_SE_Ism_Sop_S\u001fMID_SE_Ism_Sop_S_002",
+      "source_sha256": "76b4d5de36c7aa421c4ace7141f93bc51bc53536b5cf0a990819d76c3ff99de6",
+      "text": "小、小救世主？是你吗？我从没想过还能有机会向你道谢！",
+      "reason": "AI cross-review of the pinned English and Japanese source; retain the stammer and the source’s affectionate 救世主ちゃん address."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Sop/SE_Ism_Sop_AS.json\u001fMID_SE_Ism_Sop_S\u001fMID_SE_Ism_Sop_S_003",
+      "source_sha256": "1b51757d91eea77530e99c024868ff5084713c2c0b263af04c8298adcf4e5e98",
+      "text": "所以……谢谢你！我是说，谢谢你拯救了世界。我相信索雷尔大人也会很感激。",
+      "reason": "AI cross-review of the pinned English and Japanese source; localize Lord Solel as 索雷尔大人."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Sop/SE_Ism_Sop_AS.json\u001fMID_SE_Ism_Sop_S\u001fMID_SE_Ism_Sop_S_006",
+      "source_sha256": "6f510977c1d4195d12ac073f283c257d5e82cf66535c584f49e7cb49cd539832",
+      "text": "哎呀，小救世主……",
+      "reason": "AI cross-review of the pinned English and Japanese source; retain the affectionate 救世主ちゃん address."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Sop/SE_Ism_Sop_AS.json\u001fMID_SE_Ism_Sop_S\u001fMID_SE_Ism_Sop_S_016",
+      "source_sha256": "2143da4ffe963d22337f9612659a36baa3a65214657bbc227387b4b09885877f",
+      "text": "抱歉突然让你为难，小救世主。我就知道这个请求会让你很难办……",
+      "reason": "AI cross-review of the pinned English and Japanese source; retain the affectionate address and the apologetic tone."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Sop/SE_Ism_Sop_AS.json\u001fMID_SE_Ism_Sop_S\u001fMID_SE_Ism_Sop_S_017",
+      "source_sha256": "e4ac719bc0325ca53b7a453ff44f6e7616d6d003fa1e59c400e66d514d2b3fb8",
+      "text": "别摆出那副可怜巴巴的样子了。我敢肯定，索雷尔大人也会这么说。",
+      "reason": "AI cross-review of the pinned English and Japanese source; retain the consoling reply and localize Lord Solel."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Sop/SE_Ism_Sop_AS.json\u001fMID_SE_Ism_Sop_S\u001fMID_SE_Ism_Sop_S_025",
+      "source_sha256": "61363f2b10604d0b4c09c190067fd7e9305564580f4120159f959fb83a8b2dab",
+      "text": "哪天回来看看这里的神殿，好吗，小救世主？希望你会喜欢！",
+      "reason": "AI cross-review of the pinned English and Japanese source; retain the invitation to return to the shrine and the affectionate address."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Urs/SE_Ism_Urs_AS.json\u001fMID_SE_Ism_Urs_S\u001fMID_SE_Ism_Urs_S_021",
+      "source_sha256": "dc34552cd948e850cbb911b25f95c87c6ab207c81034f2202eddde04116bbbb1",
+      "text": "不过你要是有需要，记得旺达尔商会一直会支持你。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Esm/SE_Kai_Esm_CBA.json\u001fMID_SE_Kai_Esm_B\u001fMID_SE_Kai_Esm_B_020",
+      "source_sha256": "ea1c28cbe48df794161db555c5b4ee104b66de7f21e109b6cf79090d92b4c758",
+      "text": "其实，你跟达令也没那么不一样。",
+      "reason": "AI cross-review of the pinned English and Japanese source; render the endearment ダーリン as 达令."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Esm/SE_Kai_Esm_CBA.json\u001fMID_SE_Kai_Esm_C\u001fMID_SE_Kai_Esm_C_018",
+      "source_sha256": "818d4d77e92e6a3d52464a93747189f7b985ed2c6de0142ad5b4bcd0b6e4d90a",
+      "text": "我为什么这么说？因为我就是那样遇见达令的！",
+      "reason": "AI cross-review of the pinned English and Japanese source; render the endearment ダーリン as 达令 and preserve how they met."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Esm/SE_Kai_Esm_CBA.json\u001fMID_SE_Kai_Esm_C\u001fMID_SE_Kai_Esm_C_020",
+      "source_sha256": "3a887f6f97b9f0c578300a0c0f032860c4a5793aed2e01a7bb60d3b0857f1d62",
+      "text": "回想起那一天……第一次看见达令大显身手……啊……太厉害了。",
+      "reason": "AI cross-review of the pinned English and Japanese source; render the endearment ダーリン as 达令 and preserve the remembered first sight."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Hur/SE_Kai_Hur_CBA.json\u001fMID_SE_Kai_Hur_A\u001fMID_SE_Kai_Hur_A_003",
+      "source_sha256": "97d55432076dce747367fcde807dd174cd00dde050e9047eed0847a6cf9485b4",
+      "text": "我要为自己被全泽尔的画卷困住一事向你道歉，是我大意了。",
+      "reason": "AI cross-review of the exact source line and paired Japanese original; replace a leaked whole-conversation response with this line only and use the verified name 全泽尔."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Hur/SE_Kai_Hur_CBA.json\u001fMID_SE_Kai_Hur_A\u001fMID_SE_Kai_Hur_A_020",
+      "source_sha256": "865298b8e537eb4f23a726123e1f029d2997b7067fc2c5cd8ce05cc610acf2e6",
+      "text": "我才不想让全泽尔那种讨厌的家伙把你抢走呢，绝对不行。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified name 全泽尔 and preserve the protective refusal."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Pet/SE_Kai_Pet_CBA.json\u001fMID_SE_Kai_Pet_A\u001fMID_SE_Kai_Pet_A_010",
+      "source_sha256": "12bbde9398f2d6691583c4aa31347390356a0da8225b300c6ab7ba27709c13c5",
+      "text": "吼——！！！",
+      "reason": "AI cross-review of the exact source line and paired Japanese original; preserve only the bear’s roar, without copying surrounding conversation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Esm/SE_Led_Esm_CB.json\u001fMID_SE_Led_Esm_B\u001fMID_SE_Led_Esm_B_013",
+      "source_sha256": "acdcc12b893905de24fb8f394e90e3557388396fe2ce37d3d3b60ebf02f22655",
+      "text": "嗯，这些波折让我明白，达令才是我的命中注定之人。",
+      "reason": "AI cross-review of the pinned English and Japanese source; render the endearment ダーリン as 达令 and keep the romantic meaning."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Esm/SE_Led_Esm_CB.json\u001fMID_SE_Led_Esm_C\u001fMID_SE_Led_Esm_C_012",
+      "source_sha256": "219ccd40e447d1225262001d458db515a4d6d1831cdbf4fca7adf7ef1fce3dab",
+      "text": "你是要送我神明用的发油吗？要是这样都不能让达令心动，还有什么能？",
+      "reason": "AI cross-review of the pinned English and Japanese source; render the endearment ダーリン as 达令 and preserve the rhetorical question."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Guj/SE_Led_Guj_CB.json\u001fMID_SE_Led_Guj_C\u001fMID_SE_Led_Guj_C_009",
+      "source_sha256": "03c652b31f8313d94b2133d1d05a2e9b8061c36bb791a53cc98c091670564a4d",
+      "text": "♪古扎岚，跑啊跑，古扎岚跑！他可是个靠得住的人！♪",
+      "reason": "AI cross-review of the pinned English and Japanese source; retain the rhythmic song, the verified name 古扎岚, and its praise."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Oly/SE_Led_Oly_CBA.json\u001fMID_SE_Led_Oly_A\u001fMID_SE_Led_Oly_A_015",
+      "source_sha256": "5a0b2b6b5664668bf6c3c66aff4648e8c408f57ddeb3775ef2e32a12f6cc4dbd",
+      "text": "拜托了，蕾达。别再愁眉苦脸了，我倒觉得自己神清气爽。",
+      "reason": "AI cross-review of the pinned English and Japanese source; retain Olympia’s request and refreshed mood."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Oly/SE_Led_Oly_CBA.json\u001fMID_SE_Led_Oly_B\u001fMID_SE_Led_Oly_B_012",
+      "source_sha256": "fe920272257fa78986dd03c48a72d889ed98514fb50c27c87676b84ec75e5ef9",
+      "text": "如果真是那样，不就意味着我爱上你了吗，蕾达。",
+      "reason": "AI cross-review of the pinned English and Japanese source; preserve Olympia’s conditional confession."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Oly/SE_Led_Oly_CBA.json\u001fMID_SE_Led_Oly_C\u001fMID_SE_Led_Oly_C_018",
+      "source_sha256": "2c7cc39ef396969e05eacc923a34c031b13d898020a2890659048f339153af57",
+      "text": "蕾达，我一点也高兴不起来。你看……",
+      "reason": "AI cross-review of the pinned English and Japanese source; keep the unfinished explanation and exact addressee."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Sci/SE_Led_Sci_CBA.json\u001fMID_SE_Led_Sci_A\u001fMID_SE_Led_Sci_A_005",
+      "source_sha256": "824eb2ace797d25022c4dab9342dfe1e50a43fce7d444c7477dc7d7791679b42",
+      "text": "我这么主动示好或许有些冒昧，不过你若愿意，叫我西拉库希奥也无妨。",
+      "reason": "AI cross-review of the pinned English and Japanese source; render the olive branch as a conciliatory gesture and localize Syracusio consistently."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Sci/SE_Led_Sci_CBA.json\u001fMID_SE_Led_Sci_A\u001fMID_SE_Led_Sci_A_007",
+      "source_sha256": "90374f99319d8805bc34da64bce8221e7a3b1c8a967c806882c4b3e23716a18c",
+      "text": "西洛可只是我给自己取的化名；西拉库希奥，才是卡拉大人赐予我的名字。",
+      "reason": "AI cross-review of the pinned English and Japanese source; preserve the distinction between the pseudonym and true name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Sci/SE_Led_Sci_CBA.json\u001fMID_SE_Led_Sci_A\u001fMID_SE_Led_Sci_A_009",
+      "source_sha256": "674a604477a3d1077282d5d1658b69b97a028035621edcffafb289da2140b51f",
+      "text": "我的身体、我的生命，还有我的名字——“西拉库希奥”，这是卡拉赐给我的名字。",
+      "reason": "AI cross-review of the pinned English and Japanese source; preserve the body, life, and bestowed true name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Sci/SE_Led_Sci_CBA.json\u001fMID_SE_Led_Sci_A\u001fMID_SE_Led_Sci_A_020",
+      "source_sha256": "563c6a855a967414505d9658899a9b9a8a4f401d8626385fabf683e0e1692023",
+      "text": "终于得到你的同情了。既然如此，就请怜悯我，叫我的真名——西拉库希奥。",
+      "reason": "AI cross-review of the pinned English and Japanese source; preserve the plea and localize Syracusio consistently."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Tal/SE_Led_Tal_BA.json\u001fMID_SE_Led_Tal_B\u001fMID_SE_Led_Tal_B_009",
+      "source_sha256": "71e2c0c7e8ee9f7999741f4a36ae002c74e525d1b51ede40d380b9239a14687c",
+      "text": "我承认，黑曜石在我手里弹不出你那般动人的声音。不过，我们商人也懂得自己的门道。",
+      "reason": "AI cross-review of the pinned English and Japanese source; translate the instrument name Obsidian literally and retain the musical compliment."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Lou_Buc/SE_Lou_Buc_CBA.json\u001fMID_SE_Lou_Buc_A\u001fMID_SE_Lou_Buc_A_002",
+      "source_sha256": "ef4072201be057f6d2ddaa726a4bc9db1aeb23b1d67600138fa741199ce1694b",
+      "text": "辛苦了，也感谢你及时送达。旺达尔商会从不让人失望。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Lou_Ven/SE_Lou_Ven_CB.json\u001fMID_SE_Lou_Ven_C\u001fMID_SE_Lou_Ven_C_002",
+      "source_sha256": "06086e105e6fb9e7c029e010b5651980b10e9e0688a07081f6768845bf8a5a13",
+      "text": "哦！这招使得真漂亮。你果然是桑戈尔的女儿。",
+      "reason": "AI cross-review of the paired Japanese name サンゴール; 桑戈尔 is a provisional transliteration because no verified Chinese source was found."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Mic_Guj/SE_Mic_Guj_CB.json\u001fMID_SE_Mic_Guj_C\u001fMID_SE_Mic_Guj_C_010",
+      "source_sha256": "27d4e8e4bc5cac01f350861ec70829c4a0e9faaa61f13a3c23e4588977778f4b",
+      "text": "我跟他说，要是你真有那么强，当初就该自己打倒刻托斯了。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: In context Mikaela describes what she told Dietrich; remove the incorrect feminine pronoun and preserve the boast's contradiction."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Mic_Sim/SE_Mic_Sim_CBA.json\u001fMID_SE_Mic_Sim_C\u001fMID_SE_Mic_Sim_C_003",
+      "source_sha256": "fddbe02038ead9bb4192eab0e5737e0890ac557ad5971f4d9f972bc9696bd850",
+      "text": "我？那你呢？“天鼓之希蒙”——这绰号一听就让人胆寒！",
+      "reason": "AI cross-review of the paired Japanese epithet 天鼓のシモン and verified roster name 希蒙."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Mic_Sop/SE_Mic_Sop_CB.json\u001fMID_SE_Mic_Sop_C\u001fMID_SE_Mic_Sop_C_007",
+      "source_sha256": "b832e494f2c561c32e1dd55bc5bf9750752b5bb0281b87177e688400e8147454",
+      "text": "要是你动不了，我就背你。我有的是力气！嘿咻！",
+      "reason": "AI cross-review of the pinned English and Japanese source; render the lifting interjection naturally in Chinese."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Nin_Sci/SE_Nin_Sci_CB.json\u001fMID_SE_Nin_Sci_B\u001fMID_SE_Nin_Sci_B_003",
+      "source_sha256": "49680ad1a4ec5d4ebfefeb7681de509eee000009015401294fb1d6ca1755a60b",
+      "text": "等等，西拉库希奥。",
+      "reason": "AI cross-review of the paired Japanese true name シラクシオ and existing verified Chinese identity 西拉库希奥."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Nin_Sci/SE_Nin_Sci_CB.json\u001fMID_SE_Nin_Sci_B\u001fMID_SE_Nin_Sci_B_024",
+      "source_sha256": "20f05eff7462629d85f18535465945712d0067171800c96deadd9ca39364e3e7",
+      "text": "是的，西拉库希奥。他们还想再仔细看看你的画呢。",
+      "reason": "AI cross-review of the paired Japanese true name シラクシオ and existing verified Chinese identity 西拉库希奥."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Pet_Hur/SE_Pet_Hur_CBA.json\u001fMID_SE_Pet_Hur_B\u001fMID_SE_Pet_Hur_B_021",
+      "source_sha256": "cc00a8e70fd6798bbb0105a7782075aeaad965841e3c901d0a00444b7864f513",
+      "text": "她曾是一名瓦尔坎！是能驾驭各种魔法的低阶天将！",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified role term 瓦尔坎 and preserve the lower celestial rank."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Pet_Urs/SE_Pet_Urs_CB.json\u001fMID_SE_Pet_Urs_C\u001fMID_SE_Pet_Urs_C_010",
+      "source_sha256": "c9603a90912c9f241592c35978c0704aa5e66710197d8c739635cbb76d7039ec",
+      "text": "我利用旺达尔商会的人脉，在它公开出售前就出价买下了。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会 and retain the early bid."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Sci_Oly/SE_Sci_Oly_CBA.json\u001fMID_SE_Sci_Oly_C\u001fMID_SE_Sci_Oly_C_002",
+      "source_sha256": "b06c41d548c89ae094ce24869d1d54f36387dd4ac316b8f36471df7ed1fb8180",
+      "text": "你在这儿啊，西拉库希奥！你得给我解释清楚！",
+      "reason": "AI cross-review of the paired Japanese true name シラクシオ and existing verified Chinese identity 西拉库希奥."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Sci_Oly/SE_Sci_Oly_CBA.json\u001fMID_SE_Sci_Oly_C\u001fMID_SE_Sci_Oly_C_013",
+      "source_sha256": "60b0877f8066caad9ea529601d69292e830750a495ea0ebe5cdb7261256f14cc",
+      "text": "呵呵呵！西拉库希奥！看到你竟然得出如此离谱的结论，真是有趣。",
+      "reason": "AI cross-review of the paired Japanese true name シラクシオ and existing verified Chinese identity 西拉库希奥."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Seo_Lys/SE_Seo_Lys_CBA.json\u001fMID_SE_Seo_Lys_B\u001fMID_SE_Seo_Lys_B_020",
+      "source_sha256": "c12fcd2c048831505b0117e81e549ad7c6e0aba9e3b776934bacfc654a8bd2be",
+      "text": "哦，对了，那段祷词。“我们献出灵魂，将此战献给幽·法丝。”",
+      "reason": "AI cross-review of the pinned English prayer and paired Japanese original; use the verified Wiki deity name 幽·法丝."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Seo_Sim/SE_Seo_Sim_CB.json\u001fMID_SE_Seo_Sim_B\u001fMID_SE_Seo_Sim_B_009",
+      "source_sha256": "cb212602582b170100fcf725b29276237f2ff4954e5eb81843fb3489e9cae2f5",
+      "text": "那我就暂且扣留你，直到我们把对幽·法丝的敬畏刻进你的骨子里。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki deity name 幽·法丝."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Seo_Sim/SE_Seo_Sim_CB.json\u001fMID_SE_Seo_Sim_B\u001fMID_SE_Seo_Sim_B_030",
+      "source_sha256": "7833e215b70e0b3b00c27a71576f3f0c684d736cea0753975a3d52369682d15b",
+      "text": "如果你愿意，尊贵的天鼓之希蒙，我们之间也可以按有偿委托来谈。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified nickname 天鼓之希蒙 and preserve the paid arrangement."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Sim_Fia/SE_Sim_Fia_CBA.json\u001fMID_SE_Sim_Fia_B\u001fMID_SE_Sim_Fia_B_016",
+      "source_sha256": "88a4eb382762fce81ef38295a94fbeb11662730febff67c6467f0474b41692e7",
+      "text": "好吧，真见鬼。你当时直接说不就好了。该死……嘿！",
+      "reason": "AI cross-review of the paired Japanese exertion sound よっと; translate it as a brief effort cry, not a name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Sim_Nin/SE_Sim_Nin_CB.json\u001fMID_SE_Sim_Nin_B\u001fMID_SE_Sim_Nin_B_016",
+      "source_sha256": "23c4eb2358c4f70e9a74ad2bd74dbd893a724ef29a1ecae825d3408dea06254f",
+      "text": "太冒险就不敢信？那你就是不信任幽·法丝。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki deity name 幽·法丝."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Sim_Nin/SE_Sim_Nin_CB.json\u001fMID_SE_Sim_Nin_C\u001fMID_SE_Sim_Nin_C_020",
+      "source_sha256": "8aa6ffca6225662f0669bb0fe49c7734634e369dc87a4ba548c6487fdd48bec4",
+      "text": "我只是听说而已。我个人并不觉得幽·法丝是邪恶的。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki deity name 幽·法丝."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tal_Fia/SE_Tal_Fia_CBA.json\u001fMID_SE_Tal_Fia_C\u001fMID_SE_Tal_Fia_C_022",
+      "source_sha256": "e6b2e7b8c478d9ed4335c72fe63939f46ef63aa17a00e1d25471b1fed878b0bd",
+      "text": "我敢肯定，旁观者一定以为是瓦尔坎的首席天将欺负了某个女孩。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified role term 瓦尔坎 and keep the chief celestial rank."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tal_Lil/SE_Tal_Lil_CB.json\u001fMID_SE_Tal_Lil_B\u001fMID_SE_Tal_Lil_B_004",
+      "source_sha256": "02c2629e45ec44031367e39c296b746ba4f2f7c6025e867e6266ee066784a8d7",
+      "text": "这我看得出来。我是问你，喜欢一枚一枚数钱吗？",
+      "reason": "AI cross-review of the pinned English and Japanese source; translate coin by coin as repeated counting of individual coins."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tal_Sim/SE_Tal_Sim_CBA.json\u001fMID_SE_Tal_Sim_B\u001fMID_SE_Tal_Sim_B_019",
+      "source_sha256": "32d8b6063b66d4bd9606183febc166f3685508c812b5b0d1611c5f9a623ce888",
+      "text": "于是我一直坚持下去。后来有一天，我找到一份工作，替旺达尔商会护送商队。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会 and preserve guard duty for its caravan."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tal_Tia/SE_Tal_Tia_CB.json\u001fMID_SE_Tal_Tia_C\u001fMID_SE_Tal_Tia_C_005",
+      "source_sha256": "8442b9949b4f5beb668bbb6d286f5e24967b1657df1c4fb3ac95e167984b7ae2",
+      "text": "那当然！我可是旺达尔商会的首席执行官啊？",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会 and preserve the speaker’s boast."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tia_Lou/SE_Tia_Lou_CB.json\u001fMID_SE_Tia_Lou_C\u001fMID_SE_Tia_Lou_C_015",
+      "source_sha256": "d53041ac297b3c305c88ec6854f746828d4cb45ffeba891f307e493df4cb7598",
+      "text": "他是旺达尔商会的员工，负责照料运送货物的马匹。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会 and retain the horse-care detail."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tob_Lil/SE_Tob_Lil_CBA.json\u001fMID_SE_Tob_Lil_C\u001fMID_SE_Tob_Lil_C_002",
+      "source_sha256": "8ae365dcf1d32aac2ca5c7e96d10dd0995b30d0ccd8abfe1bcfd89f0c1ef0ec9",
+      "text": "不！是你偷了我的珠宝！我就知道达扬派的人不可信。",
+      "reason": "AI cross-review of the paired Japanese term ダヤン派; 达扬派 is a provisional transliteration of the faction name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tob_Lil/SE_Tob_Lil_CBA.json\u001fMID_SE_Tob_Lil_C\u001fMID_SE_Tob_Lil_C_016",
+      "source_sha256": "3d566c04749a692a9ce44384b70f48e310b6c294099f6d4abf2e91b16ee73f1a",
+      "text": "很多像她这样的人都不愿信任任何和达扬派有一点关系的人。",
+      "reason": "AI cross-review of the paired Japanese term ダヤン派; 达扬派 is a provisional transliteration of the faction name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tob_Oly/SE_Tob_Oly_CBA.json\u001fMID_SE_Tob_Oly_A\u001fMID_SE_Tob_Oly_A_017",
+      "source_sha256": "03c6573ab72a4fb089b72b66547c0e12c90597643c23eec03355bacb1c74c55e",
+      "text": "我们平时会用一种萨拉弥斯的传统鼓，叫占巴鼓。",
+      "reason": "AI cross-review of the paired Japanese source サラミス and ジャンバ; 占巴鼓 is a provisional transliteration of the drum name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tob_Oly/SE_Tob_Oly_CBA.json\u001fMID_SE_Tob_Oly_A\u001fMID_SE_Tob_Oly_A_026",
+      "source_sha256": "94e848542a2dbd09882abb84af10f99cb8db68c1ce267cf1c2659b7ee8ec2576",
+      "text": "上次的宴会可不太顺利。琵娅，你最好少喝点酒。",
+      "reason": "AI cross-review of the paired Japanese name ピアの姉ちゃん; 琵娅 is a contextual nickname, not a roster identity."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Urs_Bon/SE_Urs_Bon_CB.json\u001fMID_SE_Urs_Bon_B\u001fMID_SE_Urs_Bon_B_010",
+      "source_sha256": "f795724f5eddb4760aa84c628e81b5e6fd30e82a7e7de888fd4fd097773cadb3",
+      "text": "无论对方开出什么条件，我都绝不会离开旺达尔商会。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Urs_Bon/SE_Urs_Bon_CB.json\u001fMID_SE_Urs_Bon_C\u001fMID_SE_Urs_Bon_C_018",
+      "source_sha256": "a575f67c0f95c40eee50fe7adc07ef829a0a007d9a5611e97cbfd3a8c8cdef96",
+      "text": "哪里的话。我们旺达尔商会一如既往地感谢您的惠顾。",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Urs_Jas/SE_Urs_Jas_CB.json\u001fMID_SE_Urs_Jas_C\u001fMID_SE_Urs_Jas_C_001",
+      "source_sha256": "e76acb7dc17b926fe859233346185fbb4ee61fe83fbfca982c7addcec820c803",
+      "text": "我认得你。你就是旺达尔商会的经理，对吧？",
+      "reason": "AI cross-review of the pinned English and Japanese source; use the verified Wiki name 旺达尔商会."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Urs/SE_Ism_Urs_AS.json\u001fMID_SE_Ism_Urs_S\u001fMID_SE_Ism_Urs_S_020",
+      "source_sha256": "46fa853ef7c1c90278af749b624a4249c4bfb93f1622903f667a943644d68f61",
+      "text": "我知道，你前行的路上还会有许多人等待你去拯救。",
+      "reason": "AI final-corpus review: translate the English first-person sentence fully and preserve its reassurance about future people who need saving."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tia_Hur/SE_Tia_Hur_CBA.json\u001fMID_SE_Tia_Hur_B\u001fMID_SE_Tia_Hur_B_029",
+      "source_sha256": "bb81d096fb7aecd568c8c95724adb8fd16db1029aa18531ca921a470d9e69e4e",
+      "text": "我支持你。我不想看到凯伊或欧若拉难过。",
+      "reason": "AI final-corpus review: translate the English idiom I’m with you as support, not physical proximity."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Cat/SE_Ism_Cat_AS.json\u001fMID_SE_Ism_Cat_A\u001fMID_SE_Ism_Cat_A_002",
+      "source_sha256": "8c36919a3966bb601d14bfba2865d97d71cf633cfad640e58f158f94324e6a13",
+      "text": "谢天谢地……小镇……你一定要……救救他们……",
+      "reason": "AI final-corpus source-line correction: this A-rank wounded villager is urging the addressee to save the town; the earlier apology text was mistakenly bound to this ID and belongs to the separate S-rank line."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Cen/SE_Kai_Cen_C.json\u001fMID_SE_Kai_Cen_C\u001fMID_SE_Kai_Cen_C_031",
+      "source_sha256": "87dc4515bd26203287bef4ce189da19c2755424d4b3ff29744d47e455acdcaaf",
+      "text": "我很感激。你可要手下留情啊，好吗？",
+      "reason": "AI final-corpus review: render the colloquial abbreviation ’K? as a Chinese tag question and keep the request to go easy."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Seo_Led/SE_Seo_Led_BA.json\u001fMID_SE_Seo_Led_B\u001fMID_SE_Seo_Led_B_001",
+      "source_sha256": "219be81c36e175d2632f99d15f4233ff8553895ae1c268a0481128700d0f1863",
+      "text": "嗯，那匹马正迅速靠近。我现在已经能看清骑手了……",
+      "reason": "AI final-corpus review: translate the residual English interjection Hm and retain the unfinished observation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Cat/SE_Ism_Cat_AS.json\u001fMID_SE_Ism_Cat_S\u001fMID_SE_Ism_Cat_S_002",
+      "source_sha256": "baa97169b9f33f3b1ffaf10e23a21ad06ac48b3e5c893dd045ca6b6993367154",
+      "text": "“对不起，让你担心了。”",
+      "reason": "AI final-corpus source-line correction: the S-rank line is the quoted apology; translate the first-person subject rather than leave the English pronoun."
+    },
+    {
+      "game_id": "engage",
+      "source_line_id": "engage\u001fhttps://serenesforest.net/engage/script/support-conversations/zelestia-x-gregory/\u001fA\u001f3",
+      "source_sha256": "c632a14e32db4d0d26032d169f918d4dcfa28d28f2faaccd2d5615016009a729",
+      "text": "我失去了魔龙一族，你失去了家园，玛德琳失去了父母，莫布则失去了他的主人。",
+      "reason": "AI final-corpus review of the exact A-rank Zelestia source line and its context: translate the residual English pronoun and preserve all four parallel losses. Mage Dragons is rendered semantically as 魔龙一族, without claiming a verified official Chinese term."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Max_Dan/SE_Max_Dan_CBA.json\u001fMID_SE_Max_Dan_B\u001fMID_SE_Max_Dan_B_001",
+      "source_sha256": "bbecdc46bc739c3c0a5be274cc3eaf0d8f7b9691ca0ef328ee9094ebfa7067c9",
+      "text": "嘿嘿嘿！怎么了？你最好给我跳起来，不然我就把你的肠子掏出来扔进臭水沟！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The spoken laugh and threat must remain direct dialogue, not third-person narration."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Max_Dan/SE_Max_Dan_CBA.json\u001fMID_SE_Max_Dan_B\u001fMID_SE_Max_Dan_B_011",
+      "source_sha256": "f12f88db6d7c3a4904a472925346978008edeacf8db3192f884b7e2f29d2a3ff",
+      "text": "嘿嘿嘿！那好，就先拿你开刀。我要把你那张大嘴割得更大！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve the speaker choosing the addressee as the first target and threatening to cut the mouth; the current line reverses the subject and changes the threat."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Max_Dan/SE_Max_Dan_CBA.json\u001fMID_SE_Max_Dan_B\u001fMID_SE_Max_Dan_B_020",
+      "source_sha256": "196bf9ae098445fde1cd89d45b08091b9b2ed7e1a9d4c594174c399aa95718cd",
+      "text": "骗子的天赋……嘿嘿嘿。哈哈哈！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep the speaker's own laughter without adding third-person narration."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dan_Set/SE_Dan_Set_CB.json\u001fMID_SE_Dan_Set_B\u001fMID_SE_Dan_Set_B_001",
+      "source_sha256": "87556a38c2260dfa902c27f98fea6eb98234465c31f247bd9b71785783c6771d",
+      "text": "维吉莉……希望你能幸福。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the injected speaker label; keep the original address and wish. Virgili retains the existing translation as a provisional name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dan_Set/SE_Dan_Set_CB.json\u001fMID_SE_Dan_Set_B\u001fMID_SE_Dan_Set_B_015",
+      "source_sha256": "b8d7a5c7ea539f2739b3ea8623de1429acdb6793d0bb518b063dad995010e31e",
+      "text": "但我不能原谅你竟然不知道埃涅斯。我会送你一本他的诗集，让你长长见识。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the wrong injected speaker label. Aeneus follows existing Wiki bird-dialogues:aa728686-3ba5-5106-bdde-04b7f4605577, while JP アエネイス identifies the poet."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tal_Dan/SE_Tal_Dan_CB.json\u001fMID_SE_Tal_Dan_C\u001fMID_SE_Tal_Dan_C_022",
+      "source_sha256": "42406f51765b9b2723d6c9030ebe7951832bf80065088cb9a57ee132b3a7caaa",
+      "text": "真正的创作者很少会拒绝新体验。谁知道什么会激发下一个灵感呢？",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Replace a summary of the entire scene with only the exact source statement about creative inspiration."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Urs_Bon/SE_Urs_Bon_CB.json\u001fMID_SE_Urs_Bon_B\u001fMID_SE_Urs_Bon_B_011",
+      "source_sha256": "1207f3186a36154e8452e8b8e3d5ff571f2bfdbda1deb829ebbd1d51485939b8",
+      "text": "不只有智慧和品格，竟还如此忠诚？！你的拒绝更让我痛心了！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Replace the neighboring-scene dump with this speaker's admiration and disappointment at the refusal."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Hur_Pep/SE_Hur_Pep_CB.json\u001fMID_SE_Hur_Pep_B\u001fMID_SE_Hur_Pep_B_003",
+      "source_sha256": "03ea9ae2d3cc9e69122add2c1466a07e8e6cfcb4f2659e1c858827e02653ff23",
+      "text": "家庭、债务、工作……阻碍我们的爱情开花结果的，就只有这些了，对吗？",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Replace the full multi-turn context echo with only the listed obstacles and tag question."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Hur_Cen/SE_Hur_Cen_C.json\u001fMID_SE_Hur_Cen_C\u001fMID_SE_Hur_Cen_C_001",
+      "source_sha256": "2d146a282b019e0e680a69a73b13201c9d327f8276095b1176e84bc3657e6193",
+      "text": "乌尔坦德！能耽误你片刻吗？我有件事想问你。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the mistransliterated speaker label; the actual speaker is supplied separately in the source row."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Hur_Lor/SE_Hur_Lor_CB.json\u001fMID_SE_Hur_Lor_B\u001fMID_SE_Hur_Lor_B_029",
+      "source_sha256": "06c5131b68dacfd5a0f54d7fc106b79d33cad0b3268124dff38e0aa46c654bfd",
+      "text": "还有，罗蕾塔，你能交到奥辛这样的好朋友，我真的很高兴。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the invented speaker label and preserve Ozin as the friend, rather than a place where another friend was made. Ozin retains the existing provisional transliteration."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Oly_Ale/SE_Oly_Ale_CB.json\u001fMID_SE_Oly_Ale_B\u001fMID_SE_Oly_Ale_B_017",
+      "source_sha256": "a50470861b39cd67d9a2a7c398f13a5ddafc479b8d58f78a1b29337175449ff2",
+      "text": "我以前从未听过这样的诗。你真有说不完的话……果然才思敏捷、能言善道。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The current text echoes neighboring lines and the wrong speaker. Translate only Olympia's response to Alexandra's poem."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Gat_Ale/SE_Gat_Ale_CBA.json\u001fMID_SE_Gat_Ale_C\u001fMID_SE_Gat_Ale_C_014",
+      "source_sha256": "7e703f19a087ddc521317738f870d2ddb835efef9f017f1076d92da2de9731c2",
+      "text": "更不用说，得以亲近奇伦公爵，还会让他的影响力进一步扩大。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the 简体中文 template prefix and preserve the political-influence claim. Chiron retains the current provisional Chinese name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Sar/SE_Ism_Sar_AS.json\u001fMID_SE_Ism_Sar_A\u001fMID_SE_Ism_Sar_A_012",
+      "source_sha256": "63e0e6867856dd84eb5f96ab265d2c30cabaae1c84e2f1c23f324a09a833bcc3",
+      "text": "“调停者不也是这样做的吗？”",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep this choice as one quoted question, not the entire rank conversation. 调停者 matches existing Chinese Wiki usage and JP 調停者."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Fab/SE_Ism_Fab_AS.json\u001fMID_SE_Ism_Fab_S\u001fMID_SE_Ism_Fab_S_006",
+      "source_sha256": "95efa4a6c2df9edbcd62e7a4d3238b2c32a8643e27e792fe9ccc2105ea663bde",
+      "text": "“很高兴能再见到你。”",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep only the quoted reunion choice; the current text dumps later scene lines and the other choice."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Bon/SE_Ism_Bon_AS.json\u001fMID_SE_Ism_Bon_A\u001fMID_SE_Ism_Bon_A_001",
+      "source_sha256": "96afacd34cb9b330b2c00666ab1706e52342eda876bd31caed85f310d04e0d43",
+      "text": "咳咳……咳咳……",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The source is only two coughs; do not embed the rest of the A-rank conversation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Kou/SE_Ism_Kou_AS.json\u001fMID_SE_Ism_Kou_A\u001fMID_SE_Ism_Kou_A_016",
+      "source_sha256": "fc2dafecd3e48ef7e83eadb4f79c39b8d10f84c172036a226c5a6a75fc39186a",
+      "text": "这个世界的毁灭也有我的一份责任。无论要作出什么牺牲，只要能赎罪就值得。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the Korean particle and preserve personal responsibility and willingness to atone."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Lor/SE_Ism_Lor_AS.json\u001fMID_SE_Ism_Lor_A\u001fMID_SE_Ism_Lor_A_019",
+      "source_sha256": "265f2b04fc88b946da393394e72d260d499b5fad245e896482d90986fd8e4915",
+      "text": "我只是不想让他们觉得……孤单。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep the single emotional statement about the children; discard the unrelated full-rank context echo."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Lor/SE_Ism_Lor_AS.json\u001fMID_SE_Ism_Lor_S\u001fMID_SE_Ism_Lor_S_004",
+      "source_sha256": "e7a92ec680a45a91b841cbfe8f5c147b8c7c6f13373eddf6fbb56af69df7b915",
+      "text": "呜……是你！真的是你！你回来啦！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Retain the sobbing recognition and joy at the return, without injecting the following conversation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Esm/SE_Ism_Esm_AS.json\u001fMID_SE_Ism_Esm_A\u001fMID_SE_Ism_Esm_A_010",
+      "source_sha256": "bfc5088e733cba30952de341918edac33dbd0f63effe1bbed2ab1aa2d6ff399e",
+      "text": "我看看周围，很多人都吓得发抖。他们害怕去冥界，我可不怕。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep the source contrast between others' fear of the underworld and the speaker's lack of fear."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Sci/SE_Ism_Sci_AS.json\u001fMID_SE_Ism_Sci_A\u001fMID_SE_Ism_Sci_A_001",
+      "source_sha256": "76d829f91a9f7c781153af999425894c05589e9caf05660e2feee02c5fc8b6fb",
+      "text": "唉……",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Translate only the authored sigh; no following dialogue or invented speaker label."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Noc/SE_Ism_Noc_AS.json\u001fMID_SE_Ism_Noc_S\u001fMID_SE_Ism_Noc_S_001",
+      "source_sha256": "49a28dcf0583dd5d27b7e1e426e3bc8671996f6e4897fcba633cd0de96172c52",
+      "text": "呵，欢迎回来，光明之人。我就觉得今天能在这里见到你。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Restore the greeting that was replaced by the rest of the scene. Luminous One is translated as a source-based epithet, not claimed as an official name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Maj/SE_Ism_Maj_AS.json\u001fMID_SE_Ism_Maj_A\u001fMID_SE_Ism_Maj_A_001",
+      "source_sha256": "dc4d8b8f8a26e7d428fed152c2c927305c709c3d7f2291f3f7fd89e74b46305a",
+      "text": "真是糟糕透顶的一天……嗯？哦，这不是救世主吗？",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Replace the scene summary with only the opening complaint and greeting."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Maj/SE_Ism_Maj_AS.json\u001fMID_SE_Ism_Maj_A\u001fMID_SE_Ism_Maj_A_006",
+      "source_sha256": "d1a59f2ba9a564ec4dcc786a5af408125fc34440c7604a8863c4702c053248d1",
+      "text": "那家伙本来要和我一起参加大剑斗祭……对，就是我所在的南十字突击队的人。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep only the old companion's identity. 南十字突击队 follows Wiki bird-dialogues:b29817b4-20b1-5887-a051-492c9a7e3676 and JP サザンクロス突撃隊."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Die_Iio/SE_Die_Iio_CB.json\u001fMID_SE_Die_Iio_C\u001fMID_SE_Die_Iio_C_001",
+      "source_sha256": "488d6167380535c78977f128399fd69ad37e06091831a3637cc3986e422051ef",
+      "text": "迪雅各，你有空吗？",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The initial name is an address within the utterance, not a colon-prefixed speaker label."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Nin_Pep/SE_Nin_Pep_CB.json\u001fMID_SE_Nin_Pep_C\u001fMID_SE_Nin_Pep_C_002",
+      "source_sha256": "d9fc3e757d9b815d64746479cb4cb4904ca66ae9e1b9d95897975f8831bf9288",
+      "text": "哦！难道……你是在和精灵说话？！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Replace the context dump with the single surprised question."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Nin_Pep/SE_Nin_Pep_CB.json\u001fMID_SE_Nin_Pep_C\u001fMID_SE_Nin_Pep_C_004",
+      "source_sha256": "9238d02d67412e9a74e9122af6df622ed4222c4cca86e2887cf4653fe0d8215f",
+      "text": "朕做不到！朕是国王，可没有萨满的那般本领！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the speaker label and render the king's royal We as a singular royal self-reference, supported by JP 朕."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Nin_Pep/SE_Nin_Pep_CB.json\u001fMID_SE_Nin_Pep_B\u001fMID_SE_Nin_Pep_B_003",
+      "source_sha256": "0cc34a2906feab6e9c513196404194acd0c0edb44fc51cb36594eb26cf8f5136",
+      "text": "是的……我很喜欢。你们在布里吉德的生活离不开许多精灵，对吧？",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The current text contains neighboring replies instead of this line. Preserve the speaker's affirmation and question about Brigid's spirits."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Gol/SE_Kai_Gol_CB.json\u001fMID_SE_Kai_Gol_B\u001fMID_SE_Kai_Gol_B_004",
+      "source_sha256": "625b9807d4d032a0ab7ea4ea68f8ce229eba12d9c8821918c485a4751f613345",
+      "text": "我还以为，把库萨里克举过头顶，肯定能赢得他们的喝彩呢！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep Goliath's failed-show observation. Kusarik is a source creature name (JP クサリク); 库萨里克 is a marked provisional transliteration, not a rock or invented action."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Tia/SE_Kai_Tia_CBA.json\u001fMID_SE_Kai_Tia_B\u001fMID_SE_Kai_Tia_B_003",
+      "source_sha256": "bca39e4ab2cc45d2030d5f517ebd0d88cbd3fcf9e25c998cd67a0fbdb5d1fd22",
+      "text": "是啊！老爸总说：“每天都要练枪！”",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Pop is Cai's father, not a person named 波普. Preserve the daily spear-training quote."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Pet/SE_Kai_Pet_CBA.json\u001fMID_SE_Kai_Pet_B\u001fMID_SE_Kai_Pet_B_024",
+      "source_sha256": "ecb2c10ea2ba41cf5f0fb116d9034853e648229f50a3a88f9714f52919735c8d",
+      "text": "就像老爸说的：“练到能徒手打倒阿特拉斯熊的程度，其他事自然就水到渠成了。”",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve the training instruction and the named bear; Pop is the father. 阿特拉斯熊 is an EN-based provisional species rendering."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Bel/SE_Kai_Bel_BA.json\u001fMID_SE_Kai_Bel_A\u001fMID_SE_Kai_Bel_A_002",
+      "source_sha256": "9f51d1e185ab22ad638d6e545e0d504e2ac649c7ebae0ab4b7c05ef1fd77165c",
+      "text": "别放在心上。我很高兴能告诉他，你已经成长为多么出色的年轻人。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep Bertrand's answer about reporting the son's growth to his deceased father, without the surrounding rank dialogue."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Bel/SE_Kai_Bel_BA.json\u001fMID_SE_Kai_Bel_A\u001fMID_SE_Kai_Bel_A_017",
+      "source_sha256": "8623bdea2b92b656713302887b87166fbb92ddd2e66b99de4e6a04b4777ed974",
+      "text": "无论如何，老爸一定希望我能帮上你的忙。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the translation-template prefix and translate Pop as the father."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Kai_Bel/SE_Kai_Bel_BA.json\u001fMID_SE_Kai_Bel_A\u001fMID_SE_Kai_Bel_A_024",
+      "source_sha256": "9ef8ad1bb995dfc465008f95cfe9376e670973326ef65066404c0fe0edf6ce3a",
+      "text": "你的儿子……不就是布雷扎兰德的王子吗？",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the translation-template prefix. Brezarant follows existing Wiki items:0fed9390-75b5-5f63-85d0-0d4de369299d, which names 布雷扎兰德王国, and source JP ブレザラント."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Lys_Cat/SE_Lys_Cat_CB.json\u001fMID_SE_Lys_Cat_B\u001fMID_SE_Lys_Cat_B_001",
+      "source_sha256": "c460b09ddabb2c05571022d502ca5e1815d5db6dc8ecc012ec552ca686219db7",
+      "text": "今天去哪儿吃饭呢？选择也太多了。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Translate the opening food question only; the current output contains the following whole scene."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Moo_Guj/SE_Moo_Guj_C.json\u001fMID_SE_Moo_Guj_C\u001fMID_SE_Moo_Guj_C_003",
+      "source_sha256": "744ebe971ea447dc68c7ef95cbf432153a6a119d47ff887706659a72603a727d",
+      "text": "我听以前的佣兵朋友说，有个孩子在各家酒馆打听奥伦加的下落。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve only the old mercenary friends' report. Olunga retains the current provisional transliteration from EN/JP オルンガ."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Moo_Guj/SE_Moo_Guj_C.json\u001fMID_SE_Moo_Guj_C\u001fMID_SE_Moo_Guj_C_005",
+      "source_sha256": "195c4dc7bbb812e19d636a29f4edd5bc559ed78d4e7fc920c60d8f0a0271ff81",
+      "text": "说白了，大家都在传，教导“铁血的米迦艾拉”的人，就是“不死的古扎岚”。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the template prefix and use existing Wiki titles: Mikaela is 铁血的 (endings:09325ba0-af1e-5cbe-9ef9-1aad7ec9527c), not a new surname Redblade. Source JP 鉄血のミカエラ / 死なずのグザラン confirms both epithets."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Mic_Guj/SE_Mic_Guj_CB.json\u001fMID_SE_Mic_Guj_C\u001fMID_SE_Mic_Guj_C_005",
+      "source_sha256": "0e42359a866ab851d00d588d5adebd38dae7264ba3a56f20b7f6a458e62317ec",
+      "text": "我正跟几个新人讲，我是怎么杀死一头比刻托斯还大得多的海怪的……",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep only the unfinished boast leading into the next source line. Cetus uses the already agreed provisional name 刻托斯."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Guj/SE_Led_Guj_CB.json\u001fMID_SE_Led_Guj_C\u001fMID_SE_Led_Guj_C_005",
+      "source_sha256": "c69ac7db784018bba1a34e3dddb31c537de095d57b59bb22747ff7c716021022",
+      "text": "当时我在酒馆里弹维乌埃拉琴，你走过来说：“嘿，让我弹弹我的曲子，可好听了！”",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve the quoted claim that his own song is great, rather than a free-standing exclamation. Keep the existing instrument name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Naz_Dai/SE_Naz_Dai_CBA.json\u001fMID_SE_Naz_Dai_B\u001fMID_SE_Naz_Dai_B_013",
+      "source_sha256": "75748822714213ff45dab03e485a462825c5f5fc629ccb5f76778afe58ad6d3e",
+      "text": "最后一个问题：鞑古扎大帝曾多次派远征队前往禁地，但是……",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve the unfinished question and use the existing game's 鞑古扎 label instead of an inconsistent Dagda transliteration."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Buc_Oly/SE_Buc_Oly_CBA.json\u001fMID_SE_Buc_Oly_C\u001fMID_SE_Buc_Oly_C_025",
+      "source_sha256": "05ec21b3afd28eb2c29fc742df92e16c1e631d221e79ab63b0ea9c1b06cc8981",
+      "text": "呸！不！绝不再来一次！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the injected speaker label and preserve the emphatic refusal."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Buc_Oly/SE_Buc_Oly_CBA.json\u001fMID_SE_Buc_Oly_A\u001fMID_SE_Buc_Oly_A_022",
+      "source_sha256": "92a8ecdc77b5298b35947ac5f558165c2e11cb579d4a4260e8dccbe9e10e2d75",
+      "text": "他写道：“小姐回家的时候，希望她能喜欢我新做的茶点那甜美的滋味。”",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep the source letter quote and make the grammatical relation to the sweet tea cakes readable."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Oly/SE_Led_Oly_CBA.json\u001fMID_SE_Led_Oly_A\u001fMID_SE_Led_Oly_A_007",
+      "source_sha256": "2c699df837012bff2cc3f7b234b7f45225dcc9f6582f66cf8382a118788d5e7b",
+      "text": "无论身陷何种困境，我都不会任人摘去花瓣，也不会任人折断花茎。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve Olympia's flower metaphor and refusal to be broken; the current text substitutes neighboring exchanges."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Nin_Sci/SE_Nin_Sci_CB.json\u001fMID_SE_Nin_Sci_B\u001fMID_SE_Nin_Sci_B_002",
+      "source_sha256": "69f00a60d95bdfd1b01b8a68b642f7b2701e78e8ff879ad0808700053c338acc",
+      "text": "要让新的风吹来……就得放下旧日的爱。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Translate only the metaphorical statement about moving on, not the following conversation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Nin_Sci/SE_Nin_Sci_CB.json\u001fMID_SE_Nin_Sci_B\u001fMID_SE_Nin_Sci_B_007",
+      "source_sha256": "4492b1f738c21aa1fa67998c6d4444d7ce92d4ada95a9b67dc0e005d3682d37f",
+      "text": "我自己也很难理解这幅画有什么吸引力。不过，精灵们倒是很喜欢它。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Replace the mixed Japanese/Thai output with the source's two clauses about the drawing and spirits."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tia_Bon/SE_Tia_Bon_CBA.json\u001fMID_SE_Tia_Bon_B\u001fMID_SE_Tia_Bon_B_002",
+      "source_sha256": "761b1895f347eb49b2cf7d36973c2b9fc03ee22baeb12f9f9a5441083a21ff45",
+      "text": "是的。我们视她为可怕的死神。不过，我听说在萨拉弥斯，人们却供奉着她。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve the contrast in how the goddess is regarded; remove the full-rank context dump and use the verified country name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Max_Buc/SE_Max_Buc_CB.json\u001fMID_SE_Max_Buc_C\u001fMID_SE_Max_Buc_C_002",
+      "source_sha256": "fa9ced1e920e9d4de64725896d5966a00d2660c6e06fdc70a795b5daefe665e1",
+      "text": "这……嗯，有个问题，我一直想问你。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the inserted speaker label and preserve the hesitant introduction."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Buc_Moo/SE_Buc_Moo_CBA.json\u001fMID_SE_Buc_Moo_C\u001fMID_SE_Buc_Moo_C_015",
+      "source_sha256": "473d00d535cc09208734f4a00bff7db999c073524b9dc79a1c146485e23b7a04",
+      "text": "我的学生们和你年纪相仿，都是潜力十足的年轻人。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove Korean particles and keep the age/potential comparison."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Buc_Moo/SE_Buc_Moo_CBA.json\u001fMID_SE_Buc_Moo_B\u001fMID_SE_Buc_Moo_B_001",
+      "source_sha256": "4285e303314a14c3e96dd706555c9f1fceb882ecb89d1ad164c4f4cc3b59500b",
+      "text": "穆！你没事吧？！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the injected speaker label and keep the urgent question."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Sim_Lou/SE_Sim_Lou_CBA.json\u001fMID_SE_Sim_Lou_C\u001fMID_SE_Sim_Lou_C_001",
+      "source_sha256": "eccc91eae17239062f52a454ad16b56644bd9787d366429008fa2c9dde4645f2",
+      "text": "喝——呀！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The original is a battle cry, not praise of someone's training; do not substitute a neighboring line."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Fab_Tob/SE_Fab_Tob_CBA.json\u001fMID_SE_Fab_Tob_B\u001fMID_SE_Fab_Tob_B_012",
+      "source_sha256": "45457c4a80dbd824aa04d8b415a28bf80211fed8701adbb22759c7e8fbdb7580",
+      "text": "我们早就懂得这些道理了，早在我爷爷的爷爷那一辈之前就懂了！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Replace an unrelated summary of the writing discussion with the speaker's claim about knowledge predating his ancestors."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Pet_Max/SE_Pet_Max_CB.json\u001fMID_SE_Pet_Max_B\u001fMID_SE_Pet_Max_B_013",
+      "source_sha256": "676861f7beed63cfb1f986fc201edde42ee03cf0f1f9e5f7edb8117a1b16d3b9",
+      "text": "结果，我就……偶尔晕过去，或者整天躺在床上。挺丢人的，我知道。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve the consequence of listening to gruesome stories; do not include the whole support scene."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Seo_Tro/SE_Seo_Tro_C.json\u001fMID_SE_Seo_Tro_C\u001fMID_SE_Seo_Tro_C_014",
+      "source_sha256": "c4deb290ec06684a70f888185cdbfa710cf323102e8cf806080ce0546e7c1838",
+      "text": "所以我就在想，你是否只把我视为又一个你有义务保护的白之民的孩子。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Remove the Korean letter and preserve her question about whether he sees her as merely another child to protect. White Egg uses the existing contextual White People identity."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Lou_Ven/SE_Lou_Ven_CB.json\u001fMID_SE_Lou_Ven_B\u001fMID_SE_Lou_Ven_B_022",
+      "source_sha256": "08a792c5e30b029abc19fc72975222fbe74ce9d69ccaeef12f442529d2735c76",
+      "text": "我手捧那本书，心中梦想着：我要成为像大奥古斯都那样伟大的将军！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Dreamed is an aspiration here, not an already achieved dream. 大奥古斯都 matches Wiki gifts:21e4a364-994b-5df8-87eb-b39f9fc3b47f, 战术书的抄本."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Pet_Sop/SE_Pet_Sop_CB.json\u001fMID_SE_Pet_Sop_C\u001fMID_SE_Pet_Sop_C_002",
+      "source_sha256": "f64a018f6601f38e6df03cc28fa1f4eeb61fb2f188a2e6e80a09832dd792c56e",
+      "text": "呵呵。你真这么想？谢谢你的夸奖。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep the brief response to praise, not the entire food-and-training conversation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Mic_Sop/SE_Mic_Sop_CB.json\u001fMID_SE_Mic_Sop_B\u001fMID_SE_Mic_Sop_B_004",
+      "source_sha256": "411ace0e787e012d944c0801376fa3591b8caad1904963a977b4df68c9df9060",
+      "text": "哼，他还不知道自己惹上了谁。咱们倒要看看，他会不会换个说法。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Translate only Mikaela's response about confronting the merchant; the current text also includes the previous complaint."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Mic_Sop/SE_Mic_Sop_CB.json\u001fMID_SE_Mic_Sop_B\u001fMID_SE_Mic_Sop_B_025",
+      "source_sha256": "f025b42c1e6fedc340764b1d748407c138de6d9e0ec38e9ebe35b6b4b26edd8a",
+      "text": "米迦艾拉……",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The source is a short affectionate address to Mikaela (JP ミカエラちゃん), not two invented following speaker turns."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Tal_Fia/SE_Tal_Fia_CBA.json\u001fMID_SE_Tal_Fia_C\u001fMID_SE_Tal_Fia_C_006",
+      "source_sha256": "c6fbbbd6c4cd3310a8476564260a8ee54ae44cb17e582a132073b1ff6f7f10c8",
+      "text": "“顾虑”？为什么？",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve the repeated word and question, removing the wrong speaker label."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Esm_Lys/SE_Esm_Lys_CBA.json\u001fMID_SE_Esm_Lys_B\u001fMID_SE_Esm_Lys_B_017",
+      "source_sha256": "f0a460c6bae939301a24734f9327b7a4e7a68af7365eb4af40e6acedcdef4f9e",
+      "text": "如果你们争的是我，我就会说：“你们自己商量好，别把我卷进去。”",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The source condition refers to fighting over the speaker, not fighting over the addressee; retain the quoted refusal to get involved."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Esm_Lys/SE_Esm_Lys_CBA.json\u001fMID_SE_Esm_Lys_A\u001fMID_SE_Esm_Lys_A_025",
+      "source_sha256": "e3cc4efc376bd4d3abf46e0fe6ea821b13f55d5d869c2fb83624b60951b4aa8e",
+      "text": "可要是没有母亲的那番话，我对幽·法丝的愤怒和怨恨，恐怕会一直持续到今天。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Translate only the counterfactual reflection about his mother's words, retaining the verified goddess name."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Esm/SE_Led_Esm_CB.json\u001fMID_SE_Led_Esm_B\u001fMID_SE_Led_Esm_B_022",
+      "source_sha256": "29fb209663350e7d47b3a70a6a5a47c2673f9f2cd16518d608657962f160761e",
+      "text": "我心里只有达令一个人——！",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep the emphatic declaration about Sweetie alone, not the rest of the perfume scene."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Seo_Lil/SE_Seo_Lil_CBA.json\u001fMID_SE_Seo_Lil_C\u001fMID_SE_Seo_Lil_C_004",
+      "source_sha256": "24c5ca96e9b69e04d9fa240b78255b101ce5f65ed6d702f84fbf09120afa18a1",
+      "text": "赛奥朵拉女王，我的工作就是在大剑斗祭中与你并肩作战，对吧？",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The initial name is an address to the queen, not the speaker label; keep the speaker's question about her role."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Sci/SE_Led_Sci_CBA.json\u001fMID_SE_Led_Sci_B\u001fMID_SE_Led_Sci_B_002",
+      "source_sha256": "5539fdd2f76f26224601801a5012e9951430a349799c72121e628a47e18cab46",
+      "text": "你问多少次都一样，我的回答还是不行。天哪，你还真是锲而不舍。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Keep only Leda's repeated refusal and comment about his persistence, not the surrounding conversation."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Sci/SE_Led_Sci_CBA.json\u001fMID_SE_Led_Sci_B\u001fMID_SE_Led_Sci_B_011",
+      "source_sha256": "7d62c18d25b2729ca86e7916b39aaa2da952600cade3ebe491b37222a61166d8",
+      "text": "这实在难以相信。但有一点我坚信：我出身寇恩迪亚家，体内流着卡拉的血。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Use the existing Chinese family identity 寇恩迪亚 (Wiki endings:3cfea7fa-311a-53fc-9999-0896dd8b4b38) and preserve both clauses."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Led_Tal/SE_Led_Tal_BA.json\u001fMID_SE_Led_Tal_B\u001fMID_SE_Led_Tal_B_024",
+      "source_sha256": "97503e311a41498b3a44047aaa7ef40a847a95c9be5fe1c3cbba8085f4b08f88",
+      "text": "当然，我希望你收下它。就算我弹得再好，它也只会让我更加忧郁。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: Preserve only the offer and the instrument's effect on the speaker, not neighboring lines about its supposed curse."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001ftranslations/supports/Dit_Tal/SE_Dit_Tal_BA.json\u001fMID_SE_Dit_Tal_A\u001fMID_SE_Dit_Tal_A_028",
+      "source_sha256": "3e1655a4b043110aeb553357216b593694c3fb69cba12c42f9665c62fbbce30e",
+      "text": "呵呵，我连船费都替你出了！投资未来嘛，这点钱算什么。",
+      "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The previous source line offers passage aboard the Zaratan vessel; boarding fee is a boat fare, not an aircraft boarding fee. Preserve first-person speech."
+    }
+  ]
+}

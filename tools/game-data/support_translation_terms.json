@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "fortunes-weave": [
+    {
+      "source": "Tellus",
+      "target": "泰卢斯",
+      "status": "provisional_transliteration",
+      "evidence": "Place name in pinned MID_SE_Ism_Ale_S_007. Chinese transliteration for this translation, not a claim of official localization."
+    },
+    {
+      "source": "Arc",
+      "target": "亚克",
+      "status": "provisional_transliteration",
+      "evidence": "Pinned JP/official-EN MID_SE_Ism_Ale_A_022: アーク / Arc. Chinese transliteration chosen for this translation only; no verified official Chinese term is claimed."
+    },
+    {
+      "source": "Promised One",
+      "target": "救世主",
+      "evidence": "Pinned original JP/official-EN SE_Ism_Ale_AS MID_SE_Ism_Ale_A_005: 救世主様 / Promised One; existing Wiki faction label 救世主军"
+    },
+    {
+      "source": "underworld",
+      "target": "冥界",
+      "evidence": "Pinned original JP/official-EN SE_Ism_Ale_AS MID_SE_Ism_Ale_A_013 and MID_SE_Ism_Ale_S_016: 冥界 / underworld"
+    },
+    {
+      "source": "Underworld",
+      "target": "冥界",
+      "evidence": "Same source term with sentence-initial capitalization"
+    },
+    {
+      "source": "Bucephalus",
+      "target": "布克发拉斯",
+      "evidence": "Pinned source JP ブーケパラス / official EN Bucephalus; existing exact Wiki mount mounts:322da09b-1c99-5ddc-8064-1fea1ff5c271"
+    }
+  ],
+  "postprocess": {
+    "engage": [
+      {
+        "source": "Pact Ring",
+        "variants": ["契约戒指", "契约之戒", "契约指环", "盟约戒指"],
+        "target": "约定戒指",
+        "evidence": "Pinned official Chinese FE17-DOC R_Lueur_Anna script, source messages use 约定戒指 for Pact Ring."
+      }
+    ]
+  },
+  "engage": [
+    {
+      "source": "Divine One",
+      "target": "神龙大人",
+      "evidence": "Existing pinned FE17-DOC Simplified Chinese support scripts use 神龙大人 as Alear's address"
+    },
+    {
+      "source": "Divine Dragon",
+      "target": "神龙",
+      "evidence": "Existing pinned FE17-DOC Simplified Chinese terminology and prepared Alear roster"
+    }
+  ]
+}

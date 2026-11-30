@@ -65,6 +65,22 @@ abstract class GenerateWikiAssets @Inject constructor(
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val growthSimulatorPage: RegularFileProperty
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val supportTranscriptSource: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val supportTranscriptBuddyRules: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val supportTranscriptChineseSource: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val supportTranscriptChineseGlossary: RegularFileProperty
+
     @get:Input
     abstract val pythonCommand: ListProperty<String>
 
@@ -122,6 +138,16 @@ abstract class GenerateWikiAssets @Inject constructor(
                 "--output", growthSimulatorData.absolutePath,
             ))
         }
+        val supportTranscriptsData = temporaryDir.resolve("support-transcripts.json")
+        execOperations.exec {
+            commandLine(pythonCommand.get() + listOf(
+                generatorFiles.files.single { it.name == "prepare_support_transcripts.py" }.absolutePath,
+                "--source", supportTranscriptSource.get().asFile.absolutePath,
+                "--buddy-rules", supportTranscriptBuddyRules.get().asFile.absolutePath,
+                "--chinese", supportTranscriptChineseSource.get().asFile.absolutePath,
+                "--output", supportTranscriptsData.absolutePath,
+            ))
+        }
         execOperations.exec {
             commandLine(pythonCommand.get() + listOf(
                 generatorFiles.files.single { it.name == "build_content_db.py" }.absolutePath,
@@ -132,6 +158,7 @@ abstract class GenerateWikiAssets @Inject constructor(
                 "--record-source", "supports=${supportsData.absolutePath}",
                 "--record-source", "mechanics=${mechanicsData.absolutePath}",
                 "--record-source", "growth-simulator=${growthSimulatorData.absolutePath}",
+                "--record-source", "support-transcripts=${supportTranscriptsData.absolutePath}",
             ))
         }
     }
@@ -147,6 +174,7 @@ val generateWikiAssets = tasks.register<GenerateWikiAssets>("generateWikiAssets"
         "tools/fireemblem-top/prepare_supports.py",
         "tools/fireemblem-top/prepare_mechanics.py",
         "tools/fireemblem-top/prepare_growth_simulator.py",
+        "tools/game-data/prepare_support_transcripts.py",
     ))
     endingPage.set(rootProject.layout.projectDirectory.file(
         "data/research/site-plan-audit/endings-2026-11-18/page.html",
@@ -169,6 +197,18 @@ val generateWikiAssets = tasks.register<GenerateWikiAssets>("generateWikiAssets"
     ))
     growthSimulatorPage.set(rootProject.layout.projectDirectory.file(
         "data/research/site-plan-audit/growth-simulator.html",
+    ))
+    supportTranscriptSource.set(rootProject.layout.projectDirectory.file(
+        "data/games/fortunes-weave/sources/extracts/support-transcripts.json",
+    ))
+    supportTranscriptBuddyRules.set(rootProject.layout.projectDirectory.file(
+        "core-domain/src/main/resources/buddy/rules-v1.json",
+    ))
+    supportTranscriptChineseSource.set(rootProject.layout.projectDirectory.file(
+        "data/games/fortunes-weave/sources/extracts/support-transcripts-prepared-zh.json",
+    ))
+    supportTranscriptChineseGlossary.set(rootProject.layout.projectDirectory.file(
+        "data/games/fortunes-weave/sources/extracts/support-transcripts-prepared-zh.glossary.json",
     ))
     pythonCommand.set(if (System.getProperty("os.name").startsWith("Windows")) listOf("py", "-3") else listOf("python3"))
     outputDirectory.set(layout.buildDirectory.dir("generated/wiki-assets"))
@@ -242,6 +282,10 @@ abstract class GenerateMultiGameAssets @Inject constructor(
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sourceDatabases: ConfigurableFileCollection
 
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val gameSourceInputs: ConfigurableFileCollection
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val engageAssetsDirectory: DirectoryProperty
@@ -301,10 +345,24 @@ val generateMultiGameAssets = tasks.register<GenerateMultiGameAssets>("generateM
         "tools/game-data/prepare_android_pack.py",
         "tools/game-data/zh_localization.py",
         "tools/game-data/th_skill_zh.py",
+        "tools/game-data/prepare_support_transcripts.py",
+        "tools/game-data/engage-character-skill-icons.json",
     ))
     sourceDatabases.from(rootProject.files(
         "data/games/engage/database/content.db",
         "data/games/three-houses/database/content.db",
+    ))
+    gameSourceInputs.from(rootProject.files(
+        "data/games/engage/sources/extracts/engage-supports-zh.json",
+        "data/games/engage/sources/extracts/engage-dlc-supports-en.json",
+        "data/games/engage/sources/extracts/engage-dlc-supports-manifest.json",
+        "data/games/engage/sources/extracts/engage-dlc-supports-zh.json",
+        "data/games/engage/sources/extracts/engage-dlc-supports-zh.glossary.json",
+        "data/games/engage/sources/extracts/native-preference-art.json",
+        "data/games/engage/sources/extracts/native-skill-art.json",
+        "data/games/engage/assets/original/native-preferences/gift.webp",
+        "data/games/three-houses/sources/extracts/native-preference-art.json",
+        "data/games/three-houses/assets/original/native-preferences/gift.png",
     ))
     engageAssetsDirectory.set(rootProject.layout.projectDirectory.dir("data/games/engage/assets"))
     threeHousesAssetsDirectory.set(rootProject.layout.projectDirectory.dir("data/games/three-houses/assets"))

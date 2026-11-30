@@ -1,0 +1,644 @@
+{
+  "schema_version": 1,
+  "game_id": "engage",
+  "source_wiki_page": "List of skills in Fire Emblem Engage",
+  "source_wiki_revision": 792930,
+  "translation_repository": "laqieer/FE17-DOC",
+  "translation_revision": "99677e4cad22b636bee4af5a3052003bed17c443",
+  "translation_sha256": {
+    "zh-CN": "eb70aebdf924554a096b7f08cf7b0f0ddf17d62369a5e7e526a27c8e77d27e7e",
+    "en-US": "cc064450bba50be7b2163548c92f03c33af52ab86e4d3d372e35a5134eaa1b33"
+  },
+  "skills": [
+    {
+      "entry_id": "skills:04997e24-0a7b-5aad-8d94-1638582400c6",
+      "name_zh": "太阳",
+      "name_en": "Sol",
+      "wiki_title": "Sol",
+      "wiki_file": "Is_fe17_sol.png",
+      "translation_key": "MSID_JobSkill_Successeur",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:085f4bcb-c395-5085-b293-f09780c6dbb8",
+      "name_zh": "守护者",
+      "name_en": "Protective",
+      "wiki_title": "Protective",
+      "wiki_file": "Is_fe17_protective.png",
+      "translation_key": null,
+      "wiki_owner": "Nel"
+    },
+    {
+      "entry_id": "skills:0ab6186d-7461-5089-8f95-4a93cdc00ed3",
+      "name_zh": "自己钻研",
+      "name_en": "Self-Improver",
+      "wiki_title": "Self-Improver",
+      "wiki_file": "Is_fe17_self-improver.png",
+      "translation_key": "MSID_PrivateSkill_Alfred",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:0b022a81-9ab6-53f1-b1fe-ed96367d9715",
+      "name_zh": "护航",
+      "name_en": "Knightly Escort",
+      "wiki_title": "Knightly Escort",
+      "wiki_file": "Is_fe17_knightly_escort.png",
+      "translation_key": "MSID_PrivateSkill_Merin",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:0e9acb8a-879a-5ab6-a986-899ee43a8966",
+      "name_zh": "急袭",
+      "name_en": "Air Raid",
+      "wiki_title": "Air Raid",
+      "wiki_file": "Is_fe17_air_raid.png",
+      "translation_key": "MSID_JobSkill_DragonKnight",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:11ca3560-e898-58cc-88d0-b8c574f91cd4",
+      "name_zh": "沙阵",
+      "name_en": "Sandstorm",
+      "wiki_title": "Sandstorm (skill)",
+      "wiki_file": "Is_fe17_sandstorm.png",
+      "translation_key": "MSID_JobSkill_Pitchfork",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:128a74f4-78d8-5dc2-ab37-04b91abfd64e",
+      "name_zh": "邪龙的救济",
+      "name_en": "Fell Protection",
+      "wiki_title": "Fell Protection",
+      "wiki_file": "Is_fe17_fell_protection.png",
+      "translation_key": "MSID_PrivateSkill_Veyre",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:12b8ab5d-b12a-5e37-80be-6bd61fc4fc8f",
+      "name_zh": "替换",
+      "name_en": "Swap",
+      "wiki_title": "Swap",
+      "wiki_file": "Is_fe17_swap.png",
+      "translation_key": "MSID_JobSkill_General",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:19c589e4-4dd0-5bb4-a9a5-0343cf536d1c",
+      "name_zh": "花园门卫",
+      "name_en": "Admiration",
+      "wiki_title": "Admiration",
+      "wiki_file": "Is_fe17_admiration.png",
+      "translation_key": "MSID_PrivateSkill_Louis",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:1c6e2112-c971-54e9-9208-ba69dd50e871",
+      "name_zh": "自己回复",
+      "name_en": "Self-Healing",
+      "wiki_title": "Self-Healing",
+      "wiki_file": "Is_fe17_self-healing.png",
+      "translation_key": "MSID_JobSkill_HighPriest",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:283bbf0b-78c4-58de-87e3-c3d767cb63c0",
+      "name_zh": "瞄准足部",
+      "name_en": "Hobble",
+      "wiki_title": "Hobble",
+      "wiki_file": "Is_fe17_hobble.png",
+      "translation_key": "MSID_JobSkill_WolfKnight",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:28deebdd-518f-5078-b7a4-84a5b2dad705",
+      "name_zh": "盛宴款待",
+      "name_en": "Generosity",
+      "wiki_title": "Generosity",
+      "wiki_file": "Is_fe17_generosity.png",
+      "translation_key": "MSID_PrivateSkill_Citrinica",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:2c5d1b7c-34c1-5ef7-b59d-3f36ef3a2453",
+      "name_zh": "虚空",
+      "name_en": "Grasping Void",
+      "wiki_title": "Grasping Void",
+      "wiki_file": "Is_fe17_grasping_void.png",
+      "translation_key": "MSID_JobSkill_Lindwurm",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:2dcdc64a-aab7-5e06-8161-adb550bf833f",
+      "name_zh": "冥想",
+      "name_en": "Meditation",
+      "wiki_title": "Meditation",
+      "wiki_file": "Is_fe17_meditation.png",
+      "translation_key": "MSID_PrivateSkill_Jade",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:2e03de74-49ca-50e2-96b2-4c8066de7c54",
+      "name_zh": "八面玲珑",
+      "name_en": "Charmer",
+      "wiki_title": "Charmer",
+      "wiki_file": "Is_fe17_charmer.png",
+      "translation_key": "MSID_PrivateSkill_Fogato",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:32cb8270-ce40-5267-9866-4396dd6c9ff5",
+      "name_zh": "金莲",
+      "name_en": "Golden Lotus",
+      "wiki_title": "Golden Lotus",
+      "wiki_file": "Is_fe17_golden_lotus.png",
+      "translation_key": "MSID_JobSkill_Avenir",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:35d8537b-fd1f-50e4-8446-ad3cd086689a",
+      "name_zh": "蓄势待发",
+      "name_en": "Contemplative",
+      "wiki_title": "Contemplative",
+      "wiki_file": "Is_fe17_contemplative.png",
+      "translation_key": "MSID_PrivateSkill_Mauve",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:3ceae042-23ec-5ab5-a6f7-fae71a7c9574",
+      "name_zh": "集中",
+      "name_en": "No Distractions",
+      "wiki_title": "No Distractions",
+      "wiki_file": "Is_fe17_no_distractions.png",
+      "translation_key": "MSID_JobSkill_Sniper",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:3dc07fa3-3cef-5fce-aaf7-babf042e164c",
+      "name_zh": "二人如画",
+      "name_en": "Fairy-Tale Folk",
+      "wiki_title": "Fairy-Tale Folk",
+      "wiki_file": "Is_fe17_fairy-tale_folk.png",
+      "translation_key": "MSID_PrivateSkill_Chloe",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:4277f566-3765-501b-9651-67f9b2951cf4",
+      "name_zh": "帮助",
+      "name_en": "Reforge",
+      "wiki_title": "Reforge",
+      "wiki_file": "Is_fe17_reforge.png",
+      "translation_key": "MSID_JobSkill_RoyalKnight",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:4577c4d3-c309-58ed-af40-487f12d0764c",
+      "name_zh": "一夕致富",
+      "name_en": "Make a Killing",
+      "wiki_title": "Make a Killing",
+      "wiki_file": "Is_fe17_make_a_killing.png",
+      "translation_key": "MSID_PrivateSkill_Anna",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:46a5724d-bbe0-5117-94fe-93bafc7cc8eb",
+      "name_zh": "辉煌原力",
+      "name_en": "Big Personality",
+      "wiki_title": "Big Personality",
+      "wiki_file": "Is_fe17_big_personality.png",
+      "translation_key": "MSID_PrivateSkill_Hortensia",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:4bb5847c-8b9a-5441-9097-7f239c01bb59",
+      "name_zh": "战果转让",
+      "name_en": "Share Spoils",
+      "wiki_title": "Share Spoils",
+      "wiki_file": "Is_fe17_share_spoils.png",
+      "translation_key": "MSID_PrivateSkill_Lapis",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:4fb4658d-0d30-5cee-9074-e904639eee91",
+      "name_zh": "微笑",
+      "name_en": "Stunning Smile",
+      "wiki_title": "Stunning Smile",
+      "wiki_file": "Is_fe17_stunning_smile.png",
+      "translation_key": "MSID_PrivateSkill_Rosado",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:53c1155e-dd1a-5f18-a851-db1d584d44ce",
+      "name_zh": "泪腺崩坏",
+      "name_en": "Moved to Tears",
+      "wiki_title": "Moved to Tears",
+      "wiki_file": "Is_fe17_moved_to_tears.png",
+      "translation_key": "MSID_PrivateSkill_Boucheron",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:54ccf3c4-d0df-5c55-8a2c-a97b58b6f55d",
+      "name_zh": "帮手",
+      "name_en": "Brave Assist",
+      "wiki_title": "Brave Assist",
+      "wiki_file": "Is_fe17_brave_assist.png",
+      "translation_key": "MSID_JobSkill_BraveHero",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:5ad9a1ea-1216-51a0-bf81-92b5783c2820",
+      "name_zh": "争强好胜",
+      "name_en": "Rivalry",
+      "wiki_title": "Rivalry",
+      "wiki_file": "Is_fe17_rivalry.png",
+      "translation_key": null,
+      "wiki_owner": "Rafal"
+    },
+    {
+      "entry_id": "skills:5d0f68a8-5707-5911-b319-c5c783731967",
+      "name_zh": "报上名号",
+      "name_en": "Aspiring Hero",
+      "wiki_title": "Aspiring Hero",
+      "wiki_file": "Is_fe17_aspiring_hero.png",
+      "translation_key": "MSID_PrivateSkill_Umber",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:618cc349-879c-5f17-b52e-f0aefe1082a1",
+      "name_zh": "身经百战的直觉",
+      "name_en": "Weapon Insight",
+      "wiki_title": "Weapon Insight",
+      "wiki_file": "Is_fe17_weapon_insight.png",
+      "translation_key": "MSID_PrivateSkill_Linden",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:7597bc4c-bd63-5759-8347-ac19f74bd0f1",
+      "name_zh": "大集会",
+      "name_en": "Party Animal",
+      "wiki_title": "Party Animal",
+      "wiki_file": "Is_fe17_party_animal.png",
+      "translation_key": "MSID_PrivateSkill_Pandoro",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:78537915-c79a-55fd-bfd1-16dbe29edf8a",
+      "name_zh": "战之血",
+      "name_en": "Blood Fury",
+      "wiki_title": "Blood Fury",
+      "wiki_file": "Is_fe17_blood_fury.png",
+      "translation_key": "MSID_PrivateSkill_Panetone",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:80f9247e-daaa-5952-8e97-200706845c6a",
+      "name_zh": "迂回",
+      "name_en": "Pivot",
+      "wiki_title": "Pivot",
+      "wiki_file": "Is_fe17_pivot.png",
+      "translation_key": "MSID_JobSkill_Paladin",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:818fc39d-619b-50ac-a309-d5da4272aa17",
+      "name_zh": "特别舞蹈",
+      "name_en": "Special Dance",
+      "wiki_title": "Special Dance",
+      "wiki_file": "Is_fe17_special_dance.png",
+      "translation_key": "MSID_JobSkill_Dancer",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:849973d6-9b30-5ae8-ad3e-72d326815f4f",
+      "name_zh": "求胜意志",
+      "name_en": "Will to Win",
+      "wiki_title": "Will to Win",
+      "wiki_file": "Is_fe17_will_to_win.png",
+      "translation_key": "MSID_PrivateSkill_Saphir",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:86ec1225-c9dc-536b-ac30-a10c4c9e7db5",
+      "name_zh": "和平之花",
+      "name_en": "Gentle Flower",
+      "wiki_title": "Gentle Flower",
+      "wiki_file": "Is_fe17_gentle_flower.png",
+      "translation_key": "MSID_PrivateSkill_Celine",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:877ccb3f-e3e5-56cd-b9e5-8a889ba82965",
+      "name_zh": "开心果",
+      "name_en": "Friendly Boost",
+      "wiki_title": "Friendly Boost",
+      "wiki_file": "Is_fe17_friendly_boost.png",
+      "translation_key": null,
+      "wiki_owner": "Zelestia"
+    },
+    {
+      "entry_id": "skills:8a1d1cd9-2014-574f-967b-1e7c1bf66820",
+      "name_zh": "神龙团结",
+      "name_en": "Divinely Inspiring",
+      "wiki_title": "Divinely Inspiring",
+      "wiki_file": "Is_fe17_divinely_inspiring.png",
+      "translation_key": "MSID_PrivateSkill_Lueur",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:8b3b7ece-db47-5e7c-b155-92ab5fdf02c9",
+      "name_zh": "料理再现",
+      "name_en": "Seconds?",
+      "wiki_title": "Seconds?",
+      "wiki_file": "Is_fe17_seconds?.png",
+      "translation_key": "MSID_PrivateSkill_Bonet",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:8bd537bb-b439-556d-9929-c58a99bd5381",
+      "name_zh": "月光",
+      "name_en": "Luna",
+      "wiki_title": "Luna",
+      "wiki_file": "Is_fe17_luna.png",
+      "translation_key": "MSID_JobSkill_Tirailleur",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:90946dbc-e286-5adb-a9f2-47b72916402a",
+      "name_zh": "绯红声援",
+      "name_en": "Crimson Cheer",
+      "wiki_title": "Crimson Cheer",
+      "wiki_file": "Is_fe17_crimson_cheer.png",
+      "translation_key": "MSID_PrivateSkill_Fran",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:90e10b67-5061-5497-a5ab-ffec194500bf",
+      "name_zh": "魔力增幅",
+      "name_en": "Spell Harmony",
+      "wiki_title": "Spell Harmony",
+      "wiki_file": "Is_fe17_spell_harmony.png",
+      "translation_key": "MSID_JobSkill_Sage",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:98e9400f-97d8-5363-a842-ca087d903ee9",
+      "name_zh": "魔法剑",
+      "name_en": "Soulblade",
+      "wiki_title": "Soulblade",
+      "wiki_file": "Is_fe17_soulblade.png",
+      "translation_key": "MSID_JobSkill_Melusine",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:9ac5b1ca-018a-575e-b5f2-049d26c05d2e",
+      "name_zh": "理想中的骑士",
+      "name_en": "Knightly Code",
+      "wiki_title": "Knightly Code",
+      "wiki_file": "Is_fe17_knightly_code.png",
+      "translation_key": null,
+      "wiki_owner": "Madeline"
+    },
+    {
+      "entry_id": "skills:a100bf08-7a2b-5720-ae98-be0c0d529faf",
+      "name_zh": "猛击+",
+      "name_en": "Smash+",
+      "wiki_title": "Smash+",
+      "wiki_file": "Is_fe17_smash+.png",
+      "translation_key": "MSID_JobSkill_Berserker",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:a490fc09-3661-5b60-968a-408d7a016139",
+      "name_zh": "生存战略",
+      "name_en": "Survival Plan",
+      "wiki_title": "Survival Plan",
+      "wiki_file": "Is_fe17_survival_plan.png",
+      "translation_key": null,
+      "wiki_owner": "Gregory"
+    },
+    {
+      "entry_id": "skills:a5c6c0fc-339c-5c08-a81f-f67c0baec4be",
+      "name_zh": "光彩夺目！",
+      "name_en": "Blinding Flash",
+      "wiki_title": "Blinding Flash",
+      "wiki_file": "Is_fe17_blinding_flash.png",
+      "translation_key": "MSID_PrivateSkill_Kagetsu",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:a71b7e33-7e01-5d51-8068-c77d5ab3f054",
+      "name_zh": "由我守护！",
+      "name_en": "Get Behind Me!",
+      "wiki_title": "Get Behind Me!",
+      "wiki_file": "Is_fe17_get_behind_me!.png",
+      "translation_key": "MSID_PrivateSkill_Staluke",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:a73c3571-7951-5f24-ba96-96f255d9f84d",
+      "name_zh": "白之忠诚",
+      "name_en": "Alabaster Duty",
+      "wiki_title": "Alabaster Duty",
+      "wiki_file": "Is_fe17_alabaster_duty.png",
+      "translation_key": "MSID_PrivateSkill_Vandre",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:a7df1157-6188-57e1-9341-0b37ce919fa6",
+      "name_zh": "护卫",
+      "name_en": "Allied Defense",
+      "wiki_title": "Allied Defense",
+      "wiki_file": "Is_fe17_allied_defense.png",
+      "translation_key": "MSID_JobSkill_GrateKnight",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:ab3549db-a8fc-52e3-8a15-1ed4e0f72be7",
+      "name_zh": "执着",
+      "name_en": "Single-Minded",
+      "wiki_title": "Single-Minded",
+      "wiki_file": "Is_fe17_single-minded.png",
+      "translation_key": "MSID_PrivateSkill_Ivy",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:ab369c6f-a046-5c4a-aeeb-e36386443a88",
+      "name_zh": "气之扩散",
+      "name_en": "Diffuse Healer",
+      "wiki_title": "Diffuse Healer",
+      "wiki_file": "Is_fe17_diffuse_healer.png",
+      "translation_key": "MSID_JobSkill_MasterMonk",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:afbfc0a8-884c-5672-8ede-48f9ee5568a0",
+      "name_zh": "叹息",
+      "name_en": "Disarming Sigh",
+      "wiki_title": "Disarming Sigh",
+      "wiki_file": "Is_fe17_disarming_sigh.png",
+      "translation_key": "MSID_PrivateSkill_Goldmary",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:b514cdc2-1f19-5299-a75f-5601b52c06dd",
+      "name_zh": "大树",
+      "name_en": "World Tree",
+      "wiki_title": "World Tree",
+      "wiki_file": "Is_fe17_world_tree.png",
+      "translation_key": "MSID_JobSkill_Sleipnir",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:b703944e-e4c2-5cc6-8fff-d193e0bc6a11",
+      "name_zh": "正面对决",
+      "name_en": "Fair Fight",
+      "wiki_title": "Fair Fight",
+      "wiki_file": "Is_fe17_fair_fight.png",
+      "translation_key": "MSID_PrivateSkill_Diamand",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:c0406a7d-63db-54a2-90d3-0b729778eb3e",
+      "name_zh": "穿越",
+      "name_en": "Pass",
+      "wiki_title": "Pass",
+      "wiki_file": "Is_fe17_pass.png",
+      "translation_key": "MSID_JobSkill_Thief",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:c31397ca-9f06-59c8-8308-d93b44519802",
+      "name_zh": "抑制纹章气",
+      "name_en": "Resist Emblems",
+      "wiki_title": "Resist Emblems",
+      "wiki_file": "Is_fe17_resist_emblems.png",
+      "translation_key": null,
+      "wiki_owner": "Fell Child (Nel)"
+    },
+    {
+      "entry_id": "skills:c464ae0e-0218-549f-af25-c1e6fd1a0e00",
+      "name_zh": "索尔姆的噪音",
+      "name_en": "Racket of Solm",
+      "wiki_title": "Racket of Solm",
+      "wiki_file": "Is_fe17_racket_of_solm.png",
+      "translation_key": "MSID_PrivateSkill_Misutira",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:ca215408-79a5-5422-8a68-7050f09b13b0",
+      "name_zh": "破敌斩",
+      "name_en": "Run Through",
+      "wiki_title": "Run Through",
+      "wiki_file": "Is_fe17_run_through.png",
+      "translation_key": "MSID_JobSkill_SwordMaster",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:cfdfc399-ee49-5559-ba4d-0b01fcd33117",
+      "name_zh": "邪龙气",
+      "name_en": "Fell Spirit",
+      "wiki_title": "Fell Spirit",
+      "wiki_file": "Is_fe17_fell_spirit.png",
+      "translation_key": "MSID_JobSkill_ShadowPrincess",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:d664d789-8670-56fa-972b-6eb4ba34142a",
+      "name_zh": "没有“下次”",
+      "name_en": "Not *Quite*",
+      "wiki_title": "Not *Quite*",
+      "wiki_file": "Is_fe17_not_*quite*.png",
+      "translation_key": "MSID_PrivateSkill_Zelkova",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:da1bcdc6-c804-5508-84d1-5dedbc9e831e",
+      "name_zh": "水镜",
+      "name_en": "Back at You",
+      "wiki_title": "Back at You",
+      "wiki_file": "Is_fe17_back_at_you.png",
+      "translation_key": "MSID_JobSkill_Cupido",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:dc1993d5-6a32-5a3e-bf52-b3f9998590a8",
+      "name_zh": "神龙气",
+      "name_en": "Divine Spirit",
+      "wiki_title": "Divine Spirit",
+      "wiki_file": "Is_fe17_divine_spirit.png",
+      "translation_key": "MSID_JobSkill_DragonKing",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:dec5b695-4bce-58b1-ad4c-54373b0542e1",
+      "name_zh": "神秘舞蹈",
+      "name_en": "Curious Dance",
+      "wiki_title": "Curious Dance",
+      "wiki_file": "Is_fe17_curious_dance.png",
+      "translation_key": "MSID_PrivateSkill_Seadas",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:dee54fb7-49a6-5f96-a97f-166db171e73c",
+      "name_zh": "杀人技术",
+      "name_en": "Trained to Kill",
+      "wiki_title": "Trained to Kill",
+      "wiki_file": "Is_fe17_trained_to_kill.png",
+      "translation_key": "MSID_PrivateSkill_Yunaka",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:e21081de-5afb-5101-9fd5-10db452b512e",
+      "name_zh": "肌肉增强剂",
+      "name_en": "Energized",
+      "wiki_title": "Energized",
+      "wiki_file": "Is_fe17_energized.png",
+      "translation_key": "MSID_PrivateSkill_Atie",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:eb4f79dc-82c4-526c-9443-8d961ab1d4b3",
+      "name_zh": "碧之信仰",
+      "name_en": "Verdant Faith",
+      "wiki_title": "Verdant Faith",
+      "wiki_file": "Is_fe17_verdant_faith.png",
+      "translation_key": "MSID_PrivateSkill_Clan",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:f2c758c3-3ed3-5e19-adc7-855fe9cf7446",
+      "name_zh": "努力才能",
+      "name_en": "Expertise",
+      "wiki_title": "Expertise",
+      "wiki_file": "Is_fe17_expertise.png",
+      "translation_key": "MSID_PrivateSkill_Jean",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:f9dcd5b7-06ef-5f80-8751-5d3f5d92db15",
+      "name_zh": "华炎",
+      "name_en": "Ignis",
+      "wiki_title": "Ignis",
+      "wiki_file": "Is_fe17_ignis.png",
+      "translation_key": "MSID_JobSkill_Fleurage",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:fc93e3c4-4b58-5fcf-9b7d-ca5bbf953a55",
+      "name_zh": "移动辅助",
+      "name_en": "Clear the Way",
+      "wiki_title": "Clear the Way",
+      "wiki_file": "Is_fe17_clear_the_way.png",
+      "translation_key": "MSID_JobSkill_GriffinKnight",
+      "wiki_owner": null
+    },
+    {
+      "entry_id": "skills:fcb6990c-3c17-54e7-a737-8e76d05cf86c",
+      "name_zh": "无慈悲",
+      "name_en": "Merciless",
+      "wiki_title": "Merciless",
+      "wiki_file": "Is_fe17_merciless.png",
+      "translation_key": "MSID_JobSkill_Warrior",
+      "wiki_owner": null
+    }
+  ]
+}

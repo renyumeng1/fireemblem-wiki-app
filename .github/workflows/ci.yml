@@ -80,9 +80,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/ci/offline-assets.sh read
-      - name: Check Python tooling syntax
+      - name: Check Python tooling and support source contracts
         if: steps.scope.outputs.skip != 'true'
-        run: python3 -m compileall -q tools
+        run: |
+          python3 -m pip install Pillow==12.2.0
+          python3 -m compileall -q tools
+          python3 -m unittest discover -s tools/game-data/tests -p 'test_*.py' -v
       - name: Test, lint & assemble debug
         if: steps.scope.outputs.skip != 'true'
         run: |

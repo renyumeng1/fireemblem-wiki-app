@@ -144,12 +144,16 @@ data class GamePackSocialPartner(
     val targetEntryId: String?,
     val imageAsset: String? = null,
     val note: String = "",
+    val supportEntryId: String? = null,
+    val dialogueRanks: List<String> = emptyList(),
 )
 
 data class GamePackPreferenceItem(
     val name: String,
     val targetEntryId: String? = null,
     val liked: Boolean = true,
+    val imageAsset: String? = null,
+    val artworkId: String? = null,
 )
 
 data class GamePackCharacterWikiData(
@@ -234,11 +238,41 @@ data class GamePackLostItem(
 data class SupportDialogueLine(
     val speaker: String,
     val text: String,
+    val kind: String = "speech",
+    val branchTag: String? = null,
+    val branchOption: String? = null,
+    val branchPhase: String? = null,
+    val originalText: String? = null,
+    val sourceLineId: String? = null,
+    val sourceTextSha256: String? = null,
+    val translationSha256: String? = null,
 )
 
 data class SupportRankConversation(
     val rank: String,
     val lines: List<SupportDialogueLine>,
+    val variantLabel: String? = null,
+    val sourceGroup: String? = null,
+)
+
+data class SupportDialogueTranscript(
+    val languageTag: String,
+    val languageLabel: String,
+    val conversations: List<SupportRankConversation>,
+    val sourceTitle: String,
+    val sourceUrl: String,
+    val sourceRevision: String,
+    val sourceSha256: String = "",
+    val translation: SupportTranslationInfo? = null,
+)
+
+data class SupportTranslationInfo(
+    val providerName: String,
+    val providerUrl: String,
+    val providerRevision: String,
+    val sourceLanguageTag: String,
+    val sourceSha256: String,
+    val cacheSha256: String,
 )
 
 data class GamePackEntryDetail(
@@ -493,4 +527,6 @@ interface GamePackRepository : AutoCloseable {
     fun entry(id: String): GamePackEntryDetail?
     fun highlightEntries(categoryId: String, limit: Int = 8): List<GamePackEntrySummary>
     fun suggest(query: String, categoryId: String? = null, limit: Int = 8): List<FuzzySuggestion> = emptyList()
+    fun supportTiersForCharacter(characterName: String, characterEntryId: String? = null): List<Pair<String, String>> = emptyList()
+    fun supportDialogueForCharacters(firstCharacterEntryId: String, secondCharacterEntryId: String): List<SupportDialogueTranscript> = emptyList()
 }

@@ -88,6 +88,7 @@ interface WikiRepository : AutoCloseable {
     fun supportGuide(): SupportGuideData? = null
     fun supportPairs(request: SupportPairRequest): SupportPairPage? = null
     fun supportPair(pairId: String): SupportPairDetail? = null
+    fun supportDialogueForPair(pairId: String): List<SupportDialogueTranscript> = emptyList()
     fun mechanicsGuide(): MechanicsGuideData? = null
     fun growthSimulatorCatalog(): GrowthSimulatorCatalog? = null
     fun suggest(query: String, categoryId: String? = null, limit: Int = 8): List<FuzzySuggestion> = emptyList()
