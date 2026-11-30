@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/Platform-Android%208.0%2B%20(Phone%20%26%20Tablet)-3DDC84?logo=android&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/Version-v0.3.0-B3472B" />
+  <img alt="Version" src="https://img.shields.io/badge/Version-v0.3.1-B3472B" />
   <img alt="Offline" src="https://img.shields.io/badge/Offline%20Wiki-7%2C937%20Entries%20%7C%202%2C533%20Images-1F4E79" />
   <img alt="OCR" src="https://img.shields.io/badge/On--Device%20OCR-PP--OCRv4%20(14.9%20MB)-5B4B8A" />
   <img alt="CI" src="https://img.shields.io/badge/CI-GitHub%20Actions%20Auto%20Release-2088FF?logo=githubactions&logoColor=white" />
