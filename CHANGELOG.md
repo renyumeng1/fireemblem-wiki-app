@@ -1,5 +1,77 @@
 # 更新日志（Changelog）
 
+## [0.3.4] - 2026-12-01
+
+### 三作角色并排对比
+- 三部作品（《万缕千丝》《风花雪月》《Engage》）全面接入同作角色并排对比，解除 3 人上限，支持任意人数同时对比；选人弹窗支持连续多选与即时增删。
+- 对比页拆分为「属性」「特技与资质」「可学技能」三个子视图，采用固定左列与同步横滑表头设计，置顶角色栏点击头像切换基准，底部独立提供「详情」与移除操作，并保留原版详情返回栈。
+- 「差异速览」横向芯片直接展示领先角色头像（并列显示双头像）与差值，点击即可定位并高亮对应属性行；支持星标关注（每组最多 3 项）、只看差异、百分点差值（`pt`）、合计行与未收录项显式标注。
+- 「可学技能」改用类别筛选芯片与 N 人对齐矩阵表，左列展示技能图标与名称（点击直达技能详情），右侧逐列对照 `✓` / 习得条件与射程 / `—`，支持「只看差异」「隐藏通用/纹章士」与关键词搜索。
+
+### 实机界面预览
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/23_v034_catalog_entry_strip_tablet.png" alt="角色图鉴入口与底部已选 N 人快捷条" width="360" /><br />
+      <b>全作统一入口与「已选 N 人」快捷条</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/24_v034_picker_multiselect_tablet.png" alt="连续多选对比角色弹窗" width="360" /><br />
+      <b>无人数上限的连续多选选人器</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/25_v034_fw_4char_stats_tablet.png" alt="万缕千丝 4 人属性并排对比与带头像差异速览" width="360" /><br />
+      <b>《万缕千丝》4 人并排对比 · 属性表与头像速览</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/26_v034_fw_focused_diff_only_tablet.png" alt="重点关注星标与只看差异模式" width="360" /><br />
+      <b>星标「重点关注（2/3）」与「只看差异」过滤</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/27_v034_fw_growth_pp_tablet.png" alt="个人成长率百分点差值与合计行" width="360" /><br />
+      <b>个人成长百分点差值（pt）与合计行</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/28_v034_fw_4char_skills_matrix_tablet.png" alt="可学技能类别筛选与 N 人对齐矩阵表" width="360" /><br />
+      <b>可学技能差异 · 类别筛选与 N 人矩阵对照</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/29_v034_th_4char_traits_tablet.png" alt="风花雪月 4 人个人特技与武器资质同步横滑对照" width="360" /><br />
+      <b>《风花雪月》4 人特技与武器资质矩阵</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/30_v034_th_missing_caps_tablet.png" alt="风花雪月能力上限未收录显式缺口提示" width="360" /><br />
+      <b>《风花雪月》「上限修正 · 未收录」诚实缺口提示</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/31_v034_engage_caps_gap_tablet.png" alt="Engage 能力上限修正含 DLC 角色拉法尔未收录" width="360" /><br />
+      <b>《Engage》能力上限与单角缺口（「已录最高」）</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/32_v034_engage_4char_dark_tablet.png" alt="深色主题 Engage 4 人属性并排对比" width="360" /><br />
+      <b>深色主题 · 《Engage》4 人同屏对比</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/33_v034_engage_4char_skills_dark_tablet.png" alt="深色主题 Engage 4 人可学技能矩阵" width="360" /><br />
+      <b>深色主题 · 《Engage》可学技能矩阵</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/34_v034_narrow_phone_4char_stats.png" alt="窄屏大字模式下 4 人属性对比同步横滑" width="360" /><br />
+      <b>360dp / 1.3× 大字自适应同步横滑表</b>
+    </td>
+  </tr>
+</table>
+
 ## [0.3.3] - 2026-11-30
 
 ### 角色查阅与支援体验

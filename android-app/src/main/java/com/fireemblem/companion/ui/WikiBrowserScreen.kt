@@ -48,6 +48,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fireemblem.companion.content.CompanionGame
+import com.fireemblem.companion.content.ComparisonSelectionEvent
 import com.fireemblem.companion.content.WikiCharacterLearningData
 import com.fireemblem.companion.content.WikiEntry
 import com.fireemblem.companion.content.WikiFieldOptions
@@ -125,10 +127,21 @@ internal fun WikiCatalogScreen(
     onOpenJournal: () -> Unit = {},
     onOpenTierList: () -> Unit = {},
     onOpenRouteMerge: (String) -> Unit = {},
+    externalComparisonState: CharacterComparisonDraft? = null,
+    onComparisonStateChange: ((CharacterComparisonDraft) -> Unit)? = null,
 ) {
     var compared by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var history by rememberSaveable(selectedCategoryId, query, navigationSession) { mutableStateOf(arrayListOf<String>()) }
     var compareOpen by rememberSaveable { mutableStateOf(false) }
+    var localComparisonDraft by rememberSaveable(stateSaver = characterComparisonDraftSaver) {
+        mutableStateOf(CharacterComparisonDraft())
+    }
+    val charComparisonDraft = externalComparisonState ?: localComparisonDraft
+    val updateCharComparison: (CharacterComparisonDraft) -> Unit = { next ->
+        if (onComparisonStateChange != null) onComparisonStateChange(next)
+        else localComparisonDraft = next
+    }
+    var comparisonDetailStack by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var message by remember { mutableStateOf<String?>(null) }
     val detailStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val browseStates = rememberSaveable(saver = wikiCategoryBrowseMapSaver) { mutableStateMapOf() }
@@ -156,16 +169,40 @@ internal fun WikiCatalogScreen(
         }
     }
     val addComparison: (String) -> Unit = { id ->
-        when {
-            id in compared -> message = "已加入比较，可查看比较或继续添加（最多 3 项）。"
-            compared.isNotEmpty() && compared.first().substringBefore(':') != id.substringBefore(':') ->
-                message = "请选择同一分类的条目进行比较，或先清空比较。"
-            compared.size >= 3 -> compareOpen = true
-            else -> {
-                compared = ArrayList(compared + id)
-                compareOpen = compared.size >= 2
+        if (id.startsWith("characters:")) {
+            val selection = charComparisonDraft.toSelection(CompanionGame.FORTUNES_WEAVE.id)
+            val mutation = selection.add(CompanionGame.FORTUNES_WEAVE.id, id)
+            when (mutation.event) {
+                ComparisonSelectionEvent.ALREADY_SELECTED -> {
+                    message = "该角色已在对比名单中，可直接查看对比或继续添加其他角色。"
+                }
+                ComparisonSelectionEvent.ADDED -> {
+                    message = null
+                    updateCharComparison(
+                        charComparisonDraft.withSelection(
+                            selection = mutation.selection,
+                            open = mutation.selection.orderedIds.size >= 2,
+                        ),
+                    )
+                }
+                else -> Unit
+            }
+        } else {
+            when {
+                id in compared -> message = "已加入比较，可查看比较或继续添加（最多 3 项）。"
+                compared.isNotEmpty() && compared.first().substringBefore(':') != id.substringBefore(':') ->
+                    message = "请选择同一分类的条目进行比较，或先清空比较。"
+                compared.size >= 3 -> compareOpen = true
+                else -> {
+                    compared = ArrayList(compared + id)
+                    compareOpen = compared.size >= 2
+                }
             }
         }
+    }
+    val openCharacterComparison: () -> Unit = {
+        comparisonDetailStack = arrayListOf()
+        updateCharComparison(charComparisonDraft.copy(isOpen = true))
     }
     val entryBackLabel = when {
         history.isNotEmpty() -> "返回上一级"
@@ -173,95 +210,147 @@ internal fun WikiCatalogScreen(
         selectedCategoryId != null -> "返回${repository.catalog.categories.firstOrNull { it.id == selectedCategoryId }?.title ?: "图鉴列表"}"
         else -> "返回搜索结果"
     }
-    Column(Modifier.fillMaxSize()) {
-        if (compared.isNotEmpty()) Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            shape = MaterialTheme.shapes.large,
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    if (charComparisonDraft.isOpen) {
+        if (comparisonDetailStack.isNotEmpty()) {
+            val stackEntryId = comparisonDetailStack.last()
+            WikiCatalogPane(
+                repository = repository,
+                query = "",
+                selectedCategoryId = stackEntryId.substringBefore(':'),
+                selectedEntryId = stackEntryId,
+                onQueryChange = {},
+                onOpenCategory = {},
+                onOpenEntry = { nextId ->
+                    if (nextId != stackEntryId) {
+                        comparisonDetailStack = ArrayList(comparisonDetailStack + nextId)
+                    }
+                },
+                onBackToCategories = { comparisonDetailStack = arrayListOf() },
+                onCloseEntry = { comparisonDetailStack = ArrayList(comparisonDetailStack.dropLast(1)) },
+                onCompare = addComparison,
+                modifier = Modifier.fillMaxSize(),
+                showHeading = false,
+                handleBack = true,
+                entryBackLabel = if (comparisonDetailStack.size > 1) "返回上一级" else "返回角色对比",
+                detailStateHolder = detailStates,
+                onOpenJournal = onOpenJournal,
+                onOpenTierList = onOpenTierList,
+                onOpenRouteMerge = onOpenRouteMerge,
+            )
+        } else {
+            CharacterComparisonScreen(
+                game = CompanionGame.FORTUNES_WEAVE,
+                draft = charComparisonDraft,
+                onDraftChange = updateCharComparison,
+                onClose = { updateCharComparison(charComparisonDraft.copy(isOpen = false)) },
+                onOpenEntry = { targetId ->
+                    comparisonDetailStack = arrayListOf(targetId)
+                },
+                wikiRepository = repository,
+            )
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            CharacterComparisonSelectionBar(
+                game = CompanionGame.FORTUNES_WEAVE,
+                draft = charComparisonDraft,
+                wikiRepository = repository,
+                onOpenComparison = openCharacterComparison,
+                onClear = {
+                    val cleared = charComparisonDraft.toSelection(CompanionGame.FORTUNES_WEAVE.id).clear().selection
+                    updateCharComparison(charComparisonDraft.withSelection(cleared, open = false))
+                },
+            )
+            if (compared.isNotEmpty()) Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = MaterialTheme.shapes.large,
             ) {
-                Text("已选 ${compared.size}/3 条", Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    style = MaterialTheme.typography.labelLarge.tabularNumbers())
-                TextButton(onClick = { compareOpen = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("查看比较")
-                }
-                TextButton(onClick = { compared = arrayListOf(); compareOpen = false },
-                    modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("清空")
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("已选 ${compared.size}/3 条", Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        style = MaterialTheme.typography.labelLarge.tabularNumbers())
+                    TextButton(onClick = { compareOpen = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("查看比较")
+                    }
+                    TextButton(onClick = { compared = arrayListOf(); compareOpen = false },
+                        modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("清空")
+                    }
                 }
             }
-        }
-        message?.let { text ->
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                color = MaterialTheme.colorScheme.tertiaryContainer,
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                TextButton(onClick = { message = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(text, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            message?.let { text ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    TextButton(onClick = { message = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(text, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                    }
                 }
             }
-        }
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val wide = maxWidth >= 720.dp
-            val catalogWeight = if (wide && selectedEntryId == null) 0.62f else 0.46f
-            Row(Modifier.fillMaxSize()) {
-                WikiCatalogPane(repository, query, selectedCategoryId, if (wide) null else selectedEntryId,
-                    onQueryChange = {
-                        history = arrayListOf()
-                        browseStates[browseKey] = currentBrowseState.copy(pageIndex = 0)
-                        onQueryChange(it)
-                    },
-                    onOpenCategory = { history = arrayListOf(); onOpenCategory(it) },
-                    onOpenEntry = if (wide) openFromList else openLinked,
-                    onBackToCategories = { history = arrayListOf(); onBackToCategories() },
-                    onCloseEntry = close, onCompare = addComparison,
-                    modifier = Modifier.weight(if (wide) catalogWeight else 1f),
-                    handleBack = !wide || selectedEntryId == null,
-                    entryBackLabel = entryBackLabel,
-                    detailStateHolder = detailStates,
-                    categoryBackLabel = categoryBackLabel,
-                    onOpenJournal = onOpenJournal,
-                    onOpenTierList = onOpenTierList,
-                    onOpenRouteMerge = onOpenRouteMerge,
-                    externalBrowseState = currentBrowseState,
-                    onBrowseStateChange = updateBrowseState,
-                )
-                if (wide) {
-                    Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                    if (selectedEntryId == null) Column(
-                        Modifier.weight(1f - catalogWeight).fillMaxHeight().padding(28.dp),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(24.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("离线图鉴", style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.primary)
-                                Text("打开任一条资料，查看图片、关键属性与相关内容。",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    } else WikiCatalogPane(repository, query, selectedCategoryId, selectedEntryId,
-                        onQueryChange, onOpenCategory, openLinked, onBackToCategories, close, addComparison,
-                        modifier = Modifier.weight(1f - catalogWeight), showHeading = false,
-                        entryBackLabel = entryBackLabel, detailStateHolder = detailStates,
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val wide = maxWidth >= 720.dp
+                val catalogWeight = if (wide && selectedEntryId == null) 0.62f else 0.46f
+                Row(Modifier.fillMaxSize()) {
+                    WikiCatalogPane(repository, query, selectedCategoryId, if (wide) null else selectedEntryId,
+                        onQueryChange = {
+                            history = arrayListOf()
+                            browseStates[browseKey] = currentBrowseState.copy(pageIndex = 0)
+                            onQueryChange(it)
+                        },
+                        onOpenCategory = { history = arrayListOf(); onOpenCategory(it) },
+                        onOpenEntry = if (wide) openFromList else openLinked,
+                        onBackToCategories = { history = arrayListOf(); onBackToCategories() },
+                        onCloseEntry = close, onCompare = addComparison,
+                        modifier = Modifier.weight(if (wide) catalogWeight else 1f),
+                        handleBack = !wide || selectedEntryId == null,
+                        entryBackLabel = entryBackLabel,
+                        detailStateHolder = detailStates,
                         categoryBackLabel = categoryBackLabel,
                         onOpenJournal = onOpenJournal,
                         onOpenTierList = onOpenTierList,
                         onOpenRouteMerge = onOpenRouteMerge,
                         externalBrowseState = currentBrowseState,
-                        onBrowseStateChange = updateBrowseState)
+                        onBrowseStateChange = updateBrowseState,
+                        onOpenCharacterComparison = openCharacterComparison,
+                    )
+                    if (wide) {
+                        Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                        if (selectedEntryId == null) Column(
+                            Modifier.weight(1f - catalogWeight).fillMaxHeight().padding(28.dp),
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(24.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("离线图鉴", style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.primary)
+                                    Text("打开任一条资料，查看图片、关键属性与相关内容。",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        } else WikiCatalogPane(repository, query, selectedCategoryId, selectedEntryId,
+                            onQueryChange, onOpenCategory, openLinked, onBackToCategories, close, addComparison,
+                            modifier = Modifier.weight(1f - catalogWeight), showHeading = false,
+                            entryBackLabel = entryBackLabel, detailStateHolder = detailStates,
+                            categoryBackLabel = categoryBackLabel,
+                            onOpenJournal = onOpenJournal,
+                            onOpenTierList = onOpenTierList,
+                            onOpenRouteMerge = onOpenRouteMerge,
+                            externalBrowseState = currentBrowseState,
+                            onBrowseStateChange = updateBrowseState)
+                    }
                 }
             }
         }

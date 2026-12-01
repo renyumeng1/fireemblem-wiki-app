@@ -35,6 +35,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Book
@@ -86,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fireemblem.companion.content.CharacterDetailLayoutEngine
 import com.fireemblem.companion.content.CompanionGame
+import com.fireemblem.companion.content.ComparisonSelectionEvent
 import com.fireemblem.companion.content.GamePackRelation
 import com.fireemblem.companion.content.GamePackAdviceQuestion
 import com.fireemblem.companion.content.GamePackCategory
@@ -327,10 +329,22 @@ internal fun GamePackCatalogScreen(
     onBackToCategories: () -> Unit,
     onCloseEntry: () -> Unit,
     categoryBackLabel: String = "全部分类",
+    externalComparisonState: CharacterComparisonDraft? = null,
+    onComparisonStateChange: ((CharacterComparisonDraft) -> Unit)? = null,
 ) {
     var history by rememberSaveable(game.id, selectedCategoryId, query) { mutableStateOf(arrayListOf<String>()) }
     var filterByCategory by rememberSaveable(game.id) { mutableStateOf(mapOf<String, String>()) }
     var pageByCategory by rememberSaveable(game.id) { mutableStateOf(mapOf<String, Int>()) }
+    var localComparisonDraft by rememberSaveable(game.id, stateSaver = characterComparisonDraftSaver) {
+        mutableStateOf(CharacterComparisonDraft())
+    }
+    val charComparisonDraft = externalComparisonState ?: localComparisonDraft
+    val updateCharComparison: (CharacterComparisonDraft) -> Unit = { next ->
+        if (onComparisonStateChange != null) onComparisonStateChange(next)
+        else localComparisonDraft = next
+    }
+    var comparisonMessage by remember(game.id) { mutableStateOf<String?>(null) }
+    var comparisonDetailStack by rememberSaveable(game.id) { mutableStateOf(arrayListOf<String>()) }
     val catKey = selectedCategoryId ?: "_search_"
     val selectedFilterGroup = filterByCategory[catKey]
     val pageIndex = pageByCategory[catKey] ?: 0
@@ -354,80 +368,163 @@ internal fun GamePackCatalogScreen(
             onOpenEntry(previous)
         }
     }
+    val addComparison: (String) -> Unit = { id ->
+        val selection = charComparisonDraft.toSelection(game.id)
+        val mutation = selection.add(game.id, id)
+        when (mutation.event) {
+            ComparisonSelectionEvent.ALREADY_SELECTED -> {
+                comparisonMessage = "该角色已在对比名单中，可直接查看对比或继续添加其他角色。"
+            }
+            ComparisonSelectionEvent.ADDED -> {
+                comparisonMessage = null
+                updateCharComparison(
+                    charComparisonDraft.withSelection(
+                        selection = mutation.selection,
+                        open = mutation.selection.orderedIds.size >= 2,
+                    ),
+                )
+            }
+            else -> Unit
+        }
+    }
+    val openCharacterComparison: () -> Unit = {
+        comparisonDetailStack = arrayListOf()
+        updateCharComparison(charComparisonDraft.copy(isOpen = true))
+    }
     val activeCategory = repository.catalog.categories.firstOrNull { it.id == selectedCategoryId }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 720.dp
-        val leftWeight = if (wide && selectedEntryId == null) 0.6f else 0.44f
-        val detailBackLabel = when {
-            history.isNotEmpty() -> "返回上一级"
-            wide -> "关闭详情"
-            activeCategory != null -> "返回${activeCategory.title}"
-            else -> "返回列表"
-        }
-        if (wide && selectedEntryId != null) {
-            BackHandler(onBack = closeEntry)
-        }
-        Row(Modifier.fillMaxSize()) {
-            GamePackCatalogListPane(
+    if (charComparisonDraft.isOpen) {
+        if (comparisonDetailStack.isNotEmpty()) {
+            val currentDetailId = comparisonDetailStack.last()
+            BackHandler {
+                comparisonDetailStack = ArrayList(comparisonDetailStack.dropLast(1))
+            }
+            detailStates.SaveableStateProvider("cmp:$currentDetailId") {
+                GamePackDetailLoaderPane(
+                    game = game,
+                    repository = repository,
+                    entryId = currentDetailId,
+                    onOpenEntry = { nextId ->
+                        if (nextId != currentDetailId) {
+                            comparisonDetailStack = ArrayList(comparisonDetailStack + nextId)
+                        }
+                    },
+                    onCloseEntry = { comparisonDetailStack = ArrayList(comparisonDetailStack.dropLast(1)) },
+                    backLabel = if (comparisonDetailStack.size > 1) "返回上一级" else "返回角色对比",
+                    onCompare = addComparison,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        } else {
+            CharacterComparisonScreen(
                 game = game,
-                repository = repository,
-                query = query,
-                selectedCategoryId = selectedCategoryId,
-                selectedEntryId = if (wide) null else selectedEntryId,
-                selectedFilterGroup = selectedFilterGroup,
-                pageIndex = pageIndex,
-                onSelectFilterGroup = { next ->
-                    filterByCategory = if (next == null) {
-                        filterByCategory - catKey
-                    } else {
-                        filterByCategory + (catKey to next)
-                    }
-                    pageByCategory = pageByCategory + (catKey to 0)
-                },
-                onPageChange = { nextPage ->
-                    pageByCategory = pageByCategory + (catKey to nextPage.coerceAtLeast(0))
-                },
-                onQueryChange = {
-                    history = arrayListOf()
-                    pageByCategory = pageByCategory + (catKey to 0)
-                    onQueryChange(it)
-                },
-                onOpenCategory = { history = arrayListOf(); onOpenCategory(it) },
-                onOpenEntryFromList = openFromList,
-                onOpenLinkedEntry = openLinked,
-                onBackToCategories = { history = arrayListOf(); onBackToCategories() },
-                onCloseEntry = closeEntry,
-                categoryBackLabel = categoryBackLabel,
-                detailBackLabel = detailBackLabel,
-                detailStates = detailStates,
-                modifier = Modifier.weight(if (wide) leftWeight else 1f),
+                draft = charComparisonDraft,
+                onDraftChange = updateCharComparison,
+                onClose = { updateCharComparison(charComparisonDraft.copy(isOpen = false)) },
+                onOpenEntry = { targetId -> comparisonDetailStack = arrayListOf(targetId) },
+                gamePackRepository = repository,
             )
-            if (wide) {
-                Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                if (selectedEntryId == null) {
-                    Column(
-                        Modifier.weight(1f - leftWeight).fillMaxHeight().padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        EditorialCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("${game.shortTitle} 百科详情区", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                                Text("点击左侧任一角色、职业或装备条目，查看分档属性面板、可学技能矩阵与支援/好感资料。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            CharacterComparisonSelectionBar(
+                game = game,
+                draft = charComparisonDraft,
+                gamePackRepository = repository,
+                onOpenComparison = openCharacterComparison,
+                onClear = {
+                    val cleared = charComparisonDraft.toSelection(game.id).clear().selection
+                    updateCharComparison(charComparisonDraft.withSelection(cleared, open = false))
+                },
+            )
+            comparisonMessage?.let { text ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    TextButton(onClick = { comparisonMessage = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(text, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                    }
+                }
+            }
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val wide = maxWidth >= 720.dp
+                val leftWeight = if (wide && selectedEntryId == null) 0.6f else 0.44f
+                val detailBackLabel = when {
+                    history.isNotEmpty() -> "返回上一级"
+                    wide -> "关闭详情"
+                    activeCategory != null -> "返回${activeCategory.title}"
+                    else -> "返回列表"
+                }
+                if (wide && selectedEntryId != null) {
+                    BackHandler(onBack = closeEntry)
+                }
+                Row(Modifier.fillMaxSize()) {
+                    GamePackCatalogListPane(
+                        game = game,
+                        repository = repository,
+                        query = query,
+                        selectedCategoryId = selectedCategoryId,
+                        selectedEntryId = if (wide) null else selectedEntryId,
+                        selectedFilterGroup = selectedFilterGroup,
+                        pageIndex = pageIndex,
+                        onSelectFilterGroup = { next ->
+                            filterByCategory = if (next == null) {
+                                filterByCategory - catKey
+                            } else {
+                                filterByCategory + (catKey to next)
+                            }
+                            pageByCategory = pageByCategory + (catKey to 0)
+                        },
+                        onPageChange = { nextPage ->
+                            pageByCategory = pageByCategory + (catKey to nextPage.coerceAtLeast(0))
+                        },
+                        onQueryChange = {
+                            history = arrayListOf()
+                            pageByCategory = pageByCategory + (catKey to 0)
+                            onQueryChange(it)
+                        },
+                        onOpenCategory = { history = arrayListOf(); onOpenCategory(it) },
+                        onOpenEntryFromList = openFromList,
+                        onOpenLinkedEntry = openLinked,
+                        onBackToCategories = { history = arrayListOf(); onBackToCategories() },
+                        onCloseEntry = closeEntry,
+                        categoryBackLabel = categoryBackLabel,
+                        detailBackLabel = detailBackLabel,
+                        detailStates = detailStates,
+                        onCompare = addComparison,
+                        onOpenCharacterComparison = openCharacterComparison,
+                        modifier = Modifier.weight(if (wide) leftWeight else 1f),
+                    )
+                    if (wide) {
+                        Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                        if (selectedEntryId == null) {
+                            Column(
+                                Modifier.weight(1f - leftWeight).fillMaxHeight().padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                EditorialCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("${game.shortTitle} 百科详情区", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                                        Text("点击左侧任一角色、职业或装备条目，查看分档属性面板、可学技能矩阵与支援/好感资料。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        } else {
+                            detailStates.SaveableStateProvider(selectedEntryId) {
+                                GamePackDetailLoaderPane(
+                                    game = game,
+                                    repository = repository,
+                                    entryId = selectedEntryId,
+                                    onOpenEntry = openLinked,
+                                    onCloseEntry = closeEntry,
+                                    backLabel = detailBackLabel,
+                                    onCompare = addComparison,
+                                    modifier = Modifier.weight(1f - leftWeight),
+                                )
                             }
                         }
-                    }
-                } else {
-                    detailStates.SaveableStateProvider(selectedEntryId) {
-                        GamePackDetailLoaderPane(
-                            game = game,
-                            repository = repository,
-                            entryId = selectedEntryId,
-                            onOpenEntry = openLinked,
-                            onCloseEntry = closeEntry,
-                            backLabel = detailBackLabel,
-                            modifier = Modifier.weight(1f - leftWeight),
-                        )
                     }
                 }
             }
@@ -455,6 +552,8 @@ private fun GamePackCatalogListPane(
     categoryBackLabel: String,
     detailBackLabel: String,
     detailStates: androidx.compose.runtime.saveable.SaveableStateHolder,
+    onCompare: ((String) -> Unit)? = null,
+    onOpenCharacterComparison: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val filterOptions by produceState<List<GamePackFilterOption>>(emptyList(), repository, selectedCategoryId) {
@@ -493,6 +592,7 @@ private fun GamePackCatalogListPane(
                 onOpenEntry = onOpenLinkedEntry,
                 onCloseEntry = onCloseEntry,
                 backLabel = detailBackLabel,
+                onCompare = onCompare,
                 modifier = modifier,
             )
         }
@@ -528,6 +628,17 @@ private fun GamePackCatalogListPane(
                 )
                 activeCategory?.let {
                     Text("${it.recordCount} 条记录", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (selectedCategoryId == "characters" && onOpenCharacterComparison != null) {
+                OutlinedButton(
+                    onClick = onOpenCharacterComparison,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("catalog-open-character-comparison"),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.CompareArrows, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("角色对比", maxLines = 1)
                 }
             }
         }
@@ -749,6 +860,7 @@ private fun GamePackDetailLoaderPane(
     onOpenEntry: (String) -> Unit,
     onCloseEntry: () -> Unit,
     backLabel: String,
+    onCompare: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val detail by produceState<GamePackEntryDetail?>(null, repository, entryId) {
@@ -767,6 +879,7 @@ private fun GamePackDetailLoaderPane(
             onOpenEntry = onOpenEntry,
             onCloseEntry = onCloseEntry,
             backLabel = backLabel,
+            onCompare = onCompare?.let { cmp -> { cmp(current.summary.id) } },
             modifier = modifier,
         )
         return
@@ -952,6 +1065,7 @@ private fun GamePackCharacterWikiHub(
     onOpenEntry: (String) -> Unit,
     onCloseEntry: () -> Unit,
     backLabel: String,
+    onCompare: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val hasSkills = wiki.skillTracks.isNotEmpty()
@@ -1512,6 +1626,16 @@ private fun GamePackCharacterWikiHub(
                                     Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
+                        }
+                    }
+                    if (onCompare != null) {
+                        OutlinedButton(
+                            onClick = onCompare,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("game-pack-add-compare"),
+                        ) {
+                            Icon(Icons.AutoMirrored.Outlined.CompareArrows, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("加入比较")
                         }
                     }
                 }

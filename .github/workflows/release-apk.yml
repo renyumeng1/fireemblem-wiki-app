@@ -231,6 +231,7 @@ jobs:
           SHORT_SHA: ${{ steps.meta.outputs.short_sha }}
           EXTRA_NOTES: ${{ github.event.inputs.release_notes_extra }}
           ASSETS_DIR: ${{ env.PREBUILT_ASSETS_DIR }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -259,6 +260,22 @@ jobs:
               m = pattern.search(text)
               if m:
                   changelog_section = m.group(1).strip()
+
+          # Rewrite relative repository screenshot links into immutable tag-pinned raw GitHub URLs
+          # so GitHub Releases render inline previews cleanly.
+          repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+          if changelog_section and repo:
+              raw_prefix = f"https://raw.githubusercontent.com/{repo}/{tag}/docs/screenshots/"
+              changelog_section = re.sub(
+                  r'src=["\']docs/screenshots/([^"\']+)["\']',
+                  lambda m: f'src="{raw_prefix}{m.group(1)}"',
+                  changelog_section,
+              )
+              changelog_section = re.sub(
+                  r'\]\(docs/screenshots/([^)]+)\)',
+                  lambda m: f']({raw_prefix}{m.group(1)})',
+                  changelog_section,
+              )
 
           # 2. Collect commit messages since PREV_TAG (excluding PREV_TAG == TAG)
           rev_range = f"{prev_tag}..HEAD" if prev_tag and prev_tag != tag else "-n 12 HEAD"
