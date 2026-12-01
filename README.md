@@ -8,7 +8,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/Platform-Android%208.0%2B%20(Phone%20%26%20Tablet)-3DDC84?logo=android&logoColor=white" />
   <img alt="Version" src="https://img.shields.io/badge/Version-v0.3.3-B3472B" />
-  <img alt="Offline" src="https://img.shields.io/badge/Offline%20Wiki-7%2C937%20Entries%20%7C%202%2C585%20Wiki%20Images-1F4E79" />
+  <img alt="Offline" src="https://img.shields.io/badge/Offline%20Wiki-7%2C937%20Entries%20%7C%202%2C585%20Images-1F4E79" />
   <img alt="OCR" src="https://img.shields.io/badge/On--Device%20OCR-PP--OCRv4%20(14.9%20MB)-5B4B8A" />
   <img alt="CI" src="https://img.shields.io/badge/CI-GitHub%20Actions%20Auto%20Release-2088FF?logo=githubactions&logoColor=white" />
   <a href="https://github.com/renyumeng1/fireemblem-wiki-app/releases"><img alt="Release Downloads" src="https://img.shields.io/github/downloads/renyumeng1/fireemblem-wiki-app/total?label=Release%20Downloads&amp;logo=github&amp;color=2088FF" /></a>
@@ -26,7 +26,7 @@
 | **战策参谋（AI + 离线三作规划）** | 支持多模型配置（主对话 / 记忆压缩分轨路由）、自动记忆与上下文压缩、Markdown 表格与图鉴引用；**不配 API Key 也可离线使用三作规划器**。规划出的《万缕千丝》转职分档方案可**一键直接导入角色个人培养计划**逐步打卡 | 已完成 |
 | **乱数反推与 99 级养成工作台** | 录入 4 次升级即可通过 GPU Compute Shader / 多核 CPU 定位种子，预览至 Lv.99 的每次跳点与考试门槛、同种子换职对比、手动编排/导入个人培养计划并逐步打卡 | 已完成 |
 | **三作离线图鉴与模糊搜索** | 内置《万缕千丝》《风花雪月》《Engage》合计 62 分类 7,937 条离线词条与 2,585 张图鉴配图，全站模糊联想下拉搜索、头像视觉筛选与阅读位置记忆 | 已完成 |
-| **角色页排序与支援查阅** | 三作角色页签与内容支持拖动排序，按作品保存后即时生效；礼物与料理偏好对齐显示，接入原版礼物图像；支援默认中文、按等级展开，保留原文、加成与解锁条件；Engage 技能与资质采用对应游戏图标 | v0.3.3 |
+| **角色页自定义排序与双语支援** | 三作角色详情支持按作品拖动调整页签和区块顺序并即时保存；礼物与料理偏好对齐排版，三作礼物接入原版图标，《Engage》补齐个人/兵种特技与武器资质原版图标；支援对话默认展示中文并按等级折叠，保留原文切换、双方加成与解锁条件 | 已完成 |
 | **攻略百科、成长模拟与私人梯度榜** | 四线任务清单、时间轴、用餐三人搭配、礼物/支援/逗鸟/种植/复兴/剧场/防剧透结局、多阶段成长模拟器、私人梯度榜 | 已完成 |
 | **多存档与加密 WebDAV 同步** | 多周目存档隔离、DAG 修订历史与冲突提示、口令加密本地备份、端到端加密 WebDAV 同步 | 已完成 |
 | **《万缕千丝》离线世界地图** | 已支持 5 篇章地形底图缩放浏览、点位分类筛选与文字搜索、探索进度打卡、基于当前路网的基础起终点路线估算与 PNG 导出 | **持续完善中**（剧情动态封锁与更细粒度的地图联动仍在迭代） |
@@ -35,7 +35,7 @@
 
 ## 全功能实机与模拟器界面一览
 
-以下界面来自 Android 手机与平板模拟器，以及 **v0.3.3 新增的 8 张平板实机截图**（暖白浅色主题）。新版角色页展示集中在第四节。
+以下 **45 张截图** 均为暖白浅色主题下的真实运行画面，包含 **37 张手机与平板模拟器截图**，以及 **v0.3.3 新增的 8 张平板实机截图**（集中展示在第四节末尾）。
 
 ### 一、多线培养对比 × Switch 截屏本地 OCR 批量识别
 
@@ -142,11 +142,11 @@
   </tr>
 </table>
 
-### 四、三作全离线图鉴与角色详情深度功能（v0.3.3 更新）
+### 四、三作全离线图鉴与角色详情深度功能
 
-三部作品的角色详情页提供**初始属性 / 成长率 / 上限修正分位评级、结构化可学技能矩阵（支持筛选角色专属 / 隐藏通用或纹章士传授 / 搜索）、支援对象与属性补正、礼物餐饮偏好、立绘多造型切换**等功能。三作均已提供基础角色对比，v0.3.4 将统一界面并增强数值优势与技能差异展示。
+三部作品的角色详情页都不只是静态词条，而是内置了**初始属性 / 成长率 / 上限修正分位评级、结构化可学技能矩阵（支持筛选角色专属 / 隐藏通用或纹章士传授 / 搜索）、支援对象与属性补正、礼物餐饮偏好与立绘多造型切换**等完整功能；其中《万缕千丝》已支持**同作角色并排对比**（`v0.3.4` 将重做对比界面，并补齐《风花雪月》与《Engage》对比入口）。
 
-**v0.3.3 更新**：三作均可拖动调整角色页签与栏内内容，按作品保存后立即生效。支援对话默认中文、正文按等级收起，优先采用官方中文；补充机器译文注明来源，并保留原文、选项与分支。下方标注 v0.3.3 的 8 张截图展示本次实机更新。
+`v0.3.3` 主要补齐了角色页排序、原版图标与双语支援阅读：三作均可按作品拖动调整页签和栏内区块顺序；礼物与料理偏好改为对齐排版并接入原版礼物图标；《Engage》技能与武器资质换装原版游戏图标；三作支援对话统一默认显示中文并按等级折叠展开，优先采用官方中文，缺省段落提供注明来源的机器译文，并保留原文切换、选项与分支。
 
 #### 4.1 首页入口、全站模糊搜索与《万缕千丝》角色详情全功能
 
@@ -182,18 +182,11 @@
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/15_v033_character_order_tablet.png" alt="万缕千丝角色页拖动排序与保存" width="360" /><br />
-      <b>v0.3.3 · 角色页拖动排序</b><br />
-      <sub>拖动右侧手柄调整页签与栏内内容，按作品保存后立即应用、重启后保留，也可恢复默认</sub>
+      <img src="docs/screenshots/02e_fw_char_social_tablet.png" alt="万缕千丝角色好感与支援" width="480" /><br />
+      <b>《万缕千丝》角色 · 好感与支援</b><br />
+      <sub>完整 63 位支援对象头像网格（标注组合加成与对话段数），下方同步收录喜好礼物与餐饮口味</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/18_v033_fortunes_chinese_choices_tablet.png" alt="万缕千丝中文支援对话保留选项与分支" width="360" /><br />
-      <b>v0.3.3 · 中文支援与选项分支</b><br />
-      <sub>按支援等级阅读中文译文，保留选项 A/B 与分支标记，并可切换原文</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">
       <img src="docs/screenshots/02f_fw_char_stories_tablet.png" alt="万缕千丝角色逗鸟与结局" width="480" /><br />
       <b>《万缕千丝》角色 · 逗鸟问答与结局</b><br />
       <sub>角色专属逗鸟台词与推荐反应速查，下方提供防剧透结局后日谈</sub>
@@ -230,9 +223,9 @@
       <sub>展示 75 项可学特技/战技/魔法、武器初始等级与「★ 擅长 / 才能绽放」，支持隐藏通用技能与搜索</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/17_v033_three_houses_meal_tiles_tablet.png" alt="风花雪月料理偏好等宽排列与长名称显示" width="360" /><br />
-      <b>v0.3.3 · 料理偏好对齐显示</b><br />
-      <sub>菜名等宽排列、长名称完整显示；《风花雪月》与《Engage》料理图片暂缺，当前以文字展示</sub>
+      <img src="docs/screenshots/07c_3h_char_social_tablet.png" alt="风花雪月角色支援对象与好感" width="480" /><br />
+      <b>《风花雪月》角色 · 好感与支援</b><br />
+      <sub>全部支援伙伴头像卡片（点开可查阅 C/B/A 简体中文支援对话），下方收录礼物与餐厅偏好</sub>
     </td>
   </tr>
 </table>
@@ -259,40 +252,74 @@
       <sub>个人成长率分位（含体格）、角色专属能力上限正负修正色卡与入队章节/武装</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/19_v033_engage_personal_class_skills_tablet.png" alt="Engage 安娜个人特技与兵种特技的原版游戏图标" width="360" /><br />
-      <b>v0.3.3 · 原版个人与兵种特技图标</b><br />
-      <sub>安娜的「一夕致富」与兵种特技「猛击+」分别展示对应游戏图标，保留技能筛选与搜索</sub>
+      <img src="docs/screenshots/03e_engage_char_skills_tablet.png" alt="Engage 角色技能与资质矩阵" width="480" /><br />
+      <b>《Engage》角色 · 技能与天性资质</b><br />
+      <sub>固有特技 + 兵种特技 + 武器天性擅长，支持「角色专属 / 隐藏纹章士传授」筛选与搜索</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/20_v033_engage_proficiency_icons_tablet.png" alt="Engage 武器资质的原版图标与天性擅长标记" width="360" /><br />
-      <b>v0.3.3 · 原版武器资质图标</b><br />
-      <sub>弓术、短剑、魔法、杖、体术等按武器类别配原版图标，保留天性擅长与牵绊等级</sub>
+      <img src="docs/screenshots/03f_engage_char_social_tablet.png" alt="Engage 角色好感与支援补正" width="480" /><br />
+      <b>《Engage》角色 · 支援属性补正与对象</b><br />
+      <sub>顶部汇总 C/B/A/S 级支援命中/必避补正，列出全部支援对象与喜好礼物</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/16_v033_engage_gift_icons_tablet.png" alt="Engage 原版共用礼物图标与整齐排列的偏好名称" width="360" /><br />
-      <b>v0.3.3 · 原版礼物图标与对齐偏好</b><br />
-      <sub>沿用《Engage》原版共用礼物图标，喜欢/不喜欢分组，名称与图标整齐对齐</sub>
+      <img src="docs/screenshots/03b_engage_detail_tablet.png" alt="Engage 纹章士双栏详情" width="480" /><br />
+      <b>《Engage》纹章士双栏详情</b><br />
+      <sub>20 位纹章士完整登场章节、入队条件、满级牵绊属性加成与声优/技能档案</sub>
+    </td>
+  </tr>
+</table>
+
+#### 4.4 v0.3.3 平板实机展示：自定义排序、原版图标与双语支援
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/15_v033_character_order_tablet.png" alt="万缕千丝角色页拖动排序与保存" width="360" /><br />
+      <b>v0.3.3 · 角色页拖动排序</b><br />
+      <sub>拖动调整「栏目顺序」与「内容顺序」，按当前作品保存后即时生效，支持取消与恢复默认</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/18_v033_fortunes_chinese_choices_tablet.png" alt="万缕千丝中文支援对话保留选项与分支" width="360" /><br />
+      <b>v0.3.3 · 《万缕千丝》中文支援与分支</b><br />
+      <sub>按等级折叠并默认展示中文译文，保留「选项 A / B」与「分支 A」标记，可随时切回原文</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/16_v033_engage_gift_icons_tablet.png" alt="Engage 原版共用礼物图标与对齐排版" width="360" /><br />
+      <b>v0.3.3 · 《Engage》原版礼物图标与对齐排版</b><br />
+      <sub>按喜欢 / 不喜欢分组对齐展示礼物偏好，并接入《Engage》原版共用礼物图标</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/17_v033_three_houses_meal_tiles_tablet.png" alt="风花雪月料理偏好等宽排列与长名称显示" width="360" /><br />
+      <b>v0.3.3 · 《风花雪月》料理偏好对齐排版</b><br />
+      <sub>菜名等宽网格对齐、长名称完整换行显示；两作料理配图暂缺，当前以「图片暂缺」标明并以文字展示</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/19_v033_engage_personal_class_skills_tablet.png" alt="Engage 安娜个人特技与兵种特技的原版游戏图标" width="360" /><br />
+      <b>v0.3.3 · 《Engage》原版特技图标</b><br />
+      <sub>安娜「一夕致富」与兵种特技「猛击+」分别展示对应游戏原版图标，保留技能筛选与搜索</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/20_v033_engage_proficiency_icons_tablet.png" alt="Engage 武器资质的原版图标与天性擅长标记" width="360" /><br />
+      <b>v0.3.3 · 《Engage》原版武器资质图标</b><br />
+      <sub>弓术、短剑、魔法、杖、体术等按武器类别配齐原版图标，同步标记「天生 / 天性擅长」与牵绊等级</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="docs/screenshots/21_v033_engage_chinese_support_collapsed_tablet.png" alt="Engage 琉尔与孤雷葛里中文支援默认收起并标明翻译来源" width="360" /><br />
-      <b>v0.3.3 · 中文支援默认收起</b><br />
-      <sub>琉尔（男）× 孤雷葛里 DLC 支援默认选择中文译文，标明混元本地翻译与英文来源，按等级点击展开</sub>
+      <b>v0.3.3 · 中文支援默认折叠与来源标注</b><br />
+      <sub>琉尔（男）× 孤雷葛里 DLC 支援默认选为中文并折叠正文，注明「混元本地翻译」与英语来源，支持展开双方支援加成</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/22_v033_engage_chinese_support_expanded_tablet.png" alt="Engage 琉尔与孤雷葛里展开后的中文支援对话" width="360" /><br />
-      <b>v0.3.3 · 展开阅读中文对话</b><br />
-      <sub>展开后按说话人阅读完整正文，保留英语原文切换与支援等级选择</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">
-      <img src="docs/screenshots/03b_engage_detail_tablet.png" alt="Engage 纹章士双栏详情" width="760" /><br />
-      <b>《Engage》纹章士双栏详情</b><br />
-      <sub>20 位纹章士完整登场章节、入队条件、满级牵绊属性加成与声优/技能档案</sub>
+      <b>v0.3.3 · 展开阅读双语支援正文</b><br />
+      <sub>点击展开后按说话人分段显示完整对话，顶部可切换 C / B / A / S 级与英语原文</sub>
     </td>
   </tr>
 </table>
@@ -431,14 +458,12 @@ GitHub Actions 构建机每次运行都是全新临时环境。若未配置固�
 - [x] **v0.2**：战策参谋多模型分轨路由与自动记忆/压缩、全站模糊搜索与视觉头像筛选、阅读滚动位置还原、《万缕千丝》转职分档方案（前期门控 + `需考试解锁` + 一键导入角色个人培养计划）、《风花雪月》精确 2 点保底重抽与考证蹭保底规划、《Engage》固定成长推算器。
 - [x] **v0.3**：《风花雪月》课堂教导问答 + 烦恼信箱 + 全 40 名角色（含灰狼 DLC / 锥里察 / 安娜 / 蕾雅）茶会指南；《Engage》25 分类图鉴与 9 大详情 Hub 全面重构（纹章士 3 分栏、牵绊戒指 S/A/B/C 切换、外传与邪龙之章、40 主厨 + 47 前缀料理、刻印/投资/井掉落），以及 GitHub Actions 版本化 Release 与自动功能更新日志。
 - [x] **v0.3.2**：调整《万缕千丝》角色详情「好感与支援」为礼物偏好 → 料理偏好 → 支援对象（默认收起）并支持各子栏独立折叠，补全实机回归测试与版号同步。
-- [x] **v0.3.3**：三作角色页签与栏内内容支持拖动排序、按作品保存后立即生效与恢复默认；礼物/料理偏好对齐排版，接入原版礼物图像及《Engage》个人特技、兵种特技与 8 类武器资质图标；支援默认中文并按等级收起，优先采用官方中文，补充机器译文注明来源，保留原文、选项与分支。
-
-《风花雪月》与《Engage》料理目前采用对齐文字展示，料理图片仍待补齐。
+- [x] **v0.3.3**：三作角色详情支持按作品拖动排序并即时保存；礼物与料理偏好改为对齐排版并接入原版礼物图标（《风花雪月》与《Engage》料理配图暂缺，当前以文字展示）；《Engage》补齐个人特技、兵种特技与 8 类武器资质原版图标；支援对话默认显示中文并按等级折叠，优先采用官方中文，缺省段落补充注明来源的机器译文并保留原文切换、选项与分支。
 
 ### 近期版本计划（按优先级）
 
-- [ ] **v0.3.4 · 三作角色对比**：统一三作已有的角色对比体验，增加数值优势标记与按类别归纳的技能差异。
-- [ ] **v0.3.5 · 个人记录头像与应用更新**：为个人记录补充角色头像；支持版本检测、更新说明、APK 后台下载、直连/代理回退与自定义代理前缀，并按官方 SHA-256 校验下载文件。
+- [ ] **v0.3.4 · 三作角色对比重做**：保留《万缕千丝》并补齐《风花雪月》《Engage》角色对比入口，改用自适应页面重做对比布局（顶部人物栏滚动吸顶、同组属性差值与本行最高独立标示、个人特技与武器资质置顶、按类别与精确技能归属归纳差异，支持隐藏通用技能与关注属性跳转）。
+- [ ] **v0.3.5 · 全应用角色头像、游戏式对话与应用更新**：在支援、牵绊、逗鸟、课堂问答、茶会、用餐送礼、选人与个人记录等场景统一采用头部优先裁切的游戏原版人物头像；为对话与台词场景提供贴近各作风格的游戏式对话框，支持逐句演播与带头像全文阅读切换；接入应用内更新（每日检查、干净更新说明、忽略版本、后台下载、直连 / 仅下载走代理 / 自定义前缀与流量磁盘预检，并按包体、SHA-256 与签名校验安装）。
 
 ### 长期方向（尚未排期）
 
