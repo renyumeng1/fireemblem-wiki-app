@@ -65,6 +65,8 @@ import com.fireemblem.companion.content.SkillMatrixTrack
 import com.fireemblem.companion.content.SkillProficiency
 import com.fireemblem.companion.content.StatMetricKind
 import com.fireemblem.companion.content.StatRatingTier
+import com.fireemblem.companion.content.WikiCharacterLearningData
+import com.fireemblem.companion.content.WikiCharacterSkill
 import com.fireemblem.companion.ui.theme.tabularNumbers
 
 internal data class FactionVisual(
@@ -489,6 +491,39 @@ private val UNIVERSAL_SKILL_NAMES = setOf(
     "黑魔法射程+1", "黑魔法射程＋1", "白魔法射程+1", "白魔法射程＋1",
     "技巧 +4", "技巧+4", "技巧＋4", "移动力 +1", "移动力+1", "移动力＋1",
 )
+
+/**
+ * Shared projection from Fortunes Weave [WikiCharacterLearningData] to [SkillMatrixTrack]s,
+ * reused by both the character detail learning card and character comparison adapter.
+ */
+internal fun projectWikiLearningTracks(data: WikiCharacterLearningData): List<SkillMatrixTrack> {
+    val allGroups = data.skills
+        .groupBy(WikiCharacterSkill::groupPosition)
+        .toSortedMap()
+    return allGroups.entries.map { (_, group) ->
+        val label = group.first().groupLabel
+        SkillMatrixTrack(
+            trackKey = label,
+            trackLabel = label,
+            initialRank = "—",
+            items = group.sortedBy(WikiCharacterSkill::position).map { sk ->
+                val rank = wikiLearningRank(sk.requirement)
+                SkillMatrixItem(
+                    name = sk.name,
+                    requirement = sk.requirement,
+                    targetEntryId = sk.targetId,
+                    isUniversal = isUniversalSkillName(sk.name),
+                    imageAsset = sk.imageAsset,
+                    range = sk.range,
+                    itemTag = "wiki-character-learning-${sk.groupPosition}-${sk.position}",
+                    rankTag = rank?.let {
+                        "wiki-learning-rank-$it-${sk.groupPosition}-${sk.position}"
+                    } ?: "wiki-learning-requirement-other-${sk.groupPosition}-${sk.position}",
+                )
+            },
+        )
+    }
+}
 
 @Composable
 internal fun GamePackSemanticBadgeTile(

@@ -46,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Bolt
@@ -243,6 +244,7 @@ internal fun WikiCatalogPane(
     onOpenRouteMerge: (String) -> Unit = {},
     externalBrowseState: WikiCategoryBrowseState? = null,
     onBrowseStateChange: ((WikiCategoryBrowseState) -> Unit)? = null,
+    onOpenCharacterComparison: (() -> Unit)? = null,
 ) {
     val catalog = repository.catalog
     val categories = catalog.categories
@@ -424,6 +426,16 @@ internal fun WikiCatalogPane(
                             TextButton(onClick = onBackToCategories, modifier = Modifier.heightIn(min = 48.dp)) {
                                 Text(categoryBackLabel)
                             }
+                        }
+                    }
+                    if (selectedCategoryId == "characters" && onOpenCharacterComparison != null) {
+                        OutlinedButton(
+                            onClick = onOpenCharacterComparison,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("catalog-open-character-comparison"),
+                        ) {
+                            Icon(Icons.AutoMirrored.Outlined.CompareArrows, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("角色对比")
                         }
                     }
                     val activeOptions = options.takeIf { it.first == selectedCategoryId }?.second.orEmpty()
@@ -1356,32 +1368,7 @@ private fun WikiCharacterLearningSection(
         } else if (data.skills.isEmpty()) {
             Text("当前来源没有列出该角色的具体技能条目。", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            val allGroups = data.skills
-                .groupBy(WikiCharacterSkill::groupPosition)
-                .toSortedMap()
-            val tracks = allGroups.entries.map { (_, group) ->
-                val label = group.first().groupLabel
-                SkillMatrixTrack(
-                    trackKey = label,
-                    trackLabel = label,
-                    initialRank = "—",
-                    items = group.sortedBy(WikiCharacterSkill::position).map { sk ->
-                        val rank = wikiLearningRank(sk.requirement)
-                        SkillMatrixItem(
-                            name = sk.name,
-                            requirement = sk.requirement,
-                            targetEntryId = sk.targetId,
-                            isUniversal = isUniversalSkillName(sk.name),
-                            imageAsset = sk.imageAsset,
-                            range = sk.range,
-                            itemTag = "wiki-character-learning-${sk.groupPosition}-${sk.position}",
-                            rankTag = rank?.let {
-                                "wiki-learning-rank-$it-${sk.groupPosition}-${sk.position}"
-                            } ?: "wiki-learning-requirement-other-${sk.groupPosition}-${sk.position}",
-                        )
-                    },
-                )
-            }
+            val tracks = projectWikiLearningTracks(data)
             StructuredSkillMatrixCard(
                 tracks = tracks,
                 onOpenEntry = onOpenEntry,

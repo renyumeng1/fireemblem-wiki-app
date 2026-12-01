@@ -23,6 +23,10 @@ def previous_sections(version: str, changelog: str) -> list[tuple[str, str]]:
             continue
         end = matches[i + 1].start() if i + 1 < len(matches) else len(changelog)
         section = changelog[match.end():end].strip()
+        # Omit historical screenshot galleries so each Release shows only its own images.
+        section = re.sub(r"\n?###\s+实机界面预览\s*\n.*?(?=\n###\s+|\Z)", "", section, flags=re.S).strip()
+        section = re.sub(r"<table>.*?</table>", "", section, flags=re.S)
+        section = re.sub(r"^!\[[^\]]*\]\([^\n)]+\)\s*$", "", section, flags=re.M).strip()
         if section:
             sections.append((parsed, section))
     return [(".".join(map(str, v)), section) for v, section in sorted(sections, reverse=True)]

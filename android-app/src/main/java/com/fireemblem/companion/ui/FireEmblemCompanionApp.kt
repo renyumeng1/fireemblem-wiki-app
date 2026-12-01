@@ -213,6 +213,9 @@ private fun FireEmblemCompanionContent() {
     var gamePackReturnDestination by rememberSaveable { mutableStateOf<AppDestination?>(null) }
     var gamePackExternalDetail by rememberSaveable { mutableStateOf(false) }
     var agentCitationOriginGameId by rememberSaveable { mutableStateOf<String?>(null) }
+    var comparisonByGame by rememberSaveable(stateSaver = characterComparisonMapSaver) {
+        mutableStateOf<Map<String, CharacterComparisonDraft>>(emptyMap())
+    }
 
     fun switchGame(nextGame: CompanionGame) {
         if (nextGame != activeGameSettings.game) {
@@ -609,6 +612,11 @@ private fun FireEmblemCompanionContent() {
                                             routeMergeInitialCharId = charId
                                             openToolsShortcut(ToolsShortcutSection.ROUTE_MERGE)
                                         },
+                                        externalComparisonState = comparisonByGame[CompanionGame.FORTUNES_WEAVE.id]
+                                            ?: CharacterComparisonDraft(),
+                                        onComparisonStateChange = { nextDraft ->
+                                            comparisonByGame = comparisonByGame + (CompanionGame.FORTUNES_WEAVE.id to nextDraft)
+                                        },
                                     ) }
                                 }
                             } else {
@@ -656,6 +664,11 @@ private fun FireEmblemCompanionContent() {
                                             AppDestination.Guides -> "返回攻略"
                                             AppDestination.Tools -> "返回战策参谋"
                                             else -> "全部分类"
+                                        },
+                                        externalComparisonState = comparisonByGame[activeGameSettings.game.id]
+                                            ?: CharacterComparisonDraft(),
+                                        onComparisonStateChange = { nextDraft ->
+                                            comparisonByGame = comparisonByGame + (activeGameSettings.game.id to nextDraft)
                                         },
                                     )
                                 }
