@@ -6,19 +6,27 @@ import re
 import sys
 from pathlib import Path
 
-HEADER = re.compile(r"^##\s+\[?v?(\d+)\.(\d+)\.(\d+)\]?(?=\s|$)[^\n]*\n", re.M)
+HEADER = re.compile(r"^##\s+\[?v?(\d+\.\d+\.\d+(?:\.\d+)?)\]?(?=\s|$)[^\n]*\n", re.M)
 BEGIN = "<!-- series-changelog:start -->"
 END = "<!-- series-changelog:end -->"
 
 
+def _parse_version(raw: str) -> tuple[int, int, int, int]:
+    parts = tuple(map(int, raw.removeprefix("v").split(".")))
+    if len(parts) == 3:
+        return (parts[0], parts[1], parts[2], 0)
+    if len(parts) == 4:
+        return parts
+    raise ValueError(f"Expected X.Y.Z or X.Y.Z.W, got {raw}")
+
+
 def previous_sections(version: str, changelog: str) -> list[tuple[str, str]]:
-    current = tuple(map(int, version.removeprefix("v").split(".")))
-    if len(current) != 3:
-        raise ValueError(f"Expected X.Y.Z, got {version}")
+    current = _parse_version(version)
     matches = list(HEADER.finditer(changelog))
     sections = []
     for i, match in enumerate(matches):
-        parsed = tuple(map(int, match.groups()))
+        ver_label = match.group(1)
+        parsed = _parse_version(ver_label)
         if parsed[:2] != current[:2] or parsed >= current:
             continue
         end = matches[i + 1].start() if i + 1 < len(matches) else len(changelog)
@@ -28,8 +36,8 @@ def previous_sections(version: str, changelog: str) -> list[tuple[str, str]]:
         section = re.sub(r"<table>.*?</table>", "", section, flags=re.S)
         section = re.sub(r"^!\[[^\]]*\]\([^\n)]+\)\s*$", "", section, flags=re.M).strip()
         if section:
-            sections.append((parsed, section))
-    return [(".".join(map(str, v)), section) for v, section in sorted(sections, reverse=True)]
+            sections.append((parsed, ver_label, section))
+    return [(label, section) for _, label, section in sorted(sections, reverse=True)]
 
 
 def add_series_notes(body: str, version: str, changelog: str) -> str:

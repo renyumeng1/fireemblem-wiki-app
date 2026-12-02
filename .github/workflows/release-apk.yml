@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: "可选发布版本标签（如 v0.3.1；留空则按 VERSION 文件或自动递增 patch 版本号发布）"
+        description: "可选发布版本标签（如 v0.3.1 或 v0.3.5.1；留空则按 VERSION 文件或自动递增版本号发布）"
         required: false
         default: ""
       release_notes_extra:
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin --tags --force
-          SEMVER='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          SEMVER='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$'
           LATEST_SEMVER_TAG="$(git tag -l --sort=-v:refname | grep -E "$SEMVER" | head -n 1 || true)"
           SHORT_SHA="${GITHUB_SHA:0:7}"
           PREV_TAG="$LATEST_SEMVER_TAG"
@@ -98,7 +98,7 @@ jobs:
               DESIRED_VER="${DESIRED_VER#v}"
             fi
             if [[ -n "$DESIRED_VER" && ! "v$DESIRED_VER" =~ $SEMVER ]]; then
-              echo "::error::VERSION must be a stable semantic version X.Y.Z"
+              echo "::error::VERSION must be a stable version X.Y.Z or X.Y.Z.W"
               exit 1
             fi
             if [[ -n "$DESIRED_VER" ]] &&
@@ -106,14 +106,18 @@ jobs:
                [[ -z "$LATEST_SEMVER_TAG" || "$(printf '%s\n' "v$DESIRED_VER" "$LATEST_SEMVER_TAG" | sort -V | tail -n1)" == "v$DESIRED_VER" ]]; then
               RELEASE_TAG="v$DESIRED_VER"
             elif [[ -n "$LATEST_SEMVER_TAG" ]]; then
-              IFS=. read -r MAJ MIN PAT <<< "${LATEST_SEMVER_TAG#v}"
-              RELEASE_TAG="v$MAJ.$MIN.$((PAT + 1))"
+              IFS=. read -r MAJ MIN PAT HOT <<< "${LATEST_SEMVER_TAG#v}"
+              if [[ -n "$HOT" ]]; then
+                RELEASE_TAG="v$MAJ.$MIN.$PAT.$((HOT + 1))"
+              else
+                RELEASE_TAG="v$MAJ.$MIN.$((PAT + 1))"
+              fi
             else
               RELEASE_TAG=v0.3.0
             fi
           fi
 
-          [[ "$RELEASE_TAG" =~ $SEMVER ]] || { echo "::error::Use a version tag vX.Y.Z"; exit 1; }
+          [[ "$RELEASE_TAG" =~ $SEMVER ]] || { echo "::error::Use a version tag vX.Y.Z or vX.Y.Z.W"; exit 1; }
           if [[ -n "${LATEST_SEMVER_TAG:-}" && "$RELEASE_TAG" != "$LATEST_SEMVER_TAG" &&
                 "$(printf '%s\n' "$RELEASE_TAG" "$LATEST_SEMVER_TAG" | sort -V | tail -n1)" != "$RELEASE_TAG" ]]; then
             echo "::error::Refusing to publish an older version as latest."

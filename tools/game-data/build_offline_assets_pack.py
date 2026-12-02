@@ -89,6 +89,16 @@ def verify_zip(zip_path: Path) -> None:
                 "SELECT description FROM content_entries WHERE category_id='characters' AND title LIKE '康丝坦洁%'"
             ).fetchone()
             constance_fc = len(json.loads(constance_row[0]).get("wiki_profile", {}).get("tea_party", {}).get("final_comments", []))
+            th_raw_conditions = conn.execute(
+                "SELECT COUNT(*) FROM support_details WHERE "
+                "dialogue_summary LIKE '%If battle %' OR "
+                "dialogue_summary LIKE '%is alive & recruited%' OR "
+                "dialogue_summary LIKE '%is recruited%' OR "
+                "dialogue_summary LIKE '%support level %' OR "
+                "dialogue_summary LIKE '%\"t\":\"Else\"%' OR "
+                "dialogue_summary LIKE '%\"t\":\"Unknown\"%' OR "
+                "dialogue_summary LIKE '%Condition met%'"
+            ).fetchone()[0]
             conn.close()
         finally:
             tmp_db.unlink(missing_ok=True)
@@ -97,6 +107,7 @@ def verify_zip(zip_path: Path) -> None:
         assert rhea_exists is not None, "Missing social:tea-guide-rhea"
         assert char_lecture_qa == 38, f"Expected 38 char_lecture_qa, got {char_lecture_qa}"
         assert constance_fc == 18, f"Expected Constance 18 final comments, got {constance_fc}"
+        assert th_raw_conditions == 0, f"Expected 0 raw English conditions in TH support_details, got {th_raw_conditions}"
 
         eng_db_bytes = zf.read("games/engage/pack.db")
         eng_sha_expected = zf.read("games/engage/pack.sha256").decode("utf-8").strip()

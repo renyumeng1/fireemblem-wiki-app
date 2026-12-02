@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fetch_engage_dining_gift_quotes_zh import clean_fe17_dialogue
 from prepare_android_pack import APPLICATION_ID, SCHEMA_VERSION, prepare_single_game_pack
+from zh_localization import normalize_th_support_line
 
 
 class PrepareAndroidPackTests(unittest.TestCase):
@@ -136,6 +137,25 @@ class PrepareAndroidPackTests(unittest.TestCase):
                 self.assertEqual(304, conn.execute(
                     "SELECT COUNT(*) FROM support_details WHERE dialogue_summary LIKE '%\"lines\"%'"
                 ).fetchone()[0])
+                # Zero raw English condition labels (If battle / Else / Unknown / is alive & recruited / support level) in TH support_details
+                raw_cond_rows = conn.execute(
+                    "SELECT COUNT(*) FROM support_details WHERE "
+                    "dialogue_summary LIKE '%If battle %' OR "
+                    "dialogue_summary LIKE '%is alive & recruited%' OR "
+                    "dialogue_summary LIKE '%is recruited%' OR "
+                    "dialogue_summary LIKE '%support level %' OR "
+                    "dialogue_summary LIKE '%\"t\":\"Else\"%' OR "
+                    "dialogue_summary LIKE '%\"t\":\"Unknown\"%' OR "
+                    "dialogue_summary LIKE '%Condition met%'"
+                ).fetchone()[0]
+                self.assertEqual(0, raw_cond_rows)
+                ashe_dimitri = conn.execute(
+                    "SELECT s.dialogue_summary FROM content_entries e JOIN support_details s ON s.entry_id=e.id "
+                    "WHERE e.category_id='supports' AND e.title_en LIKE '%Ashe%' AND e.title_en LIKE '%Dimitri%'"
+                ).fetchone()
+                self.assertIsNotNone(ashe_dimitri)
+                self.assertIn("条件分支：尚未完成战役「马格德雷多奇袭战」", ashe_dimitri[0])
+                self.assertIn('"kind":"stage_direction"', ashe_dimitri[0])
 
     def test_engage_propagates_bond_ring_portraits_across_ranks(self):
         repo_root = Path(__file__).resolve().parents[3]
@@ -215,6 +235,46 @@ class PrepareAndroidPackTests(unittest.TestCase):
         if extract_path.is_file():
             text = extract_path.read_text(encoding="utf-8")
             self.assertNotRegex(text, r"\[[^\]]+\]\s+(?:Pain|Shy|Sad|Normal|Surprise|Status|StandBy)")
+
+    def test_normalize_th_support_line_classifies_conditions_and_rejects_raw_english(self):
+        self.assertEqual(
+            ("剧情条件", "条件分支：尚未完成战役「马格德雷多奇袭战」", "stage_direction"),
+            normalize_th_support_line("选项", "If battle 马格德雷多奇袭战 not completed"),
+        )
+        self.assertEqual(
+            ("剧情条件", "条件分支：不满足上述条件时", "stage_direction"),
+            normalize_th_support_line("选项", "Else"),
+        )
+        self.assertEqual(
+            ("剧情条件", "条件分支：其他未明条件分支", "stage_direction"),
+            normalize_th_support_line("选项", "Unknown"),
+        )
+        self.assertEqual(
+            ("剧情条件", "条件分支：英谷莉特、帝弥托利存活且已加入", "stage_direction"),
+            normalize_th_support_line("选项", "Ingrid, Dimitri is alive & recruited"),
+        )
+        self.assertEqual(
+            ("剧情条件", "条件分支：贝雷特与蕾雅尚未达成支援等级 A", "stage_direction"),
+            normalize_th_support_line("选项", "贝雷特 & 蕾雅 support level A not reached"),
+        )
+        self.assertEqual(
+            ("剧情条件", "剧情阶段：第一部", "stage_direction"),
+            normalize_th_support_line("选项", "第一部"),
+        )
+        self.assertEqual(
+            ("剧情条件", "路线分支：红花之章", "stage_direction"),
+            normalize_th_support_line("选项", "红花之章"),
+        )
+        self.assertEqual(
+            ("剧情条件", "主角性别：贝雷丝（女）", "stage_direction"),
+            normalize_th_support_line("选项", "贝雷丝"),
+        )
+        self.assertEqual(
+            ("选项", "询问帝国的未来。", "choice"),
+            normalize_th_support_line("选项", "询问帝国的未来。"),
+        )
+        with self.assertRaises(ValueError):
+            normalize_th_support_line("选项", "Some unexpected English condition")
 
 
 if __name__ == "__main__":

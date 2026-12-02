@@ -18,8 +18,19 @@ class UpdaterDomainTest {
         assertEquals("0.3.10", v310.versionName)
         assertEquals("v0.3.10", v310.normalizedTag)
 
+        val v350 = ReleaseVersion.parse("v0.3.5")!!
+        val v351 = ReleaseVersion.parse("v0.3.5.1")!!
+        val v3510 = ReleaseVersion.parse("v0.3.5.10")!!
+        val v360 = ReleaseVersion.parse("v0.3.6")!!
+        assertEquals("0.3.5.1", v351.versionName)
+        assertEquals("v0.3.5.1", v351.normalizedTag)
+        assertTrue(v351 > v350)
+        assertTrue(v3510 > v351)
+        assertTrue(v360 > v3510)
+
         assertNull(ReleaseVersion.parse("latest"))
         assertNull(ReleaseVersion.parse("v0.3.5-rc1"))
+        assertNull(ReleaseVersion.parse("v0.3.5.1.2"))
         assertNull(ReleaseVersion.parse("assets-v1"))
         assertNull(ReleaseVersion.parse(""))
     }

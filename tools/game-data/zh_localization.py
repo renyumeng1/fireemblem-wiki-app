@@ -2590,6 +2590,88 @@ def _localize_engage_db(conn: sqlite3.Connection) -> None:
         )
 
 
+TH_SUPPORT_EXACT_CONDITIONS: dict[str, str] = {
+    "Else": "条件分支：不满足上述条件时",
+    "Unknown": "条件分支：其他未明条件分支",
+    "Condition met": "条件分支：满足上述前置条件",
+    "第一部": "剧情阶段：第一部",
+    "第二部": "剧情阶段：第二部",
+    "红花之章": "路线分支：红花之章",
+    "苍月之章": "路线分支：苍月之章",
+    "翠风之章": "路线分支：翠风之章",
+    "银雪之章": "路线分支：银雪之章",
+    "贝雷特": "主角性别：贝雷特（男）",
+    "贝雷丝": "主角性别：贝雷丝（女）",
+}
+
+
+def _localize_th_condition_actor(name: str) -> str:
+    cleaned = name.strip()
+    if not cleaned:
+        return cleaned
+    if cleaned in TH_CHAR_SHORT:
+        return TH_CHAR_SHORT[cleaned]
+    if cleaned in TH_CHARACTERS:
+        return TH_CHARACTERS[cleaned].split("·")[0].strip()
+    return cleaned
+
+
+def translate_th_support_condition(text: str) -> str | None:
+    cleaned = text.strip()
+    if not cleaned:
+        return None
+    if cleaned in TH_SUPPORT_EXACT_CONDITIONS:
+        return TH_SUPPORT_EXACT_CONDITIONS[cleaned]
+    if cleaned.startswith(("条件分支：", "剧情阶段：", "路线分支：", "主角性别：")):
+        return cleaned
+
+    m = re.fullmatch(r"If battle\s+(.+?)\s+not completed", cleaned)
+    if m:
+        return f"条件分支：尚未完成战役「{m.group(1).strip()}」"
+
+    m = re.fullmatch(r"If battle\s+(.+?)\s+completed", cleaned)
+    if m:
+        return f"条件分支：已完成战役「{m.group(1).strip()}」"
+
+    m = re.fullmatch(r"(.+?)\s+is alive\s*&\s*recruited", cleaned)
+    if m:
+        names = [_localize_th_condition_actor(part) for part in m.group(1).split(",") if part.strip()]
+        return f"条件分支：{'、'.join(names)}存活且已加入"
+
+    m = re.fullmatch(r"(.+?)\s+is recruited", cleaned)
+    if m:
+        names = [_localize_th_condition_actor(part) for part in m.group(1).split(",") if part.strip()]
+        return f"条件分支：{'、'.join(names)}已加入"
+
+    m = re.fullmatch(r"(.+?)\s*&\s*(.+?)\s+support level\s+([CBAS][+]?)\s+not reached", cleaned)
+    if m:
+        a = _localize_th_condition_actor(m.group(1))
+        b = _localize_th_condition_actor(m.group(2))
+        return f"条件分支：{a}与{b}尚未达成支援等级 {m.group(3)}"
+
+    m = re.fullmatch(r"(.+?)\s*&\s*(.+?)\s+support level\s+([CBAS][+]?)\s+reached", cleaned)
+    if m:
+        a = _localize_th_condition_actor(m.group(1))
+        b = _localize_th_condition_actor(m.group(2))
+        return f"条件分支：{a}与{b}已达成支援等级 {m.group(3)}"
+
+    return None
+
+
+def normalize_th_support_line(speaker: str, text: str, kind: str | None = None) -> tuple[str, str, str]:
+    spk = (speaker or "").strip()
+    txt = (text or "").strip()
+    explicit_kind = (kind or "").strip()
+    if spk in {"选项", "剧情条件"} or explicit_kind in {"choice", "stage_direction"}:
+        translated = translate_th_support_condition(txt)
+        if translated is not None or spk == "剧情条件" or explicit_kind == "stage_direction":
+            return ("剧情条件", translated or txt, "stage_direction")
+        if re.search(r"[A-Za-z]", txt):
+            raise ValueError(f"Untranslated English condition label in Three Houses support line: {txt}")
+        return ("选项", txt, "choice")
+    return (spk, txt, explicit_kind or "speech")
+
+
 def localize_pack_db(conn: sqlite3.Connection, game_id: str) -> None:
     if game_id == "three-houses":
         _localize_three_houses_db(conn)

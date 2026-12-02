@@ -128,7 +128,7 @@ class SupportTranscriptPreparationTests(unittest.TestCase):
                 }],
             }
             (extract_dir / "engage-supports-zh.json").write_text(json.dumps(zh, ensure_ascii=False), encoding="utf-8")
-            dlc_url = "https://serenesforest.net/engage/script/support-conversations/alear-x-gregory/"
+            dlc_url = "https://serenesforest.net/engage/script/support-conversations/test-alear-x-gregory/"
             dlc = {"schema_version": 1, "source_revision": "test-pinned-page", "pairs": [{
                 "source_url": dlc_url, "pair_names": ["Alear", "Gregory"],
                 "ranks": [{"rank": "C", "lines": [{"speaker": "Alear", "text": "DLC text"}]}],

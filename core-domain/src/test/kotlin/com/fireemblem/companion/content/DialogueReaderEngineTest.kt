@@ -41,9 +41,14 @@ class DialogueReaderEngineTest {
                 text = "（窗外传来钟声）",
                 kind = "narration",
             ),
+            SupportDialogueLine(
+                speaker = "剧情条件",
+                text = "条件分支：尚未完成战役「马格德雷多奇袭战」",
+                kind = "stage_direction",
+            ),
         )
         val turns = DialogueReaderEngine.projectSupportDialogueTurns("three-houses", lines)
-        assertEquals(4, turns.size)
+        assertEquals(5, turns.size)
 
         assertEquals(DialogueTurnKind.SPEECH, turns[0].kind)
         assertEquals("three-houses:characters:fda81c8a:male", turns[0].actorRef?.stableCacheKey)
@@ -56,6 +61,10 @@ class DialogueReaderEngineTest {
 
         assertEquals(DialogueTurnKind.NARRATION, turns[3].kind)
         assertNull(turns[3].actorRef)
+
+        assertEquals(DialogueTurnKind.STAGE_DIRECTION, turns[4].kind)
+        assertEquals("剧情条件", turns[4].speakerLabel)
+        assertNull(turns[4].actorRef)
     }
 
     @Test

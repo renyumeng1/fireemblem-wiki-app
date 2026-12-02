@@ -698,6 +698,7 @@ private fun SequentialDialogueStage(
         } else {
             if (turn.kind == DialogueTurnKind.CHOICE && innerBadgeTag == null) add("主角回应")
             if (turn.kind == DialogueTurnKind.NARRATION) add("旁白 / 场景提示")
+            if (turn.kind == DialogueTurnKind.STAGE_DIRECTION && turn.speakerLabel != "剧情条件") add("条件分支")
             if (innerBadgeTag == null) {
                 turn.branchOption?.takeIf { it.isNotBlank() }?.let { add("分支 $it") }
             }
@@ -1317,7 +1318,7 @@ private fun IllustratedGroupRow(
         group.turns.any { it.kind == DialogueTurnKind.SPEECH && !it.branchTag.isNullOrBlank() }
     val badges = buildList {
         if (isChoice && !hasInnerChoiceBadge && group.speakerLabel != "选项") add("选项")
-        if (isNarration && group.speakerLabel != "旁白") add("旁白")
+        if (group.kind == DialogueTurnKind.NARRATION && group.speakerLabel != "旁白") add("旁白")
         if (!hasInnerChoiceBadge && !hasInnerBranchBadge) {
             group.branchLabel?.takeIf { it.isNotBlank() }?.let { add(it) }
         }

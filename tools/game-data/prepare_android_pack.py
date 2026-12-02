@@ -52,6 +52,7 @@ from zh_localization import (
     _translate_th_gambit,
     localize_pack_db,
     localize_stat_dict,
+    normalize_th_support_line,
     translate_class_title,
     translate_equipment_title,
     translate_join_condition,
@@ -5490,9 +5491,20 @@ def _enrich_three_houses_classes_battalions_supports(
             for rk in rank_list:
                 raw_lines = matched_pair.get("ranks", {}).get(rk, [])
                 if raw_lines:
+                    formatted_lines = []
+                    for ln in raw_lines:
+                        norm_spk, norm_txt, norm_kind = normalize_th_support_line(
+                            ln.get("speaker", ""),
+                            ln.get("text", ""),
+                            ln.get("kind"),
+                        )
+                        item = {"s": norm_spk, "t": norm_txt}
+                        if norm_kind != "speech":
+                            item["kind"] = norm_kind
+                        formatted_lines.append(item)
                     convs.append({
                         "rank": rk,
-                        "lines": [{"s": ln["speaker"], "t": ln["text"]} for ln in raw_lines],
+                        "lines": formatted_lines,
                     })
             conv_json = json.dumps({"conversations": convs}, ensure_ascii=False)
             new_sub = f"支援等级 {ranks_str} · 共 {len(convs)} 段对话"
@@ -6228,9 +6240,15 @@ def _ingest_v035_actor_portraits_and_quotes(
             for conv in convs:
                 for ln in conv.get("lines", []):
                     spk = (ln.get("s") or "").strip()
-                    if spk == "选项":
-                        if ln.get("kind") != "choice":
-                            ln["kind"] = "choice"
+                    txt = (ln.get("t") or "").strip()
+                    explicit_kind = ln.get("kind")
+                    if spk in {"选项", "剧情条件"} or explicit_kind in {"choice", "stage_direction"}:
+                        norm_spk, norm_txt, norm_kind = normalize_th_support_line(spk or "选项", txt, explicit_kind)
+                        if ln.get("s") != norm_spk or ln.get("t") != norm_txt or ln.get("kind") != norm_kind or "aid" in ln:
+                            ln["s"] = norm_spk
+                            ln["t"] = norm_txt
+                            ln["kind"] = norm_kind
+                            ln.pop("aid", None)
                             changed = True
                     elif spk == "贝雷特":
                         if ln.get("aid") != byleth_key:
