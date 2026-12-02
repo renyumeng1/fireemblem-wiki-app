@@ -36,7 +36,7 @@
 
 ## 全功能实机与模拟器界面一览
 
-以下 **57 张截图** 均为真实运行画面，包含 **37 张手机与平板模拟器截图**、**v0.3.3 的 8 张平板实机截图**，以及 **v0.3.4 新增的 12 张真机实机截图（含深色主题与窄屏大字模式，集中展示在第四节末尾）**。
+以下 **58 张截图** 均为真实运行画面，包含 **36 张手机与平板模拟器截图**、**v0.3.3 的 8 张平板实机截图**，以及 **v0.3.4 的 14 张真机实机截图（含深色主题与窄屏大字模式，其中 2 张替换 4.1 节旧对比图，其余 12 张集中展示在 4.5 节）**。
 
 ### 一、多线培养对比 × Switch 截屏本地 OCR 批量识别
 
@@ -194,10 +194,15 @@
     </td>
   </tr>
   <tr>
-    <td align="center" colspan="2">
-      <img src="docs/screenshots/02g_fw_char_compare_tablet.png" alt="万缕千丝角色并排成长对比" width="760" /><br />
-      <b>《万缕千丝》角色并排对比</b><br />
-      <sub>点击「加入比较」可任选多名角色并排对比成长率与初始属性，自动计算相对基准差值</sub>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/25_v034_fw_4char_stats_tablet.png" alt="万缕千丝 4 人属性并排对比与带头像差异速览" width="360" /><br />
+      <b>《万缕千丝》角色并排对比 · 属性与头像速览</b><br />
+      <sub>点击「加入比较」或顶栏入口可任选 N 名角色并排对比初始属性、成长率与上限，差异速览展示领先者头像与相对基准差值</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/28_v034_fw_4char_skills_matrix_tablet.png" alt="万缕千丝 4 人可学技能类别筛选与矩阵表" width="360" /><br />
+      <b>《万缕千丝》角色并排对比 · 可学技能矩阵</b><br />
+      <sub>在「可学技能」页签按学习类别筛选、隐藏通用或搜索技能，横向对齐对照多名角色的习得条件、射程与差异，点击直达技能详情</sub>
     </td>
   </tr>
 </table>
@@ -342,33 +347,33 @@
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/25_v034_fw_4char_stats_tablet.png" alt="万缕千丝 4 人属性并排对比与带头像差异速览" width="360" /><br />
-      <b>v0.3.4 · 4 人属性对齐表与头像差异速览</b><br />
-      <sub>拆分「属性 / 特技与资质 / 可学技能」三页签；固定左列与同步横滑表头，差异速览展示领先者头像与差值</sub>
-    </td>
-    <td align="center" width="50%">
       <img src="docs/screenshots/26_v034_fw_focused_diff_only_tablet.png" alt="重点关注星标与只看差异模式" width="360" /><br />
       <b>v0.3.4 · 星标「重点关注」与「只看差异」</b><br />
       <sub>星标锁定每组最多 3 项关注指标置顶速览并点击定位跳转，可一键过滤全等属性与清除关注</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="50%">
       <img src="docs/screenshots/27_v034_fw_growth_pp_tablet.png" alt="个人成长率百分点差值与合计行" width="360" /><br />
       <b>v0.3.4 · 个人成长百分点差值与合计</b><br />
       <sub>成长率差值按百分点（<code>pt</code>）计算，差异速览并列时自动叠放双头像，底部对齐汇总合计</sub>
     </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/28_v034_fw_4char_skills_matrix_tablet.png" alt="可学技能类别筛选与 N 人对齐矩阵表" width="360" /><br />
-      <b>v0.3.4 · 可学技能类别筛选与矩阵表</b><br />
-      <sub>按学习类别筛选或搜技能名，左列点击技能跳详情，右侧 N 列直接对齐对照 <code>✓</code>、习得条件、射程与 <code>—</code></sub>
-    </td>
   </tr>
   <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/36_v034_fw_4char_traits_tablet.png" alt="万缕千丝 4 人个人特技与血印资质同步横滑对照" width="360" /><br />
+      <b>v0.3.4 · 《万缕千丝》特技与资质对照</b><br />
+      <sub>同步横滑并排展示固有特技、血印纹章加成与解锁特技，底部可展开入队条件、可用路线与初始武装</sub>
+    </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/29_v034_th_4char_traits_tablet.png" alt="风花雪月 4 人个人特技与武器资质同步横滑对照" width="360" /><br />
       <b>v0.3.4 · 《风花雪月》特技与武器资质矩阵</b><br />
       <sub>固有特技、纹章与 11 项武器资质及才能绽放随表头同步横滑并排展示，保留次要背景折叠查验</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/35_v034_th_4char_skills_matrix_tablet.png" alt="风花雪月 4 人可学技能类别筛选与矩阵表" width="360" /><br />
+      <b>v0.3.4 · 《风花雪月》4 人可学技能矩阵</b><br />
+      <sub>按剑/枪/斧/弓/理学/信仰分类筛选并高亮差异，直观对照各角色习得等级门槛、战技射程与 <code>—</code></sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/30_v034_th_missing_caps_tablet.png" alt="风花雪月能力上限未收录显式缺口提示" width="360" /><br />
@@ -384,14 +389,14 @@
     </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/32_v034_engage_4char_dark_tablet.png" alt="深色主题 Engage 4 人属性并排对比" width="360" /><br />
-      <b>v0.3.4 · 深色主题 4 人同屏对比</b><br />
+      <b>v0.3.4 · 《Engage》深色主题 4 人属性对比</b><br />
       <sub>《Engage》4 人九维面板（含体格）、基准列底纹与红陶/钢蓝双轨高亮在深色主题下清晰可读</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="docs/screenshots/33_v034_engage_4char_skills_dark_tablet.png" alt="深色主题 Engage 4 人可学技能矩阵" width="360" /><br />
-      <b>v0.3.4 · 深色主题技能与资质矩阵</b><br />
+      <b>v0.3.4 · 《Engage》深色主题可学技能矩阵</b><br />
       <sub>可按个人/兵种/武器分类对照或隐藏纹章士传授技能，直观识别天生擅长与初始熟练度差异</sub>
     </td>
     <td align="center" width="50%">

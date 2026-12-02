@@ -787,10 +787,12 @@ class CharacterComparisonScreenTest {
 
             "tablet_extra" -> {
                 val fwRepo = WikiDatabaseRepository.open(context)
+                val thRepo = GameDataV1Repository.open(context, CompanionGame.THREE_HOUSES.id)
                 try {
                     val spdKey = ComparisonMetricKey(ComparisonMetricGroup.INITIAL, "速度", ComparisonMetricUnit.INTEGER).encode()
                     val defKey = ComparisonMetricKey(ComparisonMetricGroup.INITIAL, "防守", ComparisonMetricUnit.INTEGER).encode()
                     val showCatalog = mutableStateOf(true)
+                    val activeGame = mutableStateOf(CompanionGame.FORTUNES_WEAVE)
                     val draftState = mutableStateOf(
                         CharacterComparisonDraft(
                             orderedIds = listOf(danteId, ursulaId, ishmaelId, etzelId),
@@ -815,7 +817,7 @@ class CharacterComparisonScreenTest {
                                         externalComparisonState = draftState.value,
                                         onComparisonStateChange = { draftState.value = it },
                                     )
-                                } else {
+                                } else if (activeGame.value == CompanionGame.FORTUNES_WEAVE) {
                                     CharacterComparisonScreen(
                                         game = CompanionGame.FORTUNES_WEAVE,
                                         draft = draftState.value,
@@ -823,6 +825,15 @@ class CharacterComparisonScreenTest {
                                         onClose = {},
                                         onOpenEntry = {},
                                         wikiRepository = fwRepo,
+                                    )
+                                } else {
+                                    CharacterComparisonScreen(
+                                        game = CompanionGame.THREE_HOUSES,
+                                        draft = draftState.value,
+                                        onDraftChange = { draftState.value = it },
+                                        onClose = {},
+                                        onOpenEntry = {},
+                                        gamePackRepository = thRepo,
                                     )
                                 }
                             }
@@ -838,6 +849,7 @@ class CharacterComparisonScreenTest {
 
                     // 15: Star-focused overview ("重点关注（2/3）" + "清除关注") + "只看差异"
                     compose.runOnIdle {
+                        activeGame.value = CompanionGame.FORTUNES_WEAVE
                         draftState.value = CharacterComparisonDraft(
                             orderedIds = listOf(danteId, ursulaId, ishmaelId, etzelId),
                             baselineId = danteId,
@@ -853,8 +865,39 @@ class CharacterComparisonScreenTest {
                         compose.onAllNodesWithTag("comparison-clear-focus").fetchSemanticsNodes().isNotEmpty()
                     }
                     captureShot("15_tablet_light_fw_focused_diff_only.png")
+
+                    // 16: TH 4-char Learnable Skills Matrix tab (normal 1.0x tablet density)
+                    compose.runOnIdle {
+                        activeGame.value = CompanionGame.THREE_HOUSES
+                        draftState.value = CharacterComparisonDraft(
+                            orderedIds = listOf(asheId, ignatzId, petraId, hubertId),
+                            baselineId = asheId,
+                            isOpen = true,
+                            activeTabKey = ComparisonSectionTab.SKILLS.key,
+                        )
+                    }
+                    compose.waitUntil(15_000) {
+                        compose.onAllNodesWithTag("comparison-skills-section").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    captureShot("16_tablet_light_th_4char_skills_matrix.png")
+
+                    // 17: FW 4-char Traits & Proficiencies tab (normal 1.0x tablet density)
+                    compose.runOnIdle {
+                        activeGame.value = CompanionGame.FORTUNES_WEAVE
+                        draftState.value = CharacterComparisonDraft(
+                            orderedIds = listOf(danteId, ursulaId, ishmaelId, etzelId),
+                            baselineId = danteId,
+                            isOpen = true,
+                            activeTabKey = ComparisonSectionTab.TRAITS.key,
+                        )
+                    }
+                    compose.waitUntil(15_000) {
+                        compose.onAllNodesWithTag("comparison-pinned-traits").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    captureShot("17_tablet_light_fw_4char_traits.png")
                 } finally {
                     fwRepo.close()
+                    thRepo.close()
                 }
             }
         }
