@@ -730,11 +730,12 @@ private fun SequentialDialogueStage(
                     speakerBlock(turn)
                 } else {
                     AnimatedContent(
-                        targetState = turn.turnIndex,
+                        targetState = turn,
+                        contentKey = { it.turnIndex },
                         transitionSpec = { fadeIn() togetherWith fadeOut() },
                         label = "stage-actor-transition",
-                    ) { _ ->
-                        speakerBlock(turn)
+                    ) { animatedTurn ->
+                        speakerBlock(animatedTurn)
                     }
                 }
             } else {
