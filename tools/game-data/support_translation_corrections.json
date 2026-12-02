@@ -1498,6 +1498,993 @@
       "source_sha256": "3e1655a4b043110aeb553357216b593694c3fb69cba12c42f9665c62fbbce30e",
       "text": "呵呵，我连船费都替你出了！投资未来嘛，这点钱算什么。",
       "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The previous source line offers passage aboard the Zaratan vessel; boarding fee is a boat fare, not an aircraft boarding fee. Preserve first-person speech."
-    }
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f哥莱亚斯\u001f420:MID_SV_Meal_Gol_Gat_m01_01",
+      "source_sha256": "b72e246dd7162bd767845e12f7f3a4167d43b45f53b86de91c4589b2e2519cac",
+      "text": "*大口嚼* 嗯！*吞咽* 真是美味啊！嘿——\n你到底在看我干什么？吃吧！",
+      "reason": "Reviewed translation of FW Meal line MID_SV_Meal_Gol_Gat_m01_01 preserving both Japanese/English eating sfx (*chomp*/*gulp* -> *大口嚼*/*吞咽*) without untranslated English words."
+    },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f伊修玛尔\u001f0:MID_SV_Meal_Ism_m01_01",
+    "source_sha256": "6c7c6dca9697d94da44d1add97c448d1e0358fbf5fec33fb8d3f900a8180c290",
+    "text": "又好吃又管饱。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f伊修玛尔\u001f1:MID_SV_Meal_Ism_m01_02",
+    "source_sha256": "8c4acbf28b545d699ebb89975949f6987d632b6fd50de3638641a49b313ba970",
+    "text": "真是一道佳肴。",
+    "reason": "人工对照原文校订：量词。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f迪托利希\u001f7:MID_SV_Meal_Dit_m01_02",
+    "source_sha256": "f4e69f4a26bcca730419a92a49395adf18d3dda5e94e1d277c528339ea38d2fc",
+    "text": "还要……我还要！",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f赛奥朵拉\u001f9:MID_SV_Meal_Seo_m01_02",
+    "source_sha256": "e22ae69e38d221e727cef25d364f0217faa74b943d9dfd084f0b0b0b270edbb1",
+    "text": "这道菜倾注了心意，味道也尝得出来。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f欧露赫露\u001f17:MID_SV_Meal_Orh_m01_02",
+    "source_sha256": "387d044f53551bb54dd1f9136c460faadb3b491f651e67d2cb3d2e1b1d2b6a09",
+    "text": "这卖相真漂亮！",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f媞雅拉\u001f22:MID_SV_Meal_Tia1_m01_01",
+    "source_sha256": "82aad0a5bc68dd9576e672624694453b6999806936379dd805cd94a14c99f86d",
+    "text": "我太喜欢了。开吃吧！",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f皮特鲁\u001f25:MID_SV_Meal_Pet0_m01_02",
+    "source_sha256": "af50ad3b2f763be64c8f03e43788da6313826c8f9f1d564f3ceb6004b532eca6",
+    "text": "每天吃这个都行。不，每顿都吃！",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f乌尔坦德\u001f28:MID_SV_Meal_Hur_m01_01",
+    "source_sha256": "f1cf0b2025e35d01f2dd2c4e57b377208a9ba03ee00d0eae3115465aa2e6f2cb",
+    "text": "每天都给我来一盘吧。",
+    "reason": "人工对照原文校订：主语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f乌尔坦德\u001f29:MID_SV_Meal_Hur_m01_02",
+    "source_sha256": "236924e807f9697fdae39dce1c4b3ebbd64f8398beb6a2369406677cee680f52",
+    "text": "慢——慢——品——尝……",
+    "reason": "人工对照原文校订：语气。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f哥莱亚斯\u001f34:MID_SV_Meal_Gol_m01_01",
+    "source_sha256": "72f9ae8c051084e233218dd13c3f505f6cb49cd48ff1e212c11fa746afe439f8",
+    "text": "吃进肚里，长到肌肉上！",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f盖茨\u001f37:MID_SV_Meal_Gat_m01_02",
+    "source_sha256": "33de32ddbd3adbe0f09bdfd151a0f4c6e6e13eb649bb41230763aa0b578f916e",
+    "text": "分量足，吃着真满足。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f丹提\u001f39:MID_SV_Meal_Dan_m01_02",
+    "source_sha256": "50094713597c17a73122082590f9be29968e2b1d708e9fc623d2821c10ed96ff",
+    "text": "我的味蕾都想起立鼓掌了！",
+    "reason": "人工对照原文校订：比喻。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f法毕欧\u001f40:MID_SV_Meal_Fab_m01_01",
+    "source_sha256": "e8bde88a3c6413c51365d4e6989dbd76502928ea97f8687cfca1140de9e3b5a5",
+    "text": "足以满足我现在的营养需求。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f法毕欧\u001f41:MID_SV_Meal_Fab_m01_02",
+    "source_sha256": "7fa4c068026c8f54cbb9a05abbdff70db452cbeec269fe20efba174614fd438d",
+    "text": "无可挑剔的营养补给。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f米迦艾拉\u001f44:MID_SV_Meal_Mic_m01_01",
+    "source_sha256": "53b142fb61d44d74bcf7b2e87c21aa99a3cc40658d26bb1968638f25a4880843",
+    "text": "哦，真不错！味道浓郁，吃着也踏实。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f米迦艾拉\u001f45:MID_SV_Meal_Mic_m01_02",
+    "source_sha256": "290818c26b5ad5a778af5161946630495388ccd0e6e5e1a93fa616594fe0f1bf",
+    "text": "那我就不客气了！",
+    "reason": "人工对照原文校订：习语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f乌修拉\u001f46:MID_SV_Meal_Urs_m01_01",
+    "source_sha256": "646e1f2c0564e29c5dae7f708125e8cfd78e259306086e3faf6b294f2310646b",
+    "text": "原本没安排这顿饭，不过来了真好。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f乌修拉\u001f47:MID_SV_Meal_Urs_m01_02",
+    "source_sha256": "acaeb2a5459b5e9f76295207bbffdbeca679cbc6526c73b755a4cf22c91bac44",
+    "text": "香得都舍不得下口了。",
+    "reason": "人工对照原文校订：语义。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f希蒙\u001f48:MID_SV_Meal_Sim_m01_01",
+    "source_sha256": "740d9f713654d3a4aaafce709e9e2d25c7d6a3d4b545decd65b38bd711d5f46f",
+    "text": "哇，这也太好吃了！",
+    "reason": "人工对照原文校订：多余主语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f希蒙\u001f49:MID_SV_Meal_Sim_m01_02",
+    "source_sha256": "bed6a2dafb539ae7f5b7491b9cde5bec56d269397f105f2f743d68215f59390a",
+    "text": "这下舒坦了！",
+    "reason": "人工对照原文校订：习语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f绯亚娜\u001f53:MID_SV_Meal_Fia_m01_02",
+    "source_sha256": "669d885cb8ff0c31d01807d583e2f8afb90f831e7d9f6da0113b8467d4c0c791",
+    "text": "太棒了！我能再来一点吗？",
+    "reason": "人工对照原文校订：反问。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f妮涅\u001f62:MID_SV_Meal_Nin_m01_01",
+    "source_sha256": "a7713ae493a6351ca5834f6548c2c4797b99625aa12e8a014edacc4e565391c4",
+    "text": "这么用心，味道也这么好……我的心都被俘获了。",
+    "reason": "人工对照原文校订：情感。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f托比亚斯\u001f67:MID_SV_Meal_Tob_m01_02",
+    "source_sha256": "792b73d4bdb23355e030c228d1791201a4b7af006d0a8c29f07c3740ddbe4b94",
+    "text": "有多少我就吃多少！",
+    "reason": "人工对照原文校订：所属。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f莉利安\u001f69:MID_SV_Meal_Lil_m01_02",
+    "source_sha256": "2b41a03324a877b870e15425814340361c8bed5054864559ec3f028dd06a0cb9",
+    "text": "别碰，听见没？这些都是我的。",
+    "reason": "人工对照原文校订：增写。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f穆\u001f79:MID_SV_Meal_Moo1_m01_02",
+    "source_sha256": "0864421bfb89857a27ea78ad0f07bcc316100c2a4d34a72b4abdaf93a955d81e",
+    "text": "好吃得我都快受不了了。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f奥琳琵娅\u001f80:MID_SV_Meal_Oly_m01_01",
+    "source_sha256": "1ad5f211e38a6be5b043f3ffc2e5c9d02d4b9cea8e7fe556696312b4b78193a9",
+    "text": "浓郁又细腻的味道……啊，我的心！",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f奥琳琵娅\u001f81:MID_SV_Meal_Oly_m01_02",
+    "source_sha256": "2a829df671e78015c11473c75c26a34e7f862ae869f4d1fa5b97ad92f86260e2",
+    "text": "味道和香气都如此高雅，我的美食世界又开阔了！",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f诺克裘拉\u001f99:MID_SV_Meal_Noc_m01_02",
+    "source_sha256": "02d0baa6e321cd9900f99dd73055f45087b22b30e2812b4f2a297fed23ed4a3e",
+    "text": "能做多少就做多少，我全吃！",
+    "reason": "人工对照原文校订：主语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f索绯雅\u001f101:MID_SV_Meal_Sop_m01_02",
+    "source_sha256": "4238caa763742df9ce63d77c5379f5e725f52a6665a50afa7545cd0700f7922c",
+    "text": "给我……都是我的，都是我的！",
+    "reason": "人工对照原文校订：主语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f马吉迪\u001f108:MID_SV_Meal_Maj_m01_01",
+    "source_sha256": "22da78b742d267a65a01086b24eba1acb1d3934f24de38513fe9cdd9b1b04e41",
+    "text": "嗯！吃得我都忍不住笑了！",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f齐利科\u001f121:MID_SV_Meal_Hri_m01_02",
+    "source_sha256": "4381ebe85bc254db8af1c5101471ad760ec185796aedac09347b009319a67c70",
+    "text": "这才称得上佳肴。",
+    "reason": "人工对照原文校订：语体。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f亚丝望\u001f127:MID_SV_Meal_Asw_m01_02",
+    "source_sha256": "133c2ec986bbd1c0e3e660629bb5e1b29bfd38dd7cadefd0ef106ec2683dfb25",
+    "text": "上次吃到这么好的东西，还是在王宫里！",
+    "reason": "人工对照原文校订：比较。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f伊修玛尔\u001f135:MID_SV_Meal_Ism_m02_02",
+    "source_sha256": "6411f727c48c2c270ecbbcf3277a78a3612e352f0f658622393c2492413a3cd1",
+    "text": "闻起来真香。",
+    "reason": "人工对照原文校订：增写。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f凯伊\u001f139:MID_SV_Meal_Kai1_m02_02",
+    "source_sha256": "458796646139773b384bd79e6a3c9a79ad07e86b59ccd7598f1d7e084b2ce5fa",
+    "text": "一份哪够吃。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f迪托利希\u001f140:MID_SV_Meal_Dit_m02_01",
+    "source_sha256": "c8cded131b0e4fe3ed5799fa9ec706b4311e64cf029cc153190c9d4ad2ade2c3",
+    "text": "还行。",
+    "reason": "人工对照原文校订：误译。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f迪托利希\u001f141:MID_SV_Meal_Dit_m02_02",
+    "source_sha256": "1c7cf3608fe639e204d616c6dd6a5f61b86d593b2f9b5ffea79f67130ba6849e",
+    "text": "这香气在召唤我。",
+    "reason": "人工对照原文校订：删除讲述外壳。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f爱娜特莉亚\u001f152:MID_SV_Meal_Anh_m02_01",
+    "source_sha256": "bd070cbc74bfddf0c62b27fb4749fda2b7243c0845105e5f82ade069101804e1",
+    "text": "这味道真有意思。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f皮特鲁\u001f160:MID_SV_Meal_Pet1_m02_01",
+    "source_sha256": "8249ecec843d03377836624a4c00ada825d3fc2478e264fea89bdb1222730008",
+    "text": "嗯、嗯……哦！就是这个味儿！",
+    "reason": "人工对照原文校订：感叹。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f丹提\u001f172:MID_SV_Meal_Dan_m02_01",
+    "source_sha256": "0153c8db7d128d767d382f4ce8c7fe5638b9e174e10c22ab1dfe090b64c1111a",
+    "text": "边写作边吃这个，倒也不错。",
+    "reason": "人工对照原文校订：场景。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f法毕欧\u001f174:MID_SV_Meal_Fab_m02_01",
+    "source_sha256": "d587fac5cd84bb43b93288e746741c63e3e851070654a92f1bb5cddfdf370065",
+    "text": "这身体也需要补充能量。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f法毕欧\u001f175:MID_SV_Meal_Fab_m02_02",
+    "source_sha256": "b4d21a3d7981d259ee2f2cb2178749d94811e5e793802b62bbd9f18f2966cf4b",
+    "text": "真香。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f西提司\u001f194:MID_SV_Meal_Set_m02_01",
+    "source_sha256": "9e350d3a09d580bf74c0c1934597afcd17fb61ecd7c6c8d366099ba80eef5e1f",
+    "text": "这里的菜还真有意思。",
+    "reason": "人工对照原文校订：句式。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f妮涅\u001f196:MID_SV_Meal_Nin_m02_01",
+    "source_sha256": "594d26c45afd1bbd8c8a0153e3f8448e30b776d9cce1b9ad0583b9afec6731b1",
+    "text": "吃起来毫无负担。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f妮涅\u001f197:MID_SV_Meal_Nin_m02_02",
+    "source_sha256": "95d240df7e9c01b651fa2c063210d9f234e63a6dd854b5e0bc7565a61e560358",
+    "text": "精灵们一定也会喜欢。",
+    "reason": "人工对照原文校订：错字。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f大刀\u001f220:MID_SV_Meal_Dai_m02_01",
+    "source_sha256": "3726ae18271f8c2df538e3d1e9085045dfe129b5201e14093ab352eb6bfb6653",
+    "text": "虽说不是最好吃的，但有得吃就行！",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f索绯雅\u001f235:MID_SV_Meal_Sop_m02_02",
+    "source_sha256": "66b9d77ca96f0a4dc94b9f692060424ad8e508857aa95f73f0e886ffe9cac47a",
+    "text": "食物啊……拜托你，别一被我吃掉就消失嘛。",
+    "reason": "人工对照原文校订：笑点。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f札可捏\u001f240:MID_SV_Meal_Zac_m02_01",
+    "source_sha256": "8369721cf133941d5db0f7793a8239bd7d2fcba89597870e50c863027f7460fe",
+    "text": "吃进肚子都一样。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f马吉迪\u001f242:MID_SV_Meal_Maj_m02_01",
+    "source_sha256": "1a2eb5625ea71f668e9ddc6e185e795c345cbe2cd77293c1d62dd4dc34cde8d0",
+    "text": "再来点也不赖……",
+    "reason": "人工对照原文校订：误译。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f内森\u001f252:MID_SV_Meal_Nat_m02_01",
+    "source_sha256": "6b346ff48bc414212e1873041e66025c1605685c5ab645c985f7eba186dda7b8",
+    "text": "兵马未动，粮草先行。",
+    "reason": "人工对照原文校订：习语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f亚丝望\u001f261:MID_SV_Meal_Asw_m02_02",
+    "source_sha256": "5ed84753861b30adb159f1a1bf820a40fb30482ed580eed7d725e9e44cbade93",
+    "text": "味道不错，也能填饱肚子。",
+    "reason": "人工对照原文校订：遗漏。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f赛奥朵拉\u001f276:MID_SV_Meal_Seo_m03_01",
+    "source_sha256": "40c7c8864fcb21d164aa69b846d68047b77da7e95f69a7c14b92e950417b46cd",
+    "text": "呕……",
+    "reason": "人工对照原文校订：拟声。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f谭利穆恩\u001f282:MID_SV_Meal_Tal_m03_01",
+    "source_sha256": "7d8fe8317d0c7df5e21676502ea69b282f173daf65d1c100996a056fe125830d",
+    "text": "哦……这个啊。把难吃的部分挑开，应该也能吃。",
+    "reason": "人工对照原文校订：语义反转。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f杰斯塔\u001f298:MID_SV_Meal_Max_m03_01",
+    "source_sha256": "8d59a5801975736d9217a69528a3dad6008b0ceb9967b59e739925569cb39309",
+    "text": "呕……哇，这什么味道。",
+    "reason": "人工对照原文校订：情绪反转。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f哥莱亚斯\u001f303:MID_SV_Meal_Gol_m03_02",
+    "source_sha256": "8fb082679bc243ca435490426b801e5536d92b9cb855831c532c3dd8899a4f0e",
+    "text": "得……呃……得吃完！",
+    "reason": "人工对照原文校订：语气。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f盖茨\u001f305:MID_SV_Meal_Gat_m03_02",
+    "source_sha256": "83176fbc1e5e75b65594f975d392da34ddd18a2b058210a7868a9cf6e9ad5fcc",
+    "text": "没事。‘轻视口粮的人终将——’呃，天哪！",
+    "reason": "人工对照原文校订：遗漏。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f法毕欧\u001f308:MID_SV_Meal_Fab_m03_01",
+    "source_sha256": "64a6c852dc9ebd823a0f2808100164cc83942b958c1f734af51e343f95d9785f",
+    "text": "呃……真想赶紧把这东西处理掉。",
+    "reason": "人工对照原文校订：引号。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f乌修拉\u001f314:MID_SV_Meal_Urs_m03_01",
+    "source_sha256": "ed6952f2c37d0ca002787d8fa8041f2e674b8d0c8eca51143677dd1b7619a00d",
+    "text": "呕……至少看起来……嗯，挺有营养。",
+    "reason": "人工对照原文校订：拟声。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f罗蕾塔\u001f324:MID_SV_Meal_Lor0_m03_01",
+    "source_sha256": "7be163109dfc33515147c92d1d9a9bfffa0b77cfc808b5bc0cf91987554df2ae",
+    "text": "总比没得吃强……呃。",
+    "reason": "人工对照原文校订：语义反转。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f罗蕾塔\u001f327:MID_SV_Meal_Lor1_m03_02",
+    "source_sha256": "283658a85b642f3e5caa3fdae534d7c612047e2bbe3a53ad5a48208d625342ec",
+    "text": "要是咽不下去，就太失礼了……呕！",
+    "reason": "人工对照原文校订：遗漏。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f波拿帕尔特\u001f332:MID_SV_Meal_Bon_m03_01",
+    "source_sha256": "f2af28f8fb9abb8441897bdd976ab8a61702ff977518a49913c276e6b2c0e497",
+    "text": "呃……呃啊……",
+    "reason": "人工对照原文校订：情绪。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f托比亚斯\u001f334:MID_SV_Meal_Tob_m03_01",
+    "source_sha256": "c9e75fd939fb405f8e958d27285d14863c0033c93fc707e64edb0aeb393cca25",
+    "text": "得赶紧咽下去，好去找点真正能吃的。",
+    "reason": "人工对照原文校订：因果。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f莱桑达\u001f338:MID_SV_Meal_Lys_m03_01",
+    "source_sha256": "d8a1b2c54c4ccdc080dfbc6d65e6a648d9ef18bd01d01ca931ee708752c6d31f",
+    "text": "再吃几口就行了……呕！",
+    "reason": "人工对照原文校订：拟声。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f哪吒\u001f351:MID_SV_Meal_Naz_m03_02",
+    "source_sha256": "fe4708ade7e56aa9a36b877a03495665411c5187051f9ba09ed79eb96bd6d5df",
+    "text": "呸！辣得过头了！",
+    "reason": "人工对照原文校订：情绪反转。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f诺克裘拉\u001f366:MID_SV_Meal_Noc_m03_01",
+    "source_sha256": "fe0cefc9ac45ee131d1b0eede69bebf62e21e7cb9ee15b7b4d465781a5e19f17",
+    "text": "我从没吃过这种东西……这可不是夸奖。",
+    "reason": "人工对照原文校订：语法。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f卡塔妮雅\u001f370:MID_SV_Meal_Cat_m03_01",
+    "source_sha256": "87e0380b31c1102d49c0c892690381a1b269bf1c9f4478361cdb7850524793e9",
+    "text": "抱歉，这实在不合我的口味。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f札可捏\u001f375:MID_SV_Meal_Zac_m03_02",
+    "source_sha256": "7e38a1a810a43693ca8eb290252c684ec4c6369cf263ab0dc5532a28606a5ce4",
+    "text": "山贼做的都比这好吃。",
+    "reason": "人工对照原文校订：删除多余说话人。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f班迪兹\u001f378:MID_SV_Meal_Ven_m03_01",
+    "source_sha256": "83ba92db85a22f4f157a43efe6a387211d65c6272a0e844eacc1bac380f27491",
+    "text": "难吃死了！这什么东西？！",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f内森\u001f386:MID_SV_Meal_Nat_m03_01",
+    "source_sha256": "d6ee138b6949a905e757404f4d257d52ba82feb5cb6c29fb88816d96c2057de3",
+    "text": "盘子里剩下食物可不礼貌。",
+    "reason": "人工对照原文校订：习语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f亚丝望\u001f394:MID_SV_Meal_Asw_m03_01",
+    "source_sha256": "29f3e0b685709ed2682e814794f2a62b99948c49be6953202bcbe4af73a6f515",
+    "text": "盘里剩下食物可不合礼数。",
+    "reason": "人工对照原文校订：语义反转。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f红花\u001f396:MID_SV_Meal_Kou_m03_01",
+    "source_sha256": "755099bd0d38497d14ab7f406dd0f8bef28c46471b12e8c4abc5f21025070445",
+    "text": "厨房里到底发生了什么，才做出这东西？",
+    "reason": "人工对照原文校订：情绪反转。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f努佐\u001f399:MID_SV_Meal_Nuz_m03_02",
+    "source_sha256": "cfcae8353b768966b9463d2aae2dd49834f1d97a8824616c820a4d15e074792c",
+    "text": "不能……呃……浪费食物。",
+    "reason": "人工对照原文校订：语法。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f罗蕾塔\u001f422:MID_SV_Meal_Gol_Lor0_m01_01",
+    "source_sha256": "a4622e40836e66b4b7fc296e4e77090e1515a85371405daed7cd92d803043ff7",
+    "text": "哇，你真能吃！我得大口吃才能跟上你！",
+    "reason": "人工对照原文校订：动作。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f哥莱亚斯\u001f423:MID_SV_Meal_Gol_Lor0_m01_02",
+    "source_sha256": "f794628befa182c90939e2590acc0a6f0d2afe4a80c765b7005296783dab69e3",
+    "text": "小鬼，我们嘴巴大小可不一样！还想跟我比……",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f丹提\u001f426:MID_SV_Meal_Jes_Dan_m01_01",
+    "source_sha256": "876e8c94736c28f219079e15bfcfcce6e844230f98dabf0904b4b95f74e71fde",
+    "text": "不行，不行。你得像品尝鲜血一样陶醉于这味道。陶醉吧！让我看看！",
+    "reason": "人工对照原文校订：场景。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f杰斯塔\u001f427:MID_SV_Meal_Jes_Dan_m01_02",
+    "source_sha256": "9a89ff52345a9a64e07bcd2b9f54c4ea8e13ebcaf8ea014c476c8dd58ccb1201",
+    "text": "嘿嘿嘿！我吃饭你还来指挥？信不信我把你的舌头当点心？",
+    "reason": "人工对照原文校订：删除增写。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f谭利穆恩\u001f437:MID_SV_Meal_Tal_Kir_m01_02",
+    "source_sha256": "985eec36a0ccdf9213b7d8155be724dc464dc7458ae7624592e235ace03bbd2c",
+    "text": "有点教养行吗，混蛋？要么吃饭，要么闭嘴。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f谭利穆恩\u001f439:MID_SV_Meal_Tal_Fia_m01_02",
+    "source_sha256": "d593e86377c51caa3ec5384894569ce88ba6c399cdf4e27e9fd8e4ed1219493f",
+    "text": "永远可不容易，哪怕对我也是。但只要能与你共餐片刻……我就知足了。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f托比亚斯\u001f450:MID_SV_Meal_Tob_Oly_m01_01",
+    "source_sha256": "8a088408c0ca013e9bc880aafcbab92315c46ad9cef42326b3798fe57f6ae36c",
+    "text": "你吃得跟小鸟似的。大口往嘴里塞，才能多吃点！",
+    "reason": "人工对照原文校订：语义反转。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f哈尔温\u001f454:MID_SV_Meal_Naz_Hal_m01_01",
+    "source_sha256": "f801525b0ddcaaa9a506fa44f9ee6c2dd8bdfa9460e52154dad3dbcad74d7fcc",
+    "text": "哇，你可真能吃。正长身体呢？",
+    "reason": "人工对照原文校订：误译。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f哪吒\u001f455:MID_SV_Meal_Naz_Hal_m01_02",
+    "source_sha256": "f153ad7609ab31b963ff243fbe91942757bcc80e3778c1650ca3420b1d1a32d3",
+    "text": "没有，这身体不会再长了——呃，当我没说。开吃吧！",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f诺克裘拉\u001f457:MID_SV_Meal_Nin_Noc_m01_02",
+    "source_sha256": "e10f979e32a89c7671c7d51577b6e74af3ef78563d7e22ffb7a901db7a2eaf12",
+    "text": "呃，据我所知并不能。不过我很乐意一起吃饭。",
+    "reason": "人工对照原文校订：误译。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f绯亚娜\u001f463:MID_SV_Meal_Fia_Cen_m01_02",
+    "source_sha256": "517aec095f1aef0c0883cfb1a7ab178b3b3402f0048ac6125ced2fac220cff69",
+    "text": "我有好好吃，真的。大家都像您希望的那样照顾着我。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f杰斯塔\u001f466:MID_SV_Meal_Bel_Max_m01_01",
+    "source_sha256": "02bdfce07a6ae88d34409de916bdb8f9cefdf543dca47c0c0e3e3ee89eadb6c8",
+    "text": "能放下戒备，做回自己，好好吃顿饭，真不错。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f穆\u001f470:MID_SV_Meal_Mic_Moo1_m01_01",
+    "source_sha256": "ce53367f2a6a3d373ed0b3c6f180dd1216b73712b5aed667ebc34db3e990812c",
+    "text": "我吃饭的时候别管我好吗？我又不是小孩子了。",
+    "reason": "人工对照原文校订：误译。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f蕾达\u001f477:MID_SV_Meal_Led_Asw_m01_02",
+    "source_sha256": "8881e5c63f52790c5b8d003d82e81bd392d58de960491a5938e522694ed1d927",
+    "text": "我知道我们初次见面时你得隐瞒身份，可你现在为什么还装平民？",
+    "reason": "人工对照原文校订：场景。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f爱娜特莉亚\u001f491:MID_GiftReaction_Gratitude_BIRTHDAY_Anh_m01_001",
+    "source_sha256": "b3912b816bb5f8146627e383ff949bb8f581645c1718596d54358a58727e007d",
+    "text": "今天是我从培养液中取出的纪念日。竟然有人为此庆祝，真高兴！",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f绯亚娜\u001f513:MID_GiftReaction_Gratitude_BIRTHDAY_Fia_m01_001",
+    "source_sha256": "1b9582f01eacb1900bc976c662b27482ee2fc8d1dc2f115a8e127070c5a6bf61",
+    "text": "我都忘了今天是我的生日。谢谢你还记得。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f迪雅各\u001f514:MID_GiftReaction_Gratitude_BIRTHDAY_Die_m01_001",
+    "source_sha256": "fb7805e0b87f1a5fc9a00d72634f03686ca1a8d2a1222d36429ce49ba36ddaf8",
+    "text": "今天是我生日啊？这礼物是给我的？谢了。",
+    "reason": "人工对照原文校订：口语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f西洛可\u001f529:MID_GiftReaction_Gratitude_BIRTHDAY_Sci_m01_001",
+    "source_sha256": "dbf30b77d3b24a63a320922caebf43560268b9e9f4c1324adc24e54c8283f45f",
+    "text": "哎呀，这可真意外。生日礼物，我就收下了。",
+    "reason": "人工对照原文校订：感叹。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f米迦艾拉\u001f532:MID_GiftReaction_Gratitude_BIRTHDAY_Mic_m01_001",
+    "source_sha256": "fad7d289a38ece8d7fb0ff7f7383c1ff64b25a56d1adcd6bc36f0f6b856d4db8",
+    "text": "生日礼物？这提醒我又老了一岁。不过，我哪舍得拒绝呢？",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f佩佩\u001f547:MID_GiftReaction_Gratitude_BIRTHDAY_Pep_m01_001",
+    "source_sha256": "a90fde2d17f9992ffbd0e4e9087d78f9de778baf168f3e22584b18c514149d98",
+    "text": "啊，你是要庆祝我们的生日？真是贴心。我们不会忘的！",
+    "reason": "人工对照原文校订：人称。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f齐利科\u001f572:MID_GiftReaction_Gratitude_BIRTHDAY_Hri_m01_002",
+    "source_sha256": "3306067442a87d4504559ec3fb59d352e9d2f852c59dc2e8b17eabdd0e7998dc",
+    "text": "这是……生日礼物？呵，你是对我有好感吧？",
+    "reason": "人工对照原文校订：代词。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f奇洛伊卡\u001f573:MID_GiftReaction_Gratitude_BIRTHDAY_Kir_m01_001",
+    "source_sha256": "9af654aacee85bc77ecbad3a02c29512bc7a73d82a4babb0073e9b8dc2bda4e1",
+    "text": "什么，给我的生日礼物？我好像以前也过过生日来着。行啊，那我就收下！",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f库拉普卡\u001f575:MID_GiftReaction_Gratitude_BIRTHDAY_Kra_m01_001",
+    "source_sha256": "80ecc845f85dd25b0631709ae574abb09090991a080319cc4a1036f7e9fba67b",
+    "text": "连我的生日都查到了，你的情报真灵通。真叫人发毛，却也挺暖心。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f巴卡尼亚\u001f623:MID_GiftReaction_Gratitude_LESS_Buc_m01_002",
+    "source_sha256": "13908acb2fe4baa3c7bd68b7794794e4690728b334eb34e8c4047ae74d1f23d8",
+    "text": "给……我的？",
+    "reason": "人工对照原文校订：介词。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f沙兰\u001f632:MID_GiftReaction_Gratitude_LESS_Sar_m01_002",
+    "source_sha256": "b9cd47e9210998d98a58ea4872c3f0053ccbe3d4f2820812bbe2392581366521",
+    "text": "看到这种东西还想到我……真是太‘抬举’我了。",
+    "reason": "人工对照原文校订：讽刺。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f卡塔妮雅\u001f647:MID_GiftReaction_Gratitude_LESS_Cat_m01_001",
+    "source_sha256": "ba24d45f64e4d42cb1748c374b7d6470867f7bfcdf5b6909568660566a1a7d3f",
+    "text": "看来你一点也不了解我。",
+    "reason": "人工对照原文校订：多余主语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f努佐\u001f670:MID_GiftReaction_Gratitude_LESS_Nuz_m01_001",
+    "source_sha256": "c8f23a3ed639f4258031ca04015f9cbab86b8b42f6e4646a78c7be906254ac8b",
+    "text": "我就大度点，收下吧。",
+    "reason": "人工对照原文校订：习语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f库拉普卡\u001f671:MID_GiftReaction_Gratitude_LESS_Kra_m01_001",
+    "source_sha256": "ef3ba95f7cf2578ba275f0cb0bb7eb360f64ad1cf3b70ebe5e92fda74d062ad3",
+    "text": "不太是我想要的。",
+    "reason": "人工对照原文校订：否定。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f贝特兰\u001f676:MID_GiftReaction_Gratitude_NORMAL_Bel_m01_001",
+    "source_sha256": "b7e58ea295ae3b1fd0e5daf32f9f7af16f972cd218fb2ee81139ac0fe8622a3a",
+    "text": "希望你为找这个没费太多周折。",
+    "reason": "人工对照原文校订：删除增写。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f妮涅\u001f710:MID_GiftReaction_Gratitude_NORMAL_Nin_m01_001",
+    "source_sha256": "5118d45e8c2adeed9326973e85b6a06dfb6495b00fb4a77ec4a448e0832a7cee",
+    "text": "给我的？谢谢……",
+    "reason": "人工对照原文校订：介词。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f妮涅\u001f711:MID_GiftReaction_Gratitude_NORMAL_Nin_m01_002",
+    "source_sha256": "d8470c6756b2b35d2cb5e681731a06bd08f41d3ca2cfc89343ac7b346065e7ce",
+    "text": "给我的？真是太感谢了……",
+    "reason": "人工对照原文校订：介词。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f奥琳琵娅\u001f726:MID_GiftReaction_Gratitude_NORMAL_Oly_m01_002",
+    "source_sha256": "5eb4df6dab9f0c7ea545ab770d540d2c90bb04799977e0c9cea08230881c0adb",
+    "text": "我会心怀感激地收下。",
+    "reason": "人工对照原文校订：语法。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f努蒂奴\u001f746:MID_GiftReaction_Gratitude_NORMAL_Ned_m01_002",
+    "source_sha256": "024c8c548e62cd6ff6b7f6592d679b95fc6f35e93151b8e52a42b0b1b2f8d6ba",
+    "text": "欠你个人情了。我就恭敬地收下。",
+    "reason": "人工对照原文校订：赠送方向。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f嘉丝敏\u001f753:MID_GiftReaction_Gratitude_NORMAL_Jas_m01_001",
+    "source_sha256": "a26c2f7705ef3598b78ee4385689a6c758b61d6680df9567a1184d49ef8eeb52",
+    "text": "哎呀，谢谢。",
+    "reason": "人工对照原文校订：感叹。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f亚丝望\u001f759:MID_GiftReaction_Gratitude_NORMAL_Asw_m01_001",
+    "source_sha256": "3222dccab9ee8f20c5c206efdafdd52f025e57ddaaecc4559c8d67ebe2adafbf",
+    "text": "哎呀，谢谢你！",
+    "reason": "人工对照原文校订：感叹。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f亚丝望\u001f760:MID_GiftReaction_Gratitude_NORMAL_Asw_m01_002",
+    "source_sha256": "8a128f1be6f1e3c06f7456bb139afa45de4310354af485f0823016d8c8559032",
+    "text": "哎呀呀，谢谢你。",
+    "reason": "人工对照原文校订：感叹。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f爱娜特莉亚\u001f779:MID_GiftReaction_Gratitude_MORE_Anh_m01_001",
+    "source_sha256": "3ba5fe6d3b507e444396b84a45d93cb53bea32b83daf8ae854b81a3596df56b6",
+    "text": "给我的？我太高兴了！",
+    "reason": "人工对照原文校订：介词。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f罗蕾塔\u001f803:MID_GiftReaction_Gratitude_MORE_Lor0_m01_001",
+    "source_sha256": "96d68e9f896ea16562d599b564ee7479ed45b13bac6ec64693c8eeac435e8b4c",
+    "text": "这份心意我记下了！嘿，可别找我要回去！",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f莱桑达\u001f813:MID_GiftReaction_Gratitude_MORE_Lys_m01_001",
+    "source_sha256": "df2de8d5868b8b0159f6f4855146d78090ccb1758b1a80aa15d168895273642d",
+    "text": "我很感动……这份恩情我不会忘。",
+    "reason": "人工对照原文校订：错字。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f莱桑达\u001f814:MID_GiftReaction_Gratitude_MORE_Lys_m01_002",
+    "source_sha256": "4af992a16c6ae46104834446430bf402c63dc14060e9968f6fce9f3256e2273b",
+    "text": "这么贵重的礼物，让我受宠若惊。这份恩情我不会忘。",
+    "reason": "人工对照原文校订：原意。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f巴卡尼亚\u001f816:MID_GiftReaction_Gratitude_MORE_Buc_m01_002",
+    "source_sha256": "963e3b21a1c4327742ccf93b96d446b3fad6c378e03a463a2f521cf30f3ae70a",
+    "text": "我不会忘的。",
+    "reason": "人工对照原文校订：删除增写。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f佩佩\u001f835:MID_GiftReaction_Gratitude_MORE_Pep_m01_001",
+    "source_sha256": "aea031bb9ca53140f5b9e55ab82799836af4cbe2f157a3e21bffbb8bfb84af27",
+    "text": "我们很感激！也非常喜欢这份礼物！",
+    "reason": "人工对照原文校订：人称。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f马吉迪\u001f844:MID_GiftReaction_Gratitude_MORE_Maj_m01_001",
+    "source_sha256": "831c8932566ffd6aea86e1b4e560a0bb3a1604012039d508693c5fcbb7bc3152",
+    "text": "你确定？我真的能收下这些吗？",
+    "reason": "人工对照原文校订：主语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001freaction\u001fgift\u001f亚丝望\u001f856:MID_GiftReaction_Gratitude_MORE_Asw_m01_002",
+    "source_sha256": "ca2db9aeda3bf4a6a8ca5478d4aea27aca35d4c7c8c0a4759a7f65e0b69c4f2a",
+    "text": "哈哈，真可爱！你真要送我？",
+    "reason": "人工对照原文校订：收礼方向。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_001",
+    "source_sha256": "742ef44fd5d52e6a3d28eae3fbdb168f2e60f08f4d3a193618eeaeb2ac90157a",
+    "text": "不，不，既然你已经拿定主意，就走吧。",
+    "reason": "人工对照英文原文：保留已经决定的语气，避免机械的“请离开”。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_002",
+    "source_sha256": "a68e00cacc136f756e83ac68d023cb861dd7d105f87e17b5e8f86b65ed5d2150",
+    "text": "你听到了？唉，我们也没谈什么要紧事，不过……啊！",
+    "reason": "人工对照英文原文：保留被偷听后的停顿与惊呼。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_003",
+    "source_sha256": "7b570c6faca0a76a6d58d5bf3d9936990b86623882b9ef7e9318333ec10fd4f8",
+    "text": "好吧，既然你非要问！那人是位作家，也是我最要好的朋友之一。",
+    "reason": "人工对照英文原文：将说明改为角色自然说话的语气。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_004",
+    "source_sha256": "d789f81bfed181df62fc5a3ea36ec18d1b986898bde75cb969b4c4fce8b1f195",
+    "text": "一谈起文学，他那张冷冰冰的脸就会燃起热情。",
+    "reason": "人工对照英文原文：保留冷脸与热情的对照。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_005",
+    "source_sha256": "55bbc54e8735052eca3d3a8088eea8eeffcb3a0a0a0c6f79de9a7cd74f7a888b",
+    "text": "我们观点分歧太大，有时甚至会吵到动手。",
+    "reason": "人工对照英文原文：came to blows 指争执到动手。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_006",
+    "source_sha256": "8c3b332cc225036e83a9e94974d9127e731b4ec307068fc0674db6695e2939b9",
+    "text": "可他刚才突然来找我，说他要封笔了。是来向我道别的。",
+    "reason": "人工对照英文原文：作家 retiring 在此指不再写作，合并破碎句式。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_009",
+    "source_sha256": "bb1644075c04ee109a638c2cd8caa615686751d627d7d199b7c92dca1ded92f7",
+    "text": "他再也看不到讲故事的希望了。觉得写故事已经没有意义。",
+    "reason": "人工对照英文原文：保留 hope 与 point 两层意思，删除重复转述。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_010",
+    "source_sha256": "e49d289a98dc4c6e1af42d0a1b6e9d2cddbb74161f2b2d4b48a17c22af1bc2c2",
+    "text": "我劝他，还有人从他笔下那些英勇的故事中得到鼓舞。",
+    "reason": "人工对照英文原文：his tales of bravery 指他写的英勇故事。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_011",
+    "source_sha256": "33a69c6920a2e37f8e33f55354abf89ce991131935634bfc54eb3d2f0cf2096c",
+    "text": "是啊。我告诉他，还有人从他笔下那些英勇的故事中得到鼓舞。",
+    "reason": "人工对照英文原文：保留对“遗憾”选项的直接回应。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_012",
+    "source_sha256": "786b4bcea4b65bd44fa12b624636c93f3ee935f460894daf53ef0c3f83f5be72",
+    "text": "可话一出口，我自己都觉得空洞。我们这些作家，曾把将军写成英雄，把祭司写成圣人……",
+    "reason": "人工对照英文原文：保留说话人对自己话语的怀疑与末尾省略。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_013",
+    "source_sha256": "5d392a0fde755489da1d4bdf631284edc5c51c23f57b01123c488e97d6175c7b",
+    "text": "如今他们却都死了。哎呀呀！难怪再没人信我们。",
+    "reason": "人工对照英文原文：补回 Oopsy-daisy 的突兀感叹。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_014",
+    "source_sha256": "c2ad4d8ebd501562caa125e994e139a77194a748a548dae5a4cf219e54b81277",
+    "text": "当然，无论是否身处战乱，故事终究是故事，虚构终究是虚构。那是消遣，不是现实。",
+    "reason": "人工对照英文原文：保留 stories/fiction 两次强调。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_015",
+    "source_sha256": "f8c8a1a717a921e36930006d0dbc4d50e77cba0ac8ca624e7886b5a0fd6ecf86",
+    "text": "我只是怕，就算世上的作家还在，写故事的那颗心却快死了。",
+    "reason": "人工对照英文原文：保留身体与心的比喻。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_016",
+    "source_sha256": "250e2d12328c553c8466e8d5272f66e38508055a0f2f150e8755256017442b27",
+    "text": "所以我才那么期待与巴洛一战，虽然这听着有些古怪。",
+    "reason": "人工对照英文原文：改顺因果与角色语气。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_017",
+    "source_sha256": "3260b5fd9e39ec092b478f7b9606be98cc2768383c8f865e21dd0ffaf9317663",
+    "text": "当然，不是以战士的身份，也不是为了追求什么骑士荣耀。",
+    "reason": "人工对照英文原文：去除原文没有的“误解”说法。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_018",
+    "source_sha256": "0346fb5b14ca751544a114ef9b88708f8e9761f8912d15c012dada1c9d6bd8e7",
+    "text": "身为作家，我看到了写出一段伟大故事的机会。",
+    "reason": "人工对照英文原文：贴合 writer 的创作视角。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_019",
+    "source_sha256": "5f313fcb28c3b53244090632b83b455fd4840caf4091dffb9de3175240784c9a",
+    "text": "还有什么比与毁灭和绝望之力决战，更能激发创作灵感呢？",
+    "reason": "人工对照英文原文：inspiring 对作家指创作灵感。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_020",
+    "source_sha256": "beb76e71bdc42146ee4136445533f3f1acf28fb7f6364c1c392e0584f2b2614e",
+    "text": "那简直是一段传奇在我眼前诞生！",
+    "reason": "人工对照英文原文：legend forming 改为自然中文。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_021",
+    "source_sha256": "4a2074e9d1cd864949961c889a939151e289b81e2c27ab53b848667b177adf3f",
+    "text": "哪怕会稍微打扰那些英雄，我也要记下他们对抗黑暗的故事。",
+    "reason": "人工对照英文原文：调整语序并保留略微打扰的自嘲。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_022",
+    "source_sha256": "3aa8a9fc9dd083387aa426fe45fb99156168b477ba828a465670cd1bc0989c0e",
+    "text": "可巴洛比我想的强大得多。他毁灭一切，连故事也不放过。",
+    "reason": "人工对照英文原文：保留 stories included 的强调。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_023",
+    "source_sha256": "62e6aab5e196110cbb2347ad693d49d01197e496248b8278d57da6770dd24df7",
+    "text": "抱歉，我不是怀疑我们能否取胜。只是感叹写作在他面前如此无力。",
+    "reason": "人工对照英文原文：my art form 指写作，修正生硬句式。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_025",
+    "source_sha256": "b225638bba7d816c514e099dbf7ab4194eb5ea8da12d858f18b85ebf9f6ba584",
+    "text": "你说什么？我不是好好站在这儿吗！不然我怎么还能说得这么……哦。",
+    "reason": "人工对照英文原文：保留话说到一半才领会的笑点。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_026",
+    "source_sha256": "6d6d870649f7fc5fc3fdd4452a174a0f686a838b25ebd6f83f8355cd3aa2655f",
+    "text": "你是说，那个相信故事力量的作家丹提，已经死了？",
+    "reason": "人工对照英文原文：将作家身份与信念合成角色自问。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_027",
+    "source_sha256": "94bdd212f4b57b82e7a23abba57796b24a4ed37ebcb7a8bc4c58bcc069e6a601",
+    "text": "好，我会证明你错了，救世主！我这就回书桌前。",
+    "reason": "人工对照英文原文：将直译的“写作桌”改为自然用语。"
+  },
+  {
+    "game_id": "fortunes-weave",
+    "source_line_id": "fortunes-weave\u001ftranslations/supports/Ism_Dan/SE_Ism_Dan_AS.json\u001fMID_SE_Ism_Dan_A\u001fMID_SE_Ism_Dan_A_029",
+    "source_sha256": "08620e52560dc80dd7fce32ae64e65379c4ff67df755441624b4daf4a0094972",
+    "text": "且看大师丹提如何写下世上最伟大的传奇！",
+    "reason": "人工对照英文原文：原文是角色自夸，不是书名。"
+  }
   ]
 }

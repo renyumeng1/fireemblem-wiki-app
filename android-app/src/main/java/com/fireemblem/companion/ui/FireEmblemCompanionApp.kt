@@ -55,6 +55,8 @@ import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Leaderboard
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -76,7 +78,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -101,11 +105,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.fireemblem.companion.update.AppUpdateCoordinator
+import com.fireemblem.companion.update.AppUpdaterUiState
 import com.fireemblem.companion.agent.AgentWikiCitation
 import com.fireemblem.companion.campaign.CampaignTaskKind
 import com.fireemblem.companion.content.CompanionGame
@@ -175,17 +185,51 @@ private data class HomeWorkbenchSummary(
 )
 
 @Composable
-fun FireEmblemCompanionApp() {
-    ReadingPositionProvider { FireEmblemCompanionContent() }
+fun FireEmblemCompanionApp(openUpdaterNonce: Int = 0) {
+    ReadingPositionProvider { FireEmblemCompanionContent(openUpdaterNonce = openUpdaterNonce) }
 }
 
 @Composable
-private fun FireEmblemCompanionContent() {
+private fun NavigationDestinationIcon(destination: AppDestination, showUpdateBadge: Boolean) {
+    val showBadge = destination == AppDestination.Personal && showUpdateBadge
+    if (showBadge) {
+        BadgedBox(badge = { Badge(modifier = Modifier.testTag("personal-nav-update-badge")) }) {
+            androidx.compose.material3.Icon(destination.icon, contentDescription = destination.label)
+        }
+    } else {
+        androidx.compose.material3.Icon(destination.icon, contentDescription = destination.label)
+    }
+}
+
+@Composable
+private fun FireEmblemCompanionContent(openUpdaterNonce: Int = 0) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val store = remember(context) { createStore(context) }
     val activeGameSettings = rememberActiveGameSettings()
+    val updaterState by AppUpdateCoordinator.state.collectAsState()
+    var personalOpenUpdaterSignal by rememberSaveable { mutableIntStateOf(0) }
     var selectedDestination by rememberSaveable { mutableStateOf(AppDestination.Home) }
+
+    LaunchedEffect(context) {
+        AppUpdateCoordinator.ensureInitialized(context)
+    }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                AppUpdateCoordinator.refreshStateFromDisk(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(openUpdaterNonce) {
+        if (openUpdaterNonce > 0) {
+            selectedDestination = AppDestination.Personal
+            personalOpenUpdaterSignal++
+        }
+    }
     val destinationStateHolder = rememberSaveableStateHolder()
     var archives by remember { mutableStateOf<List<BuddyArchiveSummary>>(emptyList()) }
     var pendingImport by remember { mutableStateOf<PendingImport?>(null) }
@@ -396,6 +440,7 @@ private fun FireEmblemCompanionContent() {
                 if (!expanded) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         AppDestination.entries.forEach { destination ->
+                            val hasBadge = destination == AppDestination.Personal && updaterState.showNavBadge
                             NavigationBarItem(
                                 selected = selectedDestination == destination,
                                 onClick = {
@@ -403,10 +448,15 @@ private fun FireEmblemCompanionContent() {
                                     wikiReturnDestination = null
                                     gamePackReturnDestination = null
                                 },
+                                modifier = if (hasBadge) {
+                                    Modifier.semantics { stateDescription = "有新版本可用" }
+                                } else {
+                                    Modifier
+                                },
                                 icon = {
-                                    androidx.compose.material3.Icon(
-                                        destination.icon,
-                                        contentDescription = destination.label,
+                                    NavigationDestinationIcon(
+                                        destination = destination,
+                                        showUpdateBadge = updaterState.showNavBadge,
                                     )
                                 },
                                 label = { Text(destination.label) },
@@ -421,6 +471,7 @@ private fun FireEmblemCompanionContent() {
                     NavigationRail(containerColor = MaterialTheme.colorScheme.background) {
                         Spacer(Modifier.height(16.dp))
                         AppDestination.entries.forEach { destination ->
+                            val hasBadge = destination == AppDestination.Personal && updaterState.showNavBadge
                             NavigationRailItem(
                                 selected = selectedDestination == destination,
                                 onClick = {
@@ -428,10 +479,15 @@ private fun FireEmblemCompanionContent() {
                                     wikiReturnDestination = null
                                     gamePackReturnDestination = null
                                 },
+                                modifier = if (hasBadge) {
+                                    Modifier.semantics { stateDescription = "有新版本可用" }
+                                } else {
+                                    Modifier
+                                },
                                 icon = {
-                                    androidx.compose.material3.Icon(
-                                        destination.icon,
-                                        contentDescription = destination.label,
+                                    NavigationDestinationIcon(
+                                        destination = destination,
+                                        showUpdateBadge = updaterState.showNavBadge,
                                     )
                                 },
                                 label = { Text(destination.label) },
@@ -443,6 +499,20 @@ private fun FireEmblemCompanionContent() {
                 Column(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 ) {
+                    val updaterBannerSlot: (@Composable () -> Unit)? = if (updaterState.showBanner) {
+                        {
+                            UpdateAvailableBanner(
+                                state = updaterState,
+                                onViewUpdate = {
+                                    selectedDestination = AppDestination.Personal
+                                    personalOpenUpdaterSignal++
+                                },
+                                onIgnoreVersion = { ver -> AppUpdateCoordinator.ignoreVersion(context, ver) },
+                            )
+                        }
+                    } else {
+                        null
+                    }
                     when (selectedDestination) {
                         AppDestination.Home -> destinationStateHolder.SaveableStateProvider("home") {
                             if (activeGameSettings.game == CompanionGame.FORTUNES_WEAVE) {
@@ -452,6 +522,7 @@ private fun FireEmblemCompanionContent() {
                                     archives = archives,
                                     atlasState = atlasState,
                                     recentHistoryNonce = recentHistoryNonce,
+                                    updaterBanner = updaterBannerSlot,
                                     onClearRecent = {
                                         RecentWikiHistory.clear(context, activeGameSettings.game.id)
                                         recentHistoryNonce++
@@ -545,6 +616,7 @@ private fun FireEmblemCompanionContent() {
                                         selectedDestination = AppDestination.Atlas
                                     },
                                     onOpenAgent = { openToolsShortcut(ToolsShortcutSection.AGENT) },
+                                    topBanner = updaterBannerSlot,
                                 )
                             }
                         }
@@ -748,7 +820,10 @@ private fun FireEmblemCompanionContent() {
                             onOpenRouteMerge = { charId ->
                                 routeMergeInitialCharId = charId
                                 openToolsShortcut(ToolsShortcutSection.ROUTE_MERGE)
-                            }) }
+                            },
+                            updaterState = updaterState,
+                            openUpdaterSignal = personalOpenUpdaterSignal,
+                            onIgnoreUpdateVersion = { ver -> AppUpdateCoordinator.ignoreVersion(context, ver) }) }
                     }
                 }
             }
@@ -776,6 +851,7 @@ private fun HomeScreen(
     onOpenCategory: (String) -> Unit,
     onOpenRecentEntry: (String) -> Unit,
     onSearch: (String) -> Unit,
+    updaterBanner: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val workbench by produceState<HomeWorkbenchSummary?>(null, context, archives) {
@@ -826,6 +902,7 @@ private fun HomeScreen(
 
     PageColumn("home") {
         GameSwitcherBar(activeGame = activeGame, onSelectGame = onSelectGame)
+        updaterBanner?.invoke()
         LibraryHero(atlasState, onOpenAtlas)
 
         val fwRepo = (atlasState as? AtlasLibraryState.Ready)?.repository
@@ -2001,11 +2078,15 @@ private fun ImportPreviewCard(
 private fun PersonalScreen(archives: List<BuddyArchiveSummary>, store: AtomicBuddyArchiveStore,
     onArchivesChanged: () -> Unit, onOpenWiki: (String) -> Unit,
     wikiRepository: com.fireemblem.companion.content.WikiRepository?,
-    onOpenRouteMerge: ((String?) -> Unit)? = null) {
+    onOpenRouteMerge: ((String?) -> Unit)? = null,
+    updaterState: AppUpdaterUiState = AppUpdaterUiState(),
+    openUpdaterSignal: Int = 0,
+    onIgnoreUpdateVersion: (String) -> Unit = {}) {
     var sourcesExpanded by rememberSaveable { mutableStateOf(false) }
     var personalDataReady by remember { mutableStateOf(false) }
     var theaterPlayId by rememberSaveable { mutableStateOf<String?>(null) }
     var tierEntityId by rememberSaveable { mutableStateOf<String?>(null) }
+    var localOpenUpdaterSignal by rememberSaveable { mutableIntStateOf(0) }
     val personalPages = rememberSaveableStateHolder()
     if (theaterPlayId != null) {
         TheaterGuideScreen(wikiRepository, onBack = { theaterPlayId = null }, onOpenWiki = onOpenWiki, initialPlayId = theaterPlayId)
@@ -2017,6 +2098,11 @@ private fun PersonalScreen(archives: List<BuddyArchiveSummary>, store: AtomicBud
     }
     personalPages.SaveableStateProvider("personal-manager") { PageColumn("personal", ready = personalDataReady) {
         ScreenHeading("我的", "管理个人路线、已保存资料与多设备备份。")
+        UpdateAvailableBanner(
+            state = updaterState,
+            onViewUpdate = { localOpenUpdaterSignal++ },
+            onIgnoreVersion = onIgnoreUpdateVersion,
+        )
         PersonalManager(
             store,
             onArchivesChanged,
@@ -2025,6 +2111,10 @@ private fun PersonalScreen(archives: List<BuddyArchiveSummary>, store: AtomicBud
             onOpenTheater = { personalDataReady = false; theaterPlayId = it },
             onOpenTier = { personalDataReady = false; tierEntityId = it },
             onOpenRouteMerge = onOpenRouteMerge,
+        )
+        AppUpdateSettingsCard(
+            state = updaterState,
+            externalOpenSignal = openUpdaterSignal + localOpenUpdaterSignal,
         )
         if (archives.isNotEmpty()) {
             SectionHeading("导入的 Buddy 备份")

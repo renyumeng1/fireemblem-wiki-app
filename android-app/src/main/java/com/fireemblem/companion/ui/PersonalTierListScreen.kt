@@ -77,6 +77,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fireemblem.companion.content.ActorArtResolutionStatus
+import com.fireemblem.companion.content.ActorPresentation
+import com.fireemblem.companion.content.ActorRef
 import com.fireemblem.companion.content.WikiEntry
 import com.fireemblem.companion.content.WikiPageRequest
 import com.fireemblem.companion.content.WikiRepository
@@ -445,10 +448,32 @@ internal fun PersonalTierListScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             currentReady.collection.lists.forEach { record ->
+                                val previewParticipants = remember(record.entityId, record.list.entries, currentReady.charactersById) {
+                                    record.list.entries.mapNotNull { entry ->
+                                        val c = currentReady.charactersById[entry.characterId] ?: return@mapNotNull null
+                                        val path = c.imageAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
+                                        ActorPresentation(
+                                            ref = ActorRef(
+                                                gameId = "fortunes-weave",
+                                                canonicalId = c.id,
+                                                displayName = c.title,
+                                            ),
+                                            fullAssetPath = path,
+                                            status = if (path != null) ActorArtResolutionStatus.RESOLVED else ActorArtResolutionStatus.NO_SOURCE_ART,
+                                        )
+                                    }
+                                }
                                 FilterChip(
                                     selected = record.entityId == activeId,
                                     onClick = { selectedEntityId = record.entityId },
                                     modifier = Modifier.heightIn(min = 48.dp),
+                                    leadingIcon = {
+                                        MultiActorAvatarCluster(
+                                            participants = previewParticipants,
+                                            fallbackIcon = Icons.Outlined.Leaderboard,
+                                            testTag = "tier-list-chip-avatars:${record.entityId}",
+                                        )
+                                    },
                                     label = { Text("${record.list.name}（${record.list.entries.size}）") },
                                 )
                             }
@@ -663,11 +688,14 @@ internal fun PersonalTierListScreen(
                                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         ) {
                                             if (wikiEntry != null) {
-                                                WikiImage(
-                                                    path = wikiEntry.imageAsset,
-                                                    description = "${wikiEntry.title}头像",
-                                                    modifier = Modifier.size(56.dp),
-                                                    crop = true,
+                                                val assetPath = wikiEntry.imageAsset?.let {
+                                                    if (it.startsWith("wiki/")) it else "wiki/$it"
+                                                }
+                                                ActorAvatar(
+                                                    fullAssetPath = assetPath,
+                                                    displayName = wikiEntry.title,
+                                                    tier = ActorAvatarTier.MD,
+                                                    sizeOverride = 56.dp,
                                                 )
                                             } else {
                                                 Surface(
@@ -872,11 +900,14 @@ internal fun PersonalTierListScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        WikiImage(
-                                            path = character.imageAsset,
-                                            description = "${character.title}头像",
-                                            modifier = Modifier.size(52.dp),
-                                            crop = true,
+                                        val charAsset = character.imageAsset?.let {
+                                            if (it.startsWith("wiki/")) it else "wiki/$it"
+                                        }
+                                        ActorAvatar(
+                                            fullAssetPath = charAsset,
+                                            displayName = character.title,
+                                            tier = ActorAvatarTier.MD,
+                                            sizeOverride = 52.dp,
                                         )
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(character.title, style = MaterialTheme.typography.titleSmall)

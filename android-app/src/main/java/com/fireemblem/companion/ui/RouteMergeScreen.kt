@@ -1086,7 +1086,12 @@ private fun RouteMergeOverviewTable(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        WikiImage(entry?.imageAsset, ch.characterName, Modifier.size(30.dp), crop = true)
+                                        ActorAvatar(
+                                            fullAssetPath = resolveComparisonAssetPath(entry?.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                                            displayName = ch.characterName,
+                                            tier = ActorAvatarTier.XS,
+                                            sizeOverride = 30.dp,
+                                        )
                                         Column(Modifier.weight(1f)) {
                                             Text(
                                                 ch.characterName,
@@ -1271,7 +1276,12 @@ private fun RouteMergeOverviewCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                WikiImage(entry?.imageAsset, ch.characterName, Modifier.size(44.dp), crop = true)
+                ActorAvatar(
+                    fullAssetPath = resolveComparisonAssetPath(entry?.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                    displayName = ch.characterName,
+                    tier = ActorAvatarTier.SM,
+                    sizeOverride = 44.dp,
+                )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1775,7 +1785,12 @@ private fun RouteMergeRosterListPane(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        WikiImage(entry.imageAsset, entry.title, Modifier.size(48.dp), crop = true)
+                        ActorAvatar(
+                            fullAssetPath = resolveComparisonAssetPath(entry.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                            displayName = entry.title,
+                            tier = ActorAvatarTier.MD,
+                            sizeOverride = 48.dp,
+                        )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -1969,10 +1984,11 @@ private fun RouteMergeDetailPane(
         currentRecord.compare(activeLinesOverride = effectiveMask)
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxHeight().padding(horizontal = 16.dp).testTag("route-merge-detail"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Column(modifier = modifier.fillMaxHeight()) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).testTag("route-merge-detail"),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         item { Spacer(Modifier.height(6.dp)) }
         if (showBackToList) {
             item {
@@ -1993,7 +2009,12 @@ private fun RouteMergeDetailPane(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    WikiImage(fullEntry?.imageAsset, characterName, Modifier.size(64.dp), crop = true)
+                    ActorAvatar(
+                        fullAssetPath = resolveComparisonAssetPath(fullEntry?.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                        displayName = characterName,
+                        tier = ActorAvatarTier.MD,
+                        sizeOverride = 64.dp,
+                    )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             characterName,
@@ -2208,44 +2229,43 @@ private fun RouteMergeDetailPane(
         }
 
         item(key = "route-merge-actions-item") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                statusMessage?.let { msg ->
-                    Surface(
-                        color = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().testTag("route-merge-status"),
-                    ) {
-                        Text(
-                            text = msg,
-                            modifier = Modifier.padding(14.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = ::submitCurrentLine,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("route-merge-save"),
+                ) {
+                    Text("保存${selectedLine.label}属性")
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = ::submitCurrentLine,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("route-merge-save"),
+                if (activeSnap != null) {
+                    OutlinedButton(
+                        onClick = {
+                            val updated = currentRecord.withoutLine(selectedLine)
+                            onSave(updated, "已清除 $characterName · ${selectedLine.label} 记录")
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("route-merge-clear"),
                     ) {
-                        Text("保存${selectedLine.label}属性")
-                    }
-                    if (activeSnap != null) {
-                        OutlinedButton(
-                            onClick = {
-                                val updated = currentRecord.withoutLine(selectedLine)
-                                onSave(updated, "已清除 $characterName · ${selectedLine.label} 记录")
-                            },
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("route-merge-clear"),
-                        ) {
-                            Text("清除本线")
-                        }
+                        Text("清除本线")
                     }
                 }
             }
         }
 
         item { Spacer(Modifier.height(16.dp)) }
+        }
+        statusMessage?.let { msg ->
+            Surface(
+                color = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("route-merge-status"),
+            ) {
+                Text(
+                    text = msg,
+                    modifier = Modifier.padding(14.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
 }
 

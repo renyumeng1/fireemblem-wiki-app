@@ -246,6 +246,9 @@ data class SupportDialogueLine(
     val sourceLineId: String? = null,
     val sourceTextSha256: String? = null,
     val translationSha256: String? = null,
+    val speakerActorId: String? = null,
+    val speakerVariant: String = "",
+    val isGenericSpeaker: Boolean = false,
 )
 
 data class SupportRankConversation(
@@ -529,4 +532,7 @@ interface GamePackRepository : AutoCloseable {
     fun suggest(query: String, categoryId: String? = null, limit: Int = 8): List<FuzzySuggestion> = emptyList()
     fun supportTiersForCharacter(characterName: String, characterEntryId: String? = null): List<Pair<String, String>> = emptyList()
     fun supportDialogueForCharacters(firstCharacterEntryId: String, secondCharacterEntryId: String): List<SupportDialogueTranscript> = emptyList()
+    fun resolveActors(refs: Collection<ActorRef>): Map<String, ActorPresentation> = emptyMap()
+    fun reactionQuotesForCharacter(characterId: String): List<CharacterReactionQuote> = emptyList()
+    fun reactionQuotesForPair(firstCharacterId: String, secondCharacterId: String): List<CharacterReactionQuote> = emptyList()
 }

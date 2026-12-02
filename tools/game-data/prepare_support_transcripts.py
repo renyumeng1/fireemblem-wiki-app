@@ -456,6 +456,35 @@ def attach_engage_support_transcripts(
             raise ValueError(f"Engage source actor {name!r} in {pair_id} has {len(matches)} exact character IDs")
         return matches[0]
 
+    def resolve_line_actor_id(speaker_name: str, female: bool, language_tag: str) -> str | None:
+        clean = speaker_name.strip()
+        if not clean:
+            return None
+        if language_tag == "en-US":
+            if clean == "Alear":
+                return ENGAGE_FEMALE_ALEAR_ID if female else ENGAGE_MALE_ALEAR_ID
+            matches = by_english_name.get(ENGAGE_DLC_ENGLISH_ALIASES.get(clean, clean), [])
+            return matches[0] if len(matches) == 1 else None
+        if clean == "琉尔":
+            return ENGAGE_FEMALE_ALEAR_ID if female else ENGAGE_MALE_ALEAR_ID
+        matches = zh_names.get(clean, [])
+        return matches[0] if len(matches) == 1 else None
+
+    def enrich_conversations(conversations: list[dict[str, Any]], female: bool, language_tag: str) -> list[dict[str, Any]]:
+        enriched: list[dict[str, Any]] = []
+        for conv in conversations:
+            new_lines = []
+            for ln in conv.get("lines", []):
+                copy_ln = dict(ln)
+                aid = resolve_line_actor_id(str(copy_ln.get("s", "")), female, language_tag)
+                if aid:
+                    copy_ln["aid"] = aid
+                new_lines.append(copy_ln)
+            copy_conv = dict(conv)
+            copy_conv["lines"] = new_lines
+            enriched.append(copy_conv)
+        return enriched
+
     def insert_pair(first: str, second: str, conversations: list[dict[str, Any]], *, language_tag: str,
                     language_label: str, source_title: str, source_url: str, revision: str,
                     source_sha256: str, female: bool = False) -> None:
@@ -464,14 +493,15 @@ def attach_engage_support_transcripts(
         if first_id == second_id:
             raise ValueError("Engage support transcript resolved both actors to the same ID")
         pair_key = "\x1f".join(sorted((first_id, second_id)))
-        payload = json.dumps(conversations, ensure_ascii=False, separators=(",", ":"))
+        enriched_convs = enrich_conversations(conversations, female, language_tag)
+        payload = json.dumps(enriched_convs, ensure_ascii=False, separators=(",", ":"))
         connection.execute(
             "INSERT OR REPLACE INTO support_transcripts VALUES(?,?,?,?,?,?,?,?)",
             (pair_key, language_tag, language_label, payload, source_title, source_url, revision, source_sha256),
         )
         inserted += 1
-        rank_count += len(conversations)
-        line_count += sum(len(item.get("lines", [])) for item in conversations)
+        rank_count += len(enriched_convs)
+        line_count += sum(len(item.get("lines", [])) for item in enriched_convs)
 
     for pair in zh_data.get("pairs", []):
         actors = pair.get("actors", [])
@@ -531,14 +561,16 @@ def attach_engage_support_transcripts(
                     if first_id == second_id:
                         raise ValueError("Serenes DLC support resolved both actors to the same Engage ID")
                     pair_key = "\x1f".join(sorted((first_id, second_id)))
+                    is_female_route = first_id == ENGAGE_FEMALE_ALEAR_ID or second_id == ENGAGE_FEMALE_ALEAR_ID
+                    enriched_src = enrich_conversations(source_conversations, is_female_route, "en-US")
                     connection.execute(
                         "INSERT OR REPLACE INTO support_transcripts VALUES(?,?,?,?,?,?,?,?)",
-                        (pair_key, "en-US", "英语原文", json.dumps(source_conversations, ensure_ascii=False, separators=(",", ":")),
+                        (pair_key, "en-US", "英语原文", json.dumps(enriched_src, ensure_ascii=False, separators=(",", ":")),
                          source_title, pair["source_url"], dlc_data.get("source_revision", "Serenes Forest"), source_sha),
                     )
                     inserted += 1
-                    rank_count += len(source_conversations)
-                    line_count += sum(len(item["lines"]) for item in source_conversations)
+                    rank_count += len(enriched_src)
+                    line_count += sum(len(item["lines"]) for item in enriched_src)
         translated_path = game_root / "sources/extracts/engage-dlc-supports-zh.json"
         if translated_path.is_file():
             translated = _read_json(translated_path)
@@ -573,8 +605,10 @@ def attach_engage_support_transcripts(
                 if not original_rows:
                     raise ValueError("Engage DLC Chinese translation has no exact English transcript identity")
                 for pair_key, original_sha in original_rows:
+                    is_female_route = ENGAGE_FEMALE_ALEAR_ID in pair_key.split("\x1f")
+                    enriched_zh = enrich_conversations(conversations, is_female_route, "zh-Hans")
                     connection.execute("INSERT INTO support_transcripts VALUES(?,?,?,?,?,?,?,?)", (
-                        pair_key, "zh-Hans", "中文译文", json.dumps(conversations, ensure_ascii=False, separators=(",", ":")),
+                        pair_key, "zh-Hans", "中文译文", json.dumps(enriched_zh, ensure_ascii=False, separators=(",", ":")),
                         f"中文译文（{metadata['provider_name']}）；《Engage》英文原文（Serenes Forest）",
                         original_pair["source_url"], dlc_data["source_revision"], original_sha,
                     ))

@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -35,12 +36,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
@@ -51,6 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.fireemblem.companion.content.ActorPresentation
+import com.fireemblem.companion.content.ActorRef
+import com.fireemblem.companion.content.DialogueMode
 import com.fireemblem.companion.content.GamePackRepository
 import com.fireemblem.companion.content.GamePackSocialPartner
 import com.fireemblem.companion.content.SupportBonusVector
@@ -80,8 +86,11 @@ private data class SupportDialogLoad<T>(
 
 @Composable
 private fun SupportTranscriptPanel(
+    gameId: String,
     transcripts: List<SupportDialogueTranscript>,
     requestKey: String,
+    confirmedPairParticipants: List<ActorRef>,
+    resolveActors: suspend (List<ActorRef>) -> Map<String, ActorPresentation>,
 ) {
     val available = transcripts.filter { transcript ->
         transcript.conversations.any { it.lines.isNotEmpty() }
@@ -108,18 +117,52 @@ private fun SupportTranscriptPanel(
     val conversations = transcript.conversations.filter { it.lines.isNotEmpty() }
     fun conversationKey(index: Int): String {
         val conversation = conversations[index]
-        return index.toString() + ":" + conversation.rank + ":" + conversation.variantLabel.orEmpty() +
+        return conversation.rank + ":" + conversation.variantLabel.orEmpty() +
             ":" + conversation.sourceGroup.orEmpty()
     }
-    var selectedConversation by rememberSaveable(requestKey, transcript.languageTag) {
+    var selectedConversation by rememberSaveable(requestKey) {
         mutableStateOf(conversationKey(0))
     }
-    val activeIndex = conversations.indices.firstOrNull { conversationKey(it) == selectedConversation } ?: 0
+    val activeIndex = conversations.indices.firstOrNull { conversationKey(it) == selectedConversation }
+        ?: conversations.indices.firstOrNull { conversations[it].rank == selectedConversation.substringBefore(':') }
+        ?: 0
     val active = conversations[activeIndex]
-    var textExpanded by rememberSaveable(requestKey, transcript.languageTag, selectedConversation) {
+    var textExpanded by rememberSaveable(requestKey) {
+        mutableStateOf(true)
+    }
+    var openModeName by rememberSaveable(requestKey) {
+        mutableStateOf(DialogueMode.SEQUENTIAL.name)
+    }
+    var forceOpenMode by rememberSaveable(requestKey) {
         mutableStateOf(false)
     }
+    val openMode = runCatching { DialogueMode.valueOf(openModeName) }
+        .getOrDefault(DialogueMode.SEQUENTIAL)
     val uriHandler = LocalUriHandler.current
+
+    val editions = remember(available) {
+        available.map { t ->
+            val shortLbl = when {
+                t.languageTag.startsWith("zh", ignoreCase = true) -> "中"
+                t.languageTag.startsWith("ja", ignoreCase = true) -> "日"
+                t.languageTag.startsWith("en", ignoreCase = true) -> "英"
+                else -> t.languageTag.uppercase()
+            }
+            DialogueEditionOption(
+                languageTag = t.languageTag,
+                shortLabel = shortLbl,
+                languageLabel = t.languageLabel,
+                sourceTitle = t.sourceTitle,
+                sourceUrl = t.sourceUrl,
+                sourceRevision = t.sourceRevision,
+                isMachineTranslated = t.translation != null,
+                provenanceNote = t.translation?.let { tr ->
+                    "译文提供：${tr.providerName}（源语言 ${tr.sourceLanguageTag}）"
+                },
+                conversations = t.conversations,
+            )
+        }
+    }
 
     Column(
         Modifier.fillMaxWidth().testTag("support-transcript-card"),
@@ -156,7 +199,12 @@ private fun SupportTranscriptPanel(
                 val variant = conversation.variantLabel?.takeIf { it.isNotBlank() }
                 FilterChip(
                     selected = index == activeIndex,
-                    onClick = { selectedConversation = conversationKey(index) },
+                    onClick = {
+                        selectedConversation = conversationKey(index)
+                        openModeName = DialogueMode.SEQUENTIAL.name
+                        forceOpenMode = false
+                        textExpanded = true
+                    },
                     label = { Text(conversation.rank + (variant?.let { " · " + it } ?: "级")) },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("support-transcript-rank:" + index),
                 )
@@ -171,56 +219,65 @@ private fun SupportTranscriptPanel(
             Text("文本来源：" + transcript.sourceTitle, style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        OutlinedButton(
-            onClick = { textExpanded = !textExpanded },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .testTag("support-transcript-toggle")
-                .semantics { stateDescription = if (textExpanded) "已展开" else "已收起" },
-        ) { Text(if (textExpanded) "收起对话" else "展开对话") }
-        if (textExpanded) {
-            val firstSpeaker = active.lines.firstOrNull {
-                it.kind == "speech" && it.speaker.isNotBlank()
-            }?.speaker
-            active.lines.forEachIndexed { index, line ->
-                val isChoice = line.kind == "choice"
-                val option = line.branchOption?.trim()?.takeIf { it.isNotEmpty() }
-                val branchCaption = when {
-                    isChoice -> "选项" + option?.let { " " + it }.orEmpty()
-                    option != null -> "分支 " + option
-                    !line.branchTag.isNullOrBlank() -> "分支内容"
-                    else -> null
-                }
-                Surface(
-                    modifier = Modifier.fillMaxWidth().testTag("support-transcript-turn:" + index),
-                    shape = RoundedCornerShape(12.dp),
-                    color = when {
-                        isChoice -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
-                        line.speaker == firstSpeaker -> MaterialTheme.colorScheme.surfaceContainerLow
-                        else -> MaterialTheme.colorScheme.surface
-                    },
-                    border = if (isChoice) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            if (branchCaption != null) {
-                                EditorialBadge(
-                                    text = branchCaption,
-                                    modifier = Modifier.testTag(
-                                        (if (isChoice) "support-transcript-choice:" else "support-transcript-branch:") + index,
-                                    ),
-                                )
-                            }
-                            if (line.speaker.isNotBlank()) {
-                                Text(line.speaker, style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                        Text(line.text, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = {
+                    if (textExpanded) {
+                        textExpanded = false
+                    } else {
+                        openModeName = DialogueMode.ILLUSTRATED_FULL_TEXT.name
+                        forceOpenMode = true
+                        textExpanded = true
                     }
+                },
+                modifier = Modifier.heightIn(min = 48.dp)
+                    .testTag("support-transcript-toggle")
+                    .semantics { stateDescription = if (textExpanded) "已展开" else "已收起" },
+            ) { Text(if (textExpanded) "收起对话" else "展开对话") }
+
+            if (!textExpanded) {
+                Button(
+                    onClick = {
+                        openModeName = DialogueMode.SEQUENTIAL.name
+                        forceOpenMode = true
+                        textExpanded = true
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("support-open-sequential"),
+                ) {
+                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(4.dp))
+                    Text("剧场演播")
                 }
             }
+        }
+        if (textExpanded) {
+            UnifiedDialogueReader(
+                gameId = gameId,
+                pairOrSourceId = requestKey,
+                editions = editions,
+                resolveActors = resolveActors,
+                variantKey = active.variantLabel.orEmpty(),
+                confirmedPairParticipants = confirmedPairParticipants,
+                initialRank = active.rank,
+                initialLanguageTag = transcript.languageTag,
+                initialMode = openMode,
+                forceInitialMode = forceOpenMode,
+                showRankSelector = false,
+                turnTagPrefix = "support-transcript-turn",
+                choiceBadgeTagPrefix = "support-transcript-choice",
+                branchBadgeTagPrefix = "support-transcript-branch",
+                onRankChanged = { newRank ->
+                    val nextIdx = conversations.indexOfFirst { it.rank == newRank }
+                    if (nextIdx >= 0) selectedConversation = conversationKey(nextIdx)
+                },
+                onLanguageChanged = { newTag -> selectedLanguage = newTag },
+                onRequestCollapse = { textExpanded = false },
+                testTagPrefix = "support-unified-reader",
+            )
         }
     }
 }
@@ -261,12 +318,13 @@ internal fun FortunesWeaveSupportPairDialog(
     var supportLevel by rememberSaveable(pair.pairId) { mutableIntStateOf(pair.initialLevel.coerceIn(1, 5)) }
     var secondaryExpanded by rememberSaveable(pair.pairId) { mutableStateOf(false) }
     val applicationDensity = LocalDensity.current
+    val hostContext = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        CompositionLocalProvider(LocalDensity provides applicationDensity) {
+        CompositionLocalProvider(LocalDensity provides applicationDensity, LocalContext provides hostContext) {
         Surface(
             modifier = Modifier
                 .widthIn(max = 580.dp)
@@ -354,8 +412,30 @@ internal fun FortunesWeaveSupportPairDialog(
                     } else {
                         val detail = payload.detail
                         val guide = payload.guide
+                        val pairParticipants = remember(self, partner) {
+                            listOf(
+                                ActorRef(
+                                    gameId = "fortunes-weave",
+                                    canonicalId = self.wikiCharacterId,
+                                    displayName = self.displayName,
+                                ),
+                                ActorRef(
+                                    gameId = "fortunes-weave",
+                                    canonicalId = partner.wikiCharacterId,
+                                    displayName = partner.displayName,
+                                ),
+                            )
+                        }
 
-                        SupportTranscriptPanel(payload.transcripts, pair.pairId)
+                        SupportTranscriptPanel(
+                            gameId = "fortunes-weave",
+                            transcripts = payload.transcripts,
+                            requestKey = pair.pairId,
+                            confirmedPairParticipants = pairParticipants,
+                            resolveActors = { refs ->
+                                withContext(Dispatchers.IO) { repository.resolveActors(refs) }
+                            },
+                        )
                         CollapsibleEditorialCard(
                             title = "支援加成与解锁条件",
                             expanded = secondaryExpanded,
@@ -500,11 +580,15 @@ private fun SupportDialogPersonTile(person: SupportPersonSummary, modifier: Modi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        WikiImage(
-            path = person.imageAsset,
-            description = person.displayName,
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
-            crop = true,
+        val assetPath = person.imageAsset?.let { path ->
+            if (path.startsWith("wiki/")) path else "wiki/$path"
+        }
+        ActorAvatar(
+            fullAssetPath = assetPath,
+            displayName = person.displayName,
+            tier = ActorAvatarTier.MD,
+            sizeOverride = 44.dp,
+            cornerRadiusOverride = 11.dp,
         )
         Text(
             person.displayName,
@@ -666,12 +750,13 @@ internal fun EngageSupportPairDialog(
     val payload = state?.payload
     var secondaryExpanded by rememberSaveable(requestKey) { mutableStateOf(false) }
     val applicationDensity = LocalDensity.current
+    val hostContext = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        CompositionLocalProvider(LocalDensity provides applicationDensity) {
+        CompositionLocalProvider(LocalDensity provides applicationDensity, LocalContext provides hostContext) {
         Surface(
             modifier = Modifier
                 .widthIn(max = 560.dp)
@@ -723,12 +808,24 @@ internal fun EngageSupportPairDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            selfPortraitAsset?.let { FramedGamePackImage(it, selfName, 40.dp) }
+                            ActorAvatar(
+                                fullAssetPath = selfPortraitAsset,
+                                displayName = selfName,
+                                tier = ActorAvatarTier.MD,
+                                sizeOverride = 44.dp,
+                                cornerRadiusOverride = 11.dp,
+                            )
                             Text(selfName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text("↔", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            partner.imageAsset?.let { FramedGamePackImage(it, partner.name, 40.dp) }
+                            ActorAvatar(
+                                fullAssetPath = partner.imageAsset,
+                                displayName = partner.name,
+                                tier = ActorAvatarTier.MD,
+                                sizeOverride = 44.dp,
+                                cornerRadiusOverride = 11.dp,
+                            )
                             Text(partner.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -747,7 +844,21 @@ internal fun EngageSupportPairDialog(
                             modifier = Modifier.heightIn(min = 48.dp).testTag("support-detail-retry"),
                         ) { Text("重试") }
                     } else if (payload != null) {
-                        SupportTranscriptPanel(payload.transcripts, requestKey)
+                        val engageParticipants = remember(selfEntryId, selfName, partner) {
+                            listOf(
+                                ActorRef(gameId = "engage", canonicalId = selfEntryId, displayName = selfName),
+                                ActorRef(gameId = "engage", canonicalId = partner.targetEntryId, displayName = partner.name),
+                            )
+                        }
+                        SupportTranscriptPanel(
+                            gameId = "engage",
+                            transcripts = payload.transcripts,
+                            requestKey = requestKey,
+                            confirmedPairParticipants = engageParticipants,
+                            resolveActors = { refs ->
+                                withContext(Dispatchers.IO) { repository.resolveActors(refs) }
+                            },
+                        )
                         CollapsibleEditorialCard(
                             title = "双方支援加成",
                             expanded = secondaryExpanded,

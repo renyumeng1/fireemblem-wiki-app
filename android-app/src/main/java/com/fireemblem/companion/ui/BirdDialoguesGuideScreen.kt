@@ -50,6 +50,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fireemblem.companion.content.ActorPresentation
+import com.fireemblem.companion.content.ActorRef
 import com.fireemblem.companion.content.BirdDialoguePage
 import com.fireemblem.companion.content.BirdDialogueRecord
 import com.fireemblem.companion.content.BirdDialogueRequest
@@ -168,7 +170,15 @@ internal fun BirdDialoguesGuideScreen(repository: WikiRepository?, onBack: () ->
                 is BirdDialogueLoadState.Ready -> {
                     val detail = current.detail
                     if (detail != null) {
-                        item(span = { GridItemSpan(maxLineSpan) }) { BirdDialogueDetail(detail) }
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            BirdDialogueDetail(
+                                entry = detail,
+                                resolveActors = { refs ->
+                                    if (repository == null) emptyMap()
+                                    else withContext(Dispatchers.IO) { repository.resolveActors(refs) }
+                                },
+                            )
+                        }
                         item(span = { GridItemSpan(maxLineSpan) }) { BirdDialogueSourceNote(current.page.sourceNote) }
                     } else {
                         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -313,6 +323,8 @@ private fun BirdDialogueSourceNote(note: String) {
 
 @Composable
 private fun BirdDialogueCard(entry: BirdDialogueRecord, onClick: () -> Unit) {
+    val palette = rememberGameDialoguePalette("fortunes-weave")
+    val assetPath = entry.characterImageAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().testTag("bird-dialogue-card-${entry.entryId}"),
@@ -322,7 +334,12 @@ private fun BirdDialogueCard(entry: BirdDialogueRecord, onClick: () -> Unit) {
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                WikiImage(entry.characterImageAsset, entry.characterName, Modifier.size(50.dp), crop = true)
+                ActorAvatar(
+                    fullAssetPath = assetPath,
+                    displayName = entry.characterName,
+                    tier = ActorAvatarTier.MD,
+                    testTag = "bird-card-avatar-${entry.entryId}",
+                )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(entry.characterName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -334,8 +351,19 @@ private fun BirdDialogueCard(entry: BirdDialogueRecord, onClick: () -> Unit) {
                 }
                 BirdDialogueCorrectionBadge(entry.markedCorrected)
             }
-            Text(entry.translatedPrompt, style = MaterialTheme.typography.bodyMedium, maxLines = 4,
-                overflow = TextOverflow.Ellipsis)
+            GameStyleDialogueFrame(
+                palette = palette,
+                speakerLabel = entry.characterName,
+                speakerSlot = 0,
+            ) {
+                Text(
+                    entry.translatedPrompt,
+                    style = gameDialogueBodyStyle(MaterialTheme.typography.bodyMedium),
+                    color = palette.textPrimary,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             BirdDialogueReactionBadge(entry.recommendedReaction)
             Text("查看详情 · 来源第${entry.sourceRowNumber}行", style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -344,47 +372,142 @@ private fun BirdDialogueCard(entry: BirdDialogueRecord, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BirdDialogueDetail(entry: BirdDialogueRecord) {
+private fun BirdDialogueDetail(
+    entry: BirdDialogueRecord,
+    resolveActors: suspend (List<ActorRef>) -> Map<String, ActorPresentation>,
+) {
+    val palette = rememberGameDialoguePalette("fortunes-weave")
+    val actorRef = ActorRef(
+        gameId = "fortunes-weave",
+        canonicalId = entry.characterEntryId,
+        displayName = entry.characterName,
+    )
+    val presentations by produceState<Map<String, ActorPresentation>>(emptyMap(), actorRef) {
+        value = resolveActors(listOf(actorRef))
+    }
+    val pres = presentations[actorRef.stableCacheKey]
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Row(
-                Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                WikiImage(entry.characterImageAsset, entry.characterName, Modifier.size(72.dp), crop = true)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(entry.characterName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(
-                        listOfNotNull(entry.characterNameEnglish, entry.characterGroup ?: "角色范围未标注")
-                            .joinToString(" · "),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val isWide = maxWidth >= 520.dp
+            if (isWide) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    StageActorPortraitCard(
+                        presentation = pres,
+                        speakerName = entry.characterName,
+                        subtitle = listOfNotNull(entry.characterNameEnglish, entry.characterGroup).joinToString(" · "),
+                        accentColor = palette.activeHighlightBorder,
+                        borderColor = palette.frameBorder,
+                        containerColor = palette.frameSurface,
                     )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GameStyleDialogueFrame(
+                            palette = palette,
+                            speakerLabel = entry.characterName,
+                            badges = listOf(if (entry.markedCorrected) "已标记校订" else "待校订"),
+                        ) {
+                            Text(
+                                "“${entry.translatedPrompt}”",
+                                style = gameDialogueBodyStyle(MaterialTheme.typography.titleMedium),
+                                fontWeight = FontWeight.Medium,
+                                color = palette.textPrimary,
+                            )
+                            Text(
+                                entry.originalPrompt ?: "来源未记录英文对话原文",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary,
+                            )
+                        }
+                    }
                 }
-                BirdDialogueCorrectionBadge(entry.markedCorrected)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            if (pres != null) {
+                                ActorAvatar(
+                                    presentation = pres,
+                                    tier = ActorAvatarTier.MD,
+                                    sizeOverride = 72.dp,
+                                    cornerRadiusOverride = 14.dp,
+                                )
+                            } else {
+                                val fallbackPath = entry.characterImageAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
+                                ActorAvatar(
+                                    fullAssetPath = fallbackPath,
+                                    displayName = entry.characterName,
+                                    tier = ActorAvatarTier.MD,
+                                    sizeOverride = 72.dp,
+                                    cornerRadiusOverride = 14.dp,
+                                )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(entry.characterName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(
+                                    listOfNotNull(entry.characterNameEnglish, entry.characterGroup ?: "角色范围未标注")
+                                        .joinToString(" · "),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            BirdDialogueCorrectionBadge(entry.markedCorrected)
+                        }
+                    }
+                    GameStyleDialogueFrame(
+                        palette = palette,
+                        speakerLabel = entry.characterName,
+                        badges = listOf("逗鸟问答"),
+                    ) {
+                        Text(
+                            "“${entry.translatedPrompt}”",
+                            style = gameDialogueBodyStyle(MaterialTheme.typography.titleMedium),
+                            fontWeight = FontWeight.Medium,
+                            color = palette.textPrimary,
+                        )
+                        Text(
+                            entry.originalPrompt ?: "来源未记录英文对话原文",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary,
+                        )
+                    }
+                }
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("对话", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text("“${entry.translatedPrompt}”", style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            ProtagonistChoiceAvatarPair(
+                gameId = "fortunes-weave",
+                accentColor = palette.choiceAccent,
+                testTag = "bird-choice-protagonist-avatar",
+            )
+            GameStyleDialogueFrame(
+                palette = palette,
+                speakerLabel = "你的回应 · 主角选择",
+                isChoice = true,
+                badges = listOf("最优反应"),
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(
-                    entry.originalPrompt ?: "来源未记录英文对话原文",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    entry.recommendedReaction,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.choiceText,
                 )
-            }
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("推荐反应", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text(entry.recommendedReaction, style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 entry.originalReaction?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f))
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.choiceText.copy(alpha = 0.85f),
+                    )
                 }
             }
         }

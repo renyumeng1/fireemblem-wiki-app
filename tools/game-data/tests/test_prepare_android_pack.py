@@ -7,6 +7,7 @@ import unittest
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from fetch_engage_dining_gift_quotes_zh import clean_fe17_dialogue
 from prepare_android_pack import APPLICATION_ID, SCHEMA_VERSION, prepare_single_game_pack
 
 
@@ -203,6 +204,17 @@ class PrepareAndroidPackTests(unittest.TestCase):
                 self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM chapter_details WHERE objective LIKE '{%'").fetchone()[0])
                 self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM mechanic_details WHERE rule_description LIKE '{%' OR formula_text LIKE '{%'").fetchone()[0])
                 self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM content_entries WHERE description LIKE '%\"source_sheet\"%'").fetchone()[0])
+
+    def test_clean_fe17_dialogue_strips_inline_speaker_emotion_cues(self):
+        raw = "[佛贾特] Pain\n对这道菜……\nStandBy\n下次一起吃吧。\n[庞德罗] Status\n[安娜] Normal"
+        self.assertEqual("对这道菜……\n下次一起吃吧。", clean_fe17_dialogue(raw))
+        extract_path = (
+            Path(__file__).resolve().parents[3]
+            / "data" / "games" / "engage" / "sources" / "extracts" / "engage-dining-gift-quotes-zh.json"
+        )
+        if extract_path.is_file():
+            text = extract_path.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"\[[^\]]+\]\s+(?:Pain|Shy|Sad|Normal|Surprise|Status|StandBy)")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ package com.fireemblem.companion.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -213,6 +214,7 @@ internal fun CollapsibleEditorialCard(
     subtitle: String? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     headerTag: String? = null,
+    titleTag: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     EditorialCard(
@@ -220,14 +222,7 @@ internal fun CollapsibleEditorialCard(
         containerColor = containerColor,
     ) {
         Column(Modifier.fillMaxWidth()) {
-            Surface(
-                onClick = onToggle,
-                color = Color.Transparent,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .then(if (headerTag != null) Modifier.testTag(headerTag) else Modifier),
-            ) {
+            val headerRow: @Composable () -> Unit = {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -239,7 +234,9 @@ internal fun CollapsibleEditorialCard(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.semantics { heading() },
+                            modifier = Modifier
+                                .semantics { heading() }
+                                .then(if (titleTag != null) Modifier.testTag(titleTag) else Modifier),
                         )
                         if (!subtitle.isNullOrBlank()) {
                             Text(
@@ -254,12 +251,49 @@ internal fun CollapsibleEditorialCard(
                     if (!badge.isNullOrBlank()) {
                         EditorialBadge(text = badge)
                     }
-                    Text(
-                        if (expanded) "收起 ▲" else "展开 ▼",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    if (titleTag != null) {
+                        Surface(
+                            onClick = onToggle,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .then(if (headerTag != null) Modifier.testTag(headerTag) else Modifier),
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color.Transparent,
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    if (expanded) "收起 ▲" else "展开 ▼",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            if (expanded) "收起 ▲" else "展开 ▼",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+            if (titleTag != null) {
+                headerRow()
+            } else {
+                Surface(
+                    onClick = onToggle,
+                    color = Color.Transparent,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .then(if (headerTag != null) Modifier.testTag(headerTag) else Modifier),
+                ) {
+                    headerRow()
                 }
             }
             if (expanded) {

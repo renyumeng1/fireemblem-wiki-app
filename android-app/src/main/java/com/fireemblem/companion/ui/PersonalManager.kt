@@ -23,7 +23,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Leaderboard
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sync
@@ -47,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,6 +70,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.fireemblem.companion.content.ActorArtResolutionStatus
+import com.fireemblem.companion.content.ActorPresentation
+import com.fireemblem.companion.content.ActorRef
+import com.fireemblem.companion.content.WikiDatabaseRepository
 import com.fireemblem.companion.engine.BuddyCampaignLine
 import com.fireemblem.companion.engine.BuddyRules
 import com.fireemblem.companion.engine.LevelJournal
@@ -124,8 +134,37 @@ internal fun PersonalManager(
     val buddyNames = remember {
         runCatching { BuddyRules.bundled().characters.associate { it.id to it.name } }.getOrDefault(emptyMap())
     }
+    val buddyVisuals = rememberBuddyVisuals()
     val scope = rememberCoroutineScope()
     var snapshot by remember { mutableStateOf<PersonalSnapshot?>(null) }
+    val wikiActors by produceState<Map<String, ActorPresentation>>(
+        initialValue = emptyMap(),
+        snapshot,
+        context,
+    ) {
+        val snap = snapshot
+        if (snap == null) {
+            value = emptyMap()
+            return@produceState
+        }
+        value = withContext(Dispatchers.IO) {
+            val refs = linkedMapOf<String, ActorRef>()
+            snap.heads().values.flatten().forEach { rev ->
+                personalRecordActorRefs(rev, buddyNames).forEach { ref ->
+                    refs.putIfAbsent(ref.stableCacheKey, ref)
+                }
+            }
+            if (refs.isEmpty()) {
+                emptyMap()
+            } else {
+                runCatching {
+                    WikiDatabaseRepository.open(context).use { repo ->
+                        repo.resolveActors(refs.values)
+                    }
+                }.getOrDefault(emptyMap())
+            }
+        }
+    }
     var selectedProfile by rememberSaveable { mutableStateOf(preferences.getString("profile", "global") ?: "global") }
     var status by remember { mutableStateOf<String?>(null) }
     var statusError by remember { mutableStateOf(false) }
@@ -447,6 +486,8 @@ internal fun PersonalManager(
                         onPrimaryAction = { onOpenRouteMerge?.invoke(null) },
                         items = mergeGroups.map { it.first() },
                         buddyNames = buddyNames,
+                        buddyVisuals = buddyVisuals,
+                        wikiActors = wikiActors,
                         busy = busy,
                         onInspectItem = { rev ->
                             rev.payload["characterId"]?.jsonPrimitive?.content?.let { cid -> onOpenRouteMerge?.invoke(cid) }
@@ -465,6 +506,8 @@ internal fun PersonalManager(
                         onToggle = { seedFolderExpanded = !seedFolderExpanded },
                         items = seedGroups.map { it.first() },
                         buddyNames = buddyNames,
+                        buddyVisuals = buddyVisuals,
+                        wikiActors = wikiActors,
                         busy = busy,
                         onInspectItem = null,
                         onDeleteItem = { rev ->
@@ -499,10 +542,24 @@ internal fun PersonalManager(
                     val resolvedTitle = personalRecordTitle(first, buddyNames)
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(resolvedTitle, style = MaterialTheme.typography.titleSmall)
-                            Text(personalRecordKindLabel(first.kind) + if (conflict) " · ${group.size} 个待选版本" else "",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (conflict) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PersonalRecordLeadingAvatar(
+                                    revision = first,
+                                    buddyNames = buddyNames,
+                                    buddyVisuals = buddyVisuals,
+                                    wikiActors = wikiActors,
+                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(resolvedTitle, style = MaterialTheme.typography.titleSmall)
+                                    Text(personalRecordKindLabel(first.kind) + if (conflict) " · ${group.size} 个待选版本" else "",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (conflict) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             group.forEachIndexed { index, revision ->
                                 if (conflict) Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
                                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -699,11 +756,25 @@ internal fun PersonalManager(
         Text(when { choice.expectedParents.size > 1 && choice.delete -> "确认保留删除状态"; choice.delete -> "确认删除此记录"; else -> "确认保留此版本" })
     }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-            Text(personalRecordTitle(choice.revision, buddyNames),
-                style = MaterialTheme.typography.titleSmall)
-            Text(personalRecordKindLabel(choice.revision.kind),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PersonalRecordLeadingAvatar(
+                    revision = choice.revision,
+                    buddyNames = buddyNames,
+                    buddyVisuals = buddyVisuals,
+                    wikiActors = wikiActors,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(personalRecordTitle(choice.revision, buddyNames),
+                        style = MaterialTheme.typography.titleSmall)
+                    Text(personalRecordKindLabel(choice.revision.kind),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
             PersonalRevisionSummary(choice.revision, buddyNames = buddyNames)
             Text(
                 when {
@@ -765,6 +836,8 @@ private fun PersonalGroupedFolderCard(
     onToggle: () -> Unit,
     items: List<PersonalRevision>,
     buddyNames: Map<String, String>,
+    buddyVisuals: BuddyVisuals,
+    wikiActors: Map<String, ActorPresentation>,
     busy: Boolean,
     primaryActionLabel: String? = null,
     onPrimaryAction: (() -> Unit)? = null,
@@ -801,7 +874,19 @@ private fun PersonalGroupedFolderCard(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(personalRecordTitle(rev, buddyNames), style = MaterialTheme.typography.titleSmall)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PersonalRecordLeadingAvatar(
+                                    revision = rev,
+                                    buddyNames = buddyNames,
+                                    buddyVisuals = buddyVisuals,
+                                    wikiActors = wikiActors,
+                                )
+                                Text(personalRecordTitle(rev, buddyNames), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            }
                             PersonalRevisionSummary(rev, buddyNames = buddyNames)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 if (onInspectItem != null) {
@@ -907,6 +992,117 @@ private fun PersonalRevisionSummary(
         revision.payload["fame"]?.jsonPrimitive?.content?.let { add("名声 $it") }
     }
     if (states.isNotEmpty()) Text(states.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+}
+
+private fun personalRecordActorRefs(
+    revision: PersonalRevision,
+    buddyNames: Map<String, String>,
+): List<ActorRef> {
+    if (revision.kind == PersonalTierList.KIND) {
+        val tierList = runCatching { PersonalTierList.decode(revision.payload) }.getOrNull() ?: return emptyList()
+        return tierList.entries.map { entry ->
+            val resolvedName = buddyNames[entry.characterId] ?: entry.characterId
+            ActorRef(
+                gameId = "fortunes-weave",
+                canonicalId = entry.characterId.takeIf { it.startsWith("characters:") },
+                displayName = resolvedName,
+            )
+        }
+    }
+    val wikiId = revision.payload["wikiId"]?.jsonPrimitive?.content?.takeIf { it.startsWith("characters:") }
+    val rawCharId = when (revision.kind) {
+        RouteMergeCharacter.KIND -> revision.payload["characterId"]?.jsonPrimitive?.content
+        SeedWorkbenchRecord.KIND -> runCatching { SeedWorkbenchRecord.decode(revision.payload).characterId }.getOrNull()
+        LevelJournal.KIND -> runCatching { LevelJournal.decode(revision.payload).characterId }.getOrNull()
+        else -> revision.payload["characterId"]?.jsonPrimitive?.content
+    }?.takeIf { it.isNotBlank() }
+    val canonicalCharId = wikiId ?: rawCharId?.takeIf { it.startsWith("characters:") }
+    val explicitName = revision.payload["characterName"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+        ?: revision.payload["name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() && (canonicalCharId != null || it in buddyNames.values) }
+    val buddyName = rawCharId?.let { buddyNames[it] }
+    val displayName = explicitName ?: buddyName.orEmpty()
+    if (canonicalCharId == null && displayName.isBlank()) return emptyList()
+    return listOf(
+        ActorRef(
+            gameId = "fortunes-weave",
+            canonicalId = canonicalCharId,
+            displayName = displayName.ifBlank { canonicalCharId.orEmpty() },
+        ),
+    )
+}
+
+@Composable
+private fun PersonalRecordLeadingAvatar(
+    revision: PersonalRevision,
+    buddyNames: Map<String, String>,
+    buddyVisuals: BuddyVisuals,
+    wikiActors: Map<String, ActorPresentation>,
+) {
+    val refs = personalRecordActorRefs(revision, buddyNames)
+    if (revision.kind == PersonalTierList.KIND) {
+        val participants = refs.mapNotNull { wikiActors[it.stableCacheKey] }
+        MultiActorAvatarCluster(
+            participants = participants,
+            fallbackIcon = Icons.Outlined.Leaderboard,
+            fallbackDescription = "私人梯度榜",
+            testTag = "personal-tier-multi-avatar:${revision.entityId}",
+        )
+        return
+    }
+
+    val wikiPres = refs.firstOrNull()?.let { wikiActors[it.stableCacheKey] }
+    if (wikiPres != null && wikiPres.fullAssetPath != null) {
+        ActorAvatar(
+            presentation = wikiPres,
+            tier = ActorAvatarTier.MD,
+            sizeOverride = 42.dp,
+            testTag = "personal-record-avatar:${revision.entityId}",
+        )
+        return
+    }
+
+    val charId = when (revision.kind) {
+        RouteMergeCharacter.KIND -> revision.payload["characterId"]?.jsonPrimitive?.content
+        SeedWorkbenchRecord.KIND -> runCatching { SeedWorkbenchRecord.decode(revision.payload).characterId }.getOrNull()
+        LevelJournal.KIND -> runCatching { LevelJournal.decode(revision.payload).characterId }.getOrNull()
+        else -> revision.payload["characterId"]?.jsonPrimitive?.content
+    }
+    val buddyLookupId = charId?.takeIf { buddyVisuals.image("characters", it) != null }
+        ?: refs.firstOrNull()?.displayName?.let { name -> buddyNames.entries.firstOrNull { it.value == name }?.key }
+    val buddyRawAsset = buddyLookupId?.let { buddyVisuals.image("characters", it) }
+    val buddyFullAsset = buddyRawAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
+    if (buddyFullAsset != null) {
+        val label = buddyLookupId.let { buddyNames[it] }
+            ?: refs.firstOrNull()?.displayName
+            ?: "角色"
+        ActorAvatar(
+            fullAssetPath = buddyFullAsset,
+            displayName = label,
+            tier = ActorAvatarTier.MD,
+            sizeOverride = 42.dp,
+            testTag = "personal-record-avatar:${revision.entityId}",
+        )
+        return
+    }
+
+    val fallbackIcon = when (revision.kind) {
+        "bookmark" -> Icons.Outlined.BookmarkBorder
+        "progress" -> Icons.Outlined.Flag
+        "note" -> Icons.Outlined.EditNote
+        "map-route" -> Icons.Outlined.Map
+        else -> Icons.Outlined.Person
+    }
+    androidx.compose.material3.Surface(
+        modifier = Modifier.size(40.dp),
+        shape = RoundedCornerShape(11.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+            Icon(fallbackIcon, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
+    }
 }
 
 private fun personalRevisionTime(modifiedAt: Long): String = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")

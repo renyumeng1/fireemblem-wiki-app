@@ -55,10 +55,13 @@ internal fun readSupportTranscripts(
                             for (lineIndex in 0 until sourceLines.length()) {
                                 val line = sourceLines.getJSONObject(lineIndex)
                                 val text = line.getString("t").trim()
+                                val kind = line.nonNullString("kind") ?: "speech"
+                                val speaker = line.optString("s", "")
+                                val aid = line.nonNullString("aid")
                                 if (text.isNotEmpty()) add(SupportDialogueLine(
-                                    speaker = line.optString("s", ""),
+                                    speaker = speaker,
                                     text = text,
-                                    kind = line.nonNullString("kind") ?: "speech",
+                                    kind = kind,
                                     branchTag = line.nonNullString("branch_tag"),
                                     branchOption = line.nonNullString("branch_option"),
                                     branchPhase = line.nonNullString("branch_phase"),
@@ -66,6 +69,8 @@ internal fun readSupportTranscripts(
                                     sourceLineId = line.nonNullString("source_line_id"),
                                     sourceTextSha256 = line.nonNullString("source_text_sha256"),
                                     translationSha256 = line.nonNullString("translation_sha256"),
+                                    speakerActorId = aid,
+                                    isGenericSpeaker = kind == "speech" && speaker.isNotBlank() && aid == null && isKnownGenericSpeakerName(speaker),
                                 ))
                             }
                         }

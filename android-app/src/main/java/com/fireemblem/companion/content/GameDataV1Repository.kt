@@ -17,15 +17,18 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 class GamePackDatabaseException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 class GameDataV1Repository private constructor(
+    private val appContext: Context,
     private val gameId: String,
     private val database: SQLiteDatabase,
 ) : GamePackRepository {
     override val catalog: GamePackCatalog
     override val statBenchmarks: GameStatBenchmarks
+    private val imageDimensionCache = ConcurrentHashMap<String, Pair<Int, Int>>()
 
     init {
         val ingridPortraitAsset = if (gameId == "three-houses") {
@@ -34,7 +37,7 @@ class GameDataV1Repository private constructor(
                     "JOIN entry_assets ea ON ea.entry_id=e.id " +
                     "JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
                     "WHERE e.category_id='characters' AND e.title_en='Ingrid' AND ca.app_file IS NOT NULL " +
-                    "ORDER BY $ASSET_ROLE_PRIORITY_SQL, ea.role LIMIT 1",
+                    "ORDER BY $ASSET_ROLE_PRIORITY_SQL, COALESCE(ca.width, 0) DESC, ea.role LIMIT 1",
                 null,
             ).use { c -> if (c.moveToFirst()) c.nullableText(0)?.let { "games/$gameId/$it" } else null }
         } else null
@@ -567,7 +570,7 @@ class GameDataV1Repository private constructor(
             "SELECT e.id,e.category_id,e.title,e.title_ja,e.title_en,COALESCE(e.subtitle,''),e.verification_status," +
                 "(SELECT ca.app_file FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
                 "WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL AND ea.role NOT IN ($EXCLUDED_SCREENSHOT_ROLES_SQL) " +
-                "ORDER BY $ASSET_ROLE_PRIORITY_SQL,ea.role LIMIT 1), " +
+                "ORDER BY $ASSET_ROLE_PRIORITY_SQL, COALESCE(ca.width, 0) DESC, ea.role LIMIT 1), " +
                 "COALESCE(e.description,'') " +
                 "FROM content_entries e WHERE e.id=? LIMIT 1",
             arrayOf(id),
@@ -666,7 +669,7 @@ class GameDataV1Repository private constructor(
             dlcLoadout != null
 
         val supportConversations = mutableListOf<SupportRankConversation>()
-        readTypedDetails(id, supportConversations).forEach { section ->
+        readTypedDetails(id, summary.title, supportConversations).forEach { section ->
             if (hasStructuredEngageHub) return@forEach
             val filteredFields = if (teaPartyGuide != null && section.title == "据点活动") {
                 section.fields.filterNot { it.label == "活动类型" && it.value == "茶会指南" }
@@ -1101,7 +1104,7 @@ class GameDataV1Repository private constructor(
                 val charLookup = database.rawQuery(
                     "SELECT r.source_entry_id, e.id, e.title, " +
                         "(SELECT ca.app_file FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
-                        "WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY $ASSET_ROLE_PRIORITY_SQL,ea.role LIMIT 1) " +
+                        "WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY $ASSET_ROLE_PRIORITY_SQL, COALESCE(ca.width, 0) DESC, ea.role LIMIT 1) " +
                         "FROM content_relations r JOIN content_entries e ON e.id=r.target_entry_id " +
                         "WHERE r.source_entry_id IN ($rankPlaceholders) AND e.category_id='characters' " +
                         "AND e.id != ? AND r.relation_type IN ('support_pair_character','support_member')",
@@ -1810,7 +1813,7 @@ class GameDataV1Repository private constructor(
         database.rawQuery(
             "SELECT e.id, " +
                 "(SELECT ca.app_file FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
-                "WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY $ASSET_ROLE_PRIORITY_SQL,ea.role LIMIT 1) " +
+                "WHERE ea.entry_id=e.id AND ca.app_file IS NOT NULL ORDER BY $ASSET_ROLE_PRIORITY_SQL, COALESCE(ca.width, 0) DESC, ea.role LIMIT 1) " +
                 "FROM content_entries e WHERE e.id IN ($placeholders)",
             distinct.toTypedArray(),
         ).use { cursor ->
@@ -1869,6 +1872,7 @@ class GameDataV1Repository private constructor(
 
     private fun readTypedDetails(
         entryId: String,
+        entryTitle: String,
         supportConversationsOut: MutableList<SupportRankConversation> = mutableListOf(),
     ): List<GamePackDetailSection> {
         val sections = mutableListOf<GamePackDetailSection>()
@@ -2069,6 +2073,10 @@ class GameDataV1Repository private constructor(
                     val convRoot = runCatching { JSONObject(rawSummary) }.getOrNull()
                     val convArr = convRoot?.optJSONArray("conversations")
                     if (convArr != null && convArr.length() > 0) {
+                        val isFemaleBylethPair = "贝雷丝" in entryTitle
+                        val thShortLookup: Map<String, String> = if (gameId == "three-houses") {
+                            lookupThreeHousesSpeakerKeys(isFemaleBylethPair)
+                        } else emptyMap()
                         for (i in 0 until convArr.length()) {
                             val cObj = convArr.optJSONObject(i) ?: continue
                             val rank = cObj.optString("rank", "").trim()
@@ -2078,7 +2086,27 @@ class GameDataV1Repository private constructor(
                                     val lObj = linesArr.optJSONObject(j) ?: continue
                                     val spk = lObj.optString("s", "").trim()
                                     val txt = lObj.optString("t", "").trim()
-                                    if (txt.isNotEmpty()) add(SupportDialogueLine(spk, txt))
+                                    val explicitKind = lObj.optString("kind", "").takeIf { it.isNotBlank() && it != "null" }
+                                    val kind = explicitKind ?: if (spk == "选项") "choice" else "speech"
+                                    val explicitAid = lObj.optString("aid", "").takeIf { it.isNotBlank() && it != "null" }
+                                    val aid = explicitAid ?: if (kind == "speech") thShortLookup[spk] else null
+                                    val variant = when {
+                                        aid == "actor:th:byleth-f" -> "female"
+                                        aid == "actor:th:byleth-m" -> "male"
+                                        else -> ""
+                                    }
+                                    val canonicalAid = when (aid) {
+                                        "actor:th:byleth-f", "actor:th:byleth-m" -> "characters:fda81c8a-5965-574d-a6eb-7d8774d80e8e"
+                                        else -> aid
+                                    }
+                                    if (txt.isNotEmpty()) add(SupportDialogueLine(
+                                        speaker = spk,
+                                        text = txt,
+                                        kind = kind,
+                                        speakerActorId = canonicalAid,
+                                        speakerVariant = variant,
+                                        isGenericSpeaker = kind == "speech" && spk.isNotBlank() && canonicalAid == null && isKnownGenericSpeakerName(spk),
+                                    ))
                                 }
                             }
                             if (rank.isNotEmpty() && lines.isNotEmpty()) {
@@ -2424,6 +2452,214 @@ class GameDataV1Repository private constructor(
         return readSupportTranscripts(database, pairKey)
     }
 
+    override fun resolveActors(refs: Collection<ActorRef>): Map<String, ActorPresentation> {
+        if (refs.isEmpty()) return emptyMap()
+        val distinctRefs = refs.distinctBy(ActorRef::stableCacheKey)
+        val hasActorPortraits = database.hasDbTable("actor_portraits")
+
+        // 1. Query actor_portraits if available (exact actor keys e.g. actor:th:byleth-f, actor:th:rhea, characters:...)
+        val portraitTableByKey = mutableMapOf<String, Triple<String?, String, Pair<Int, Int>>>()
+        val portraitTableByName = mutableMapOf<String, Triple<String?, String, Pair<Int, Int>>>()
+        if (hasActorPortraits) {
+            val queryKeys = distinctRefs.flatMap { ref ->
+                buildList {
+                    when {
+                        ref.canonicalId == "characters:fda81c8a-5965-574d-a6eb-7d8774d80e8e" && ref.variant == "female" -> add("actor:th:byleth-f")
+                        ref.canonicalId == "characters:fda81c8a-5965-574d-a6eb-7d8774d80e8e" && ref.variant == "male" -> add("actor:th:byleth-m")
+                    }
+                    ref.canonicalId?.takeIf(String::isNotBlank)?.let(::add)
+                }
+            }.distinct()
+            if (queryKeys.isNotEmpty()) {
+                val ph = queryKeys.joinToString(",") { "?" }
+                database.rawQuery(
+                    "SELECT actor_key,entry_id,app_file,width,height FROM actor_portraits WHERE actor_key IN ($ph)",
+                    queryKeys.toTypedArray(),
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        portraitTableByKey[c.getString(0)] = Triple(
+                            c.nullableText(1),
+                            c.getString(2),
+                            c.getInt(3) to c.getInt(4),
+                        )
+                    }
+                }
+            }
+            val lookupNames = distinctRefs.filter { !it.isGenericNpc && it.displayName.isNotBlank() }
+                .map { it.displayName.trim() }
+                .distinct()
+            if (lookupNames.isNotEmpty()) {
+                val ph = lookupNames.joinToString(",") { "?" }
+                database.rawQuery(
+                    "SELECT speaker_name,entry_id,app_file,width,height FROM actor_portraits WHERE speaker_name IN ($ph)",
+                    lookupNames.toTypedArray(),
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        portraitTableByName.putIfAbsent(
+                            c.getString(0),
+                            Triple(c.nullableText(1), c.getString(2), c.getInt(3) to c.getInt(4)),
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Fallback query onto content_entries + entry_assets + content_assets (old packs, emblems, bond rings, etc.)
+        val idsNeeded = distinctRefs.mapNotNull { it.canonicalId?.takeIf(String::isNotBlank) }.distinct()
+        val entryAssetRows = if (idsNeeded.isEmpty()) emptyMap() else {
+            val ph = idsNeeded.joinToString(",") { "?" }
+            database.rawQuery(
+                "SELECT e.id, ca.app_file, COALESCE(ca.width, 0), COALESCE(ca.height, 0), ca.original_file " +
+                    "FROM content_entries e " +
+                    "JOIN entry_assets ea ON ea.entry_id=e.id " +
+                    "JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
+                    "WHERE e.id IN ($ph) AND ca.app_file IS NOT NULL AND ea.role NOT IN ($EXCLUDED_SCREENSHOT_ROLES_SQL) " +
+                    "ORDER BY $ASSET_ROLE_PRIORITY_SQL, COALESCE(ca.width, 0) DESC, ea.role",
+                idsNeeded.toTypedArray(),
+            ).use { c ->
+                buildMap<String, MutableList<Pair<String, Pair<Pair<Int, Int>, String?>>>> {
+                    while (c.moveToNext()) {
+                        getOrPut(c.getString(0)) { mutableListOf() }.add(
+                            c.getString(1) to ((c.getInt(2) to c.getInt(3)) to c.nullableText(4)),
+                        )
+                    }
+                }
+            }
+        }
+
+        val nameIdsMissing = distinctRefs.filter {
+            !it.isGenericNpc && it.canonicalId.isNullOrBlank() && it.displayName.isNotBlank() &&
+                !portraitTableByName.containsKey(it.displayName.trim())
+        }.map { it.displayName.trim() }.distinct()
+        val entryByName = if (nameIdsMissing.isEmpty()) emptyMap() else {
+            buildMap<String, Triple<String, String?, Pair<Int, Int>>> {
+                database.rawQuery(
+                    "SELECT ce.id, ce.title, " +
+                        "(SELECT ca.app_file FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
+                        "WHERE ea.entry_id=ce.id AND ca.app_file IS NOT NULL ORDER BY $ASSET_ROLE_PRIORITY_SQL, COALESCE(ca.width,0) DESC, ea.role LIMIT 1), " +
+                        "(SELECT COALESCE(ca.width,0) FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
+                        "WHERE ea.entry_id=ce.id AND ca.app_file IS NOT NULL ORDER BY $ASSET_ROLE_PRIORITY_SQL, COALESCE(ca.width,0) DESC, ea.role LIMIT 1), " +
+                        "(SELECT COALESCE(ca.height,0) FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id " +
+                        "WHERE ea.entry_id=ce.id AND ca.app_file IS NOT NULL ORDER BY $ASSET_ROLE_PRIORITY_SQL, COALESCE(ca.width,0) DESC, ea.role LIMIT 1) " +
+                        "FROM content_entries ce WHERE ce.category_id='characters'",
+                    null,
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        val cid = c.getString(0)
+                        val title = c.getString(1)
+                        val appFile = c.nullableText(2)
+                        val dims = c.getInt(3) to c.getInt(4)
+                        putIfAbsent(title, Triple(cid, appFile, dims))
+                        val short = title.substringBefore('·').trim()
+                        if (short.isNotEmpty() && short != "贝雷特 / 贝雷丝" && title != "琉尔") {
+                            putIfAbsent(short, Triple(cid, appFile, dims))
+                        }
+                    }
+                }
+            }
+        }
+
+        return distinctRefs.associate { ref ->
+            if (ref.isGenericNpc) {
+                return@associate ref.stableCacheKey to buildActorPresentation(ref, null, 0, 0, null)
+            }
+            val variantKey = when {
+                ref.canonicalId == "characters:fda81c8a-5965-574d-a6eb-7d8774d80e8e" && ref.variant == "female" -> "actor:th:byleth-f"
+                ref.canonicalId == "characters:fda81c8a-5965-574d-a6eb-7d8774d80e8e" && ref.variant == "male" -> "actor:th:byleth-m"
+                else -> null
+            }
+            val apMatch = (variantKey?.let(portraitTableByKey::get))
+                ?: (ref.canonicalId?.let(portraitTableByKey::get))
+                ?: portraitTableByName[ref.displayName.trim()]
+
+            var targetId: String? = apMatch?.first ?: ref.canonicalId
+            var relAsset: String? = apMatch?.second
+            var dbDims: Pair<Int, Int> = apMatch?.third ?: (0 to 0)
+
+            if (relAsset == null && !ref.canonicalId.isNullOrBlank()) {
+                val candidates = entryAssetRows[ref.canonicalId].orEmpty()
+                val picked = when {
+                    ref.canonicalId == "characters:fda81c8a-5965-574d-a6eb-7d8774d80e8e" && ref.variant == "female" ->
+                        candidates.firstOrNull { it.second.second?.contains("Byleth-F", ignoreCase = true) == true } ?: candidates.firstOrNull()
+                    ref.canonicalId == "characters:fda81c8a-5965-574d-a6eb-7d8774d80e8e" && ref.variant == "male" ->
+                        candidates.firstOrNull { it.second.second?.contains("Byleth-M", ignoreCase = true) == true } ?: candidates.firstOrNull()
+                    else -> candidates.firstOrNull()
+                }
+                if (picked != null) {
+                    relAsset = picked.first
+                    dbDims = picked.second.first
+                }
+            }
+            if (relAsset == null && ref.canonicalId.isNullOrBlank()) {
+                val nm = entryByName[ref.displayName.trim()]
+                if (nm != null) {
+                    targetId = nm.first
+                    relAsset = nm.second
+                    dbDims = nm.third
+                }
+            }
+
+            val fullPath = relAsset?.trim()?.takeIf { it.isNotEmpty() }?.let { raw ->
+                if (raw.startsWith("games/$gameId/")) raw else "games/$gameId/$raw"
+            }
+            val actualDims = if (fullPath != null) {
+                imageDimensionCache.getOrPut(fullPath) {
+                    val measured = readAssetDimensionsFromApk(appContext, fullPath)
+                    if (measured.first > 0 && measured.second > 0) measured else dbDims
+                }
+            } else {
+                0 to 0
+            }
+            ref.stableCacheKey to buildActorPresentation(
+                ref = ref,
+                fullAssetPath = fullPath,
+                widthPx = actualDims.first,
+                heightPx = actualDims.second,
+                targetEntryId = targetId,
+            )
+        }
+    }
+
+    override fun reactionQuotesForCharacter(characterId: String): List<CharacterReactionQuote> =
+        readActorQuotesFromDb(database, gameId, "entry_id=?", arrayOf(characterId))
+
+    override fun reactionQuotesForPair(
+        firstCharacterId: String,
+        secondCharacterId: String,
+    ): List<CharacterReactionQuote> = readActorQuotesFromDb(
+        database,
+        gameId,
+        "(entry_id=? AND partner_entry_id=?) OR (entry_id=? AND partner_entry_id=?)",
+        arrayOf(firstCharacterId, secondCharacterId, secondCharacterId, firstCharacterId),
+    )
+
+    private fun lookupThreeHousesSpeakerKeys(isFemaleBylethPair: Boolean): Map<String, String> {
+        val map = mutableMapOf(
+            "贝雷特" to if (isFemaleBylethPair) "actor:th:byleth-f" else "actor:th:byleth-m",
+            "伊艾里扎" to "characters:765505fe-6ba2-54d6-b926-d8464ee37f94",
+            "蕾雅" to "actor:th:rhea",
+            "苏谛斯" to "actor:th:sothis",
+            "死神骑士" to "actor:th:death-knight",
+            "炎帝" to "actor:th:flame-emperor",
+            "门卫" to "actor:th:gatekeeper",
+        )
+        database.rawQuery(
+            "SELECT id, title FROM content_entries WHERE category_id='characters'",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                val cid = c.getString(0)
+                val title = c.getString(1)
+                map[title] = cid
+                val short = title.substringBefore('·').trim()
+                if (short.isNotEmpty() && short != "贝雷特 / 贝雷丝") {
+                    map.putIfAbsent(short, cid)
+                }
+            }
+        }
+        return map
+    }
+
     override fun close() = database.close()
 
     companion object {
@@ -2435,7 +2671,7 @@ class GameDataV1Repository private constructor(
         private const val ASSET_ROLE_PRIORITY_SQL =
             "CASE ea.role " +
                 "WHEN 'character_portrait_primary' THEN 0 " +
-                "WHEN 'character_portrait_candidate' THEN 0 " +
+                "WHEN 'character_portrait_candidate' THEN 1 " +
                 "WHEN 'bond_ring_portrait_candidate' THEN 0 " +
                 "WHEN 'emblem_illustration_or_icon_candidate' THEN 0 " +
                 "WHEN 'weapon_icon_candidate' THEN 0 " +
@@ -2449,13 +2685,13 @@ class GameDataV1Repository private constructor(
                 "WHEN 'community_skill_rating_icon_candidate' THEN 0 " +
                 "WHEN 'class_sprite_primary' THEN 0 " +
                 "WHEN 'class_portrait_primary' THEN 0 " +
-                "WHEN 'character_portrait_timeskip' THEN 1 " +
-                "WHEN 'support_character_portrait' THEN 1 " +
-                "WHEN 'dlc_character_portrait_candidate' THEN 1 " +
-                "WHEN 'character_portrait_variant' THEN 2 " +
-                "WHEN 'enchanter_effect_visual_candidate' THEN 2 " +
-                "WHEN 'workbook_image' THEN 2 " +
-                "ELSE 3 END"
+                "WHEN 'character_portrait_timeskip' THEN 2 " +
+                "WHEN 'support_character_portrait' THEN 2 " +
+                "WHEN 'dlc_character_portrait_candidate' THEN 2 " +
+                "WHEN 'character_portrait_variant' THEN 3 " +
+                "WHEN 'enchanter_effect_visual_candidate' THEN 3 " +
+                "WHEN 'workbook_image' THEN 3 " +
+                "ELSE 4 END"
         private val installLock = Any()
 
         fun open(context: Context, gameId: String): GameDataV1Repository = synchronized(installLock) {
@@ -2489,7 +2725,7 @@ class GameDataV1Repository private constructor(
             }
             val database = openValidated(installed)
             try {
-                GameDataV1Repository(gameId, database)
+                GameDataV1Repository(context.applicationContext, gameId, database)
             } catch (error: Exception) {
                 database.close()
                 throw GamePackDatabaseException("无法读取 $gameId 离线资料库", error)
