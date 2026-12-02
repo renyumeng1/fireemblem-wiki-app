@@ -3195,6 +3195,7 @@ private fun GamePackSupportDialogueCard(
     var selectedRank by rememberSaveable(entryId) { mutableStateOf(conversations.first().rank) }
     var textExpanded by rememberSaveable(entryId, selectedRank) { mutableStateOf(true) }
     var openModeName by rememberSaveable(entryId, selectedRank) { mutableStateOf(DialogueMode.SEQUENTIAL.name) }
+    var forceOpenMode by rememberSaveable(entryId, selectedRank) { mutableStateOf(false) }
     val openMode = runCatching { DialogueMode.valueOf(openModeName) }.getOrDefault(DialogueMode.SEQUENTIAL)
     val active = conversations.firstOrNull { it.rank == selectedRank } ?: conversations.first()
 
@@ -3257,6 +3258,7 @@ private fun GamePackSupportDialogueCard(
                             textExpanded = false
                         } else {
                             openModeName = DialogueMode.SEQUENTIAL.name
+                            forceOpenMode = true
                             textExpanded = true
                         }
                     },
@@ -3267,6 +3269,7 @@ private fun GamePackSupportDialogueCard(
                     OutlinedButton(
                         onClick = {
                             openModeName = DialogueMode.ILLUSTRATED_FULL_TEXT.name
+                            forceOpenMode = true
                             textExpanded = true
                         },
                         modifier = Modifier.heightIn(min = 48.dp).testTag("support-dialogue-open-fulltext"),
@@ -3286,7 +3289,7 @@ private fun GamePackSupportDialogueCard(
                     confirmedPairParticipants = participantActors,
                     initialRank = active.rank,
                     initialMode = openMode,
-                    forceInitialMode = true,
+                    forceInitialMode = forceOpenMode,
                     showRankSelector = false,
                     turnTagPrefix = "support-dialogue-turn",
                     onRankChanged = { newRank -> selectedRank = newRank },

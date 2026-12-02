@@ -8,8 +8,10 @@
 - 全面补全三作非可操控与支援对话人物头像：接入《风花雪月》47 份、`《Engage》` 42 份人物头像，并以《万缕千丝》独立男/女伊修玛尔单人头像替换双人合照裁切。
 - 玩家选择统一引入**主角男 + 女错位双头像**（`贝雷特 · 贝雷丝` / `琉尔（男 · 女）` / `伊修玛尔（男 · 女）`），在三作支援对话分歧、逐句演播选项舞台、《风花雪月》课堂问答/烦恼信箱建议，以及《万缕千丝》逗鸟问答最优反应中清晰区分「玩家回应」与 NPC 发言。
 
-### 游戏式对话阅读器与三作餐桌/赠礼台词中文化
-- 全新 `UnifiedDialogueReader` 支持**逐句演播**（高分辨率立绘舞台、倾听搭档锚点、风格化对话框与点按继续）与**图文全文**（头像分级边框、同角色连续发言归并、防误触 `从此句演播 ▶` 跳转）双模式切换，并在设备本地持久化阅读进度与语言偏好；显式点击「剧场演播」或「图文全文」时优先按所选模式打开。
+### 游戏式对话阅读器、分支路由与三作餐桌/赠礼台词中文化
+- 全新 `UnifiedDialogueReader` 支持**逐句演播**（高分辨率立绘舞台、倾听搭档锚点、风格化对话框与点按继续）与**图文全文**（头像分级边框、同角色连续发言归并、防误触 `从此句演播 ▶` 跳转）双模式切换，并在设备本地持久化阅读进度、分支选择与阅读模式；三作当前支援等级默认展开剧场（仍可手动收起），显式点击「剧场演播」或「图文全文」时优先按所选模式打开。
+- 为已验证来源的支援选项引入**分支按选择演播与路线折叠**：逐句演播在分支点暂停等待选择，选定后仅播放该选项回应并在汇合点继续，退回选择点可改选；图文全文默认按当前/首选路线展示（主角选择项保留男女双头像），其他回应收纳在「查看其他回应」中并支持直接切入演播；语言切换在对齐时保持进度与已选分支。
+- 对《万缕千丝》（328 条）与《Engage》DLC（27 条）合计 355 条机器翻译支援台词进行人工对照原文复核与哈希绑定校对（仍如实保留机器翻译来源标注）。
 - 为《万缕千丝》866 条食堂料理（482 条）与赠礼反应（384 条）实录台词补齐本地简体中文翻译，默认优先展示中文并保留中 / 日 / 英一键对照切换；同步清理《Engage》餐桌与赠礼台词中的 146 处 `[角色] Emotion` 元数据标签。
 - 为《风花雪月》与《Engage》角色详情页统一补齐独立卡片折叠、`全部展开 / 收起长项` 一键控制栏，以及茶会终轮台词与三作餐桌/赠礼台词的前 4 条默认折叠预览（并在食堂与礼物图鉴内默认折叠台词以免遮挡偏好列表）。
 
@@ -77,6 +79,46 @@
     <td align="center" width="50%">
       <img src="docs/screenshots/48_v035_narrow_dark_reader_phone.png" alt="360dp 1.3x大字深色模式阅读器" width="360" /><br />
       <b>360dp / 1.3× 大字深色图文阅读与双头像选项</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/49_v035_fw_branch_choice_tablet.png" alt="万缕千丝支援演播选项分歧与路线选择" width="360" /><br />
+      <b>支援演播按选择播放与改选</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/50_v035_fw_branch_fulltext_tablet.png" alt="万缕千丝图文全文显示所选回应并收起其他回应" width="360" /><br />
+      <b>图文全文按路线阅读与折叠其他回应</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/51_v035_home_updater_banner_badge_tablet.png" alt="首页发现新版本更新横幅与底部我的红点提示" width="360" /><br />
+      <b>首页更新横幅与「我的」红点提示</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/52_v035_updater_panel_dark_phone.png" alt="深色窄屏应用更新面板、Markdown更新日志与传输模式" width="360" /><br />
+      <b>深色窄屏应用更新面板与 Markdown 日志</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/53_v035_th_advice_box_duo_tablet.png" alt="风花雪月烦恼信箱游戏式对话框与男女贝雷特双头像建议" width="360" /><br />
+      <b>《风花雪月》烦恼信箱 × 贝雷特/贝雷丝双头像</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/56_v035_th_support_stage_tablet.png" alt="风花雪月支援角色头像快捷入口与逐句演播舞台" width="360" /><br />
+      <b>《风花雪月》支援入口头像与逐句演播舞台</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/54_v035_engage_dlc_portraits_tablet.png" alt="Engage邪龙之章DLC角色拉法尔与爱尔原版头像补全" width="360" /><br />
+      <b>《Engage》DLC 角色拉法尔 / 爱尔头像补全</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/55_v035_engage_fulltext_avatars_tablet.png" alt="Engage图文全文A-B-A头像边框区分与从此句演播" width="360" /><br />
+      <b>《Engage》图文全文 A→B→A 头像与回合色阶</b>
     </td>
   </tr>
 </table>

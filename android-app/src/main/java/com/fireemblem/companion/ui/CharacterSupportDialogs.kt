@@ -117,22 +117,27 @@ private fun SupportTranscriptPanel(
     val conversations = transcript.conversations.filter { it.lines.isNotEmpty() }
     fun conversationKey(index: Int): String {
         val conversation = conversations[index]
-        return index.toString() + ":" + conversation.rank + ":" + conversation.variantLabel.orEmpty() +
+        return conversation.rank + ":" + conversation.variantLabel.orEmpty() +
             ":" + conversation.sourceGroup.orEmpty()
     }
-    var selectedConversation by rememberSaveable(requestKey, transcript.languageTag) {
+    var selectedConversation by rememberSaveable(requestKey) {
         mutableStateOf(conversationKey(0))
     }
-    val activeIndex = conversations.indices.firstOrNull { conversationKey(it) == selectedConversation } ?: 0
+    val activeIndex = conversations.indices.firstOrNull { conversationKey(it) == selectedConversation }
+        ?: conversations.indices.firstOrNull { conversations[it].rank == selectedConversation.substringBefore(':') }
+        ?: 0
     val active = conversations[activeIndex]
-    var textExpanded by rememberSaveable(requestKey, transcript.languageTag) {
+    var textExpanded by rememberSaveable(requestKey) {
         mutableStateOf(true)
     }
     var openModeName by rememberSaveable(requestKey) {
         mutableStateOf(DialogueMode.SEQUENTIAL.name)
     }
+    var forceOpenMode by rememberSaveable(requestKey) {
+        mutableStateOf(false)
+    }
     val openMode = runCatching { DialogueMode.valueOf(openModeName) }
-        .getOrDefault(DialogueMode.ILLUSTRATED_FULL_TEXT)
+        .getOrDefault(DialogueMode.SEQUENTIAL)
     val uriHandler = LocalUriHandler.current
 
     val editions = remember(available) {
@@ -197,6 +202,7 @@ private fun SupportTranscriptPanel(
                     onClick = {
                         selectedConversation = conversationKey(index)
                         openModeName = DialogueMode.SEQUENTIAL.name
+                        forceOpenMode = false
                         textExpanded = true
                     },
                     label = { Text(conversation.rank + (variant?.let { " · " + it } ?: "级")) },
@@ -224,6 +230,7 @@ private fun SupportTranscriptPanel(
                         textExpanded = false
                     } else {
                         openModeName = DialogueMode.ILLUSTRATED_FULL_TEXT.name
+                        forceOpenMode = true
                         textExpanded = true
                     }
                 },
@@ -236,6 +243,7 @@ private fun SupportTranscriptPanel(
                 Button(
                     onClick = {
                         openModeName = DialogueMode.SEQUENTIAL.name
+                        forceOpenMode = true
                         textExpanded = true
                     },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("support-open-sequential"),
@@ -257,7 +265,7 @@ private fun SupportTranscriptPanel(
                 initialRank = active.rank,
                 initialLanguageTag = transcript.languageTag,
                 initialMode = openMode,
-                forceInitialMode = true,
+                forceInitialMode = forceOpenMode,
                 showRankSelector = false,
                 turnTagPrefix = "support-transcript-turn",
                 choiceBadgeTagPrefix = "support-transcript-choice",

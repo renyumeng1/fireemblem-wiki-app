@@ -243,6 +243,35 @@ class DialogueReaderEngineTest {
         assertEquals("B", switched.verifiedBranchSelections[0])
         assertEquals(listOf(0, 3, 4, 5), switched.activePathIndices)
         assertTrue(switched.canGoNext)
+
+        // Stepping back to the choice turn and switching language keeps the mapped selection.
+        val backAtChoice = DialogueReaderEngine.stepPrevious(selected)
+        assertEquals(0, backAtChoice.currentTurnIndex)
+        val switchedAtChoice = DialogueReaderEngine.switchLanguage(
+            backAtChoice,
+            key(gameId = "fortunes-weave", group = "en"),
+            en,
+        )
+        assertEquals(0, switchedAtChoice.currentTurnIndex)
+        assertEquals("B", switchedAtChoice.verifiedBranchSelections[0])
+        assertNull(switchedAtChoice.statusNotice)
+
+        // Switching to an unaligned edition clears stale branch selections and notices reset.
+        val unalignedEn = DialogueReaderEngine.projectSupportDialogueTurns(
+            "fortunes-weave",
+            listOf(
+                SupportDialogueLine("Dante", "Different intro", sourceLineId = "X0"),
+                SupportDialogueLine("Dante", "Second line", sourceLineId = "X1"),
+            ),
+        )
+        val unalignedSwitched = DialogueReaderEngine.switchLanguage(
+            atMerge,
+            key(gameId = "fortunes-weave", group = "en"),
+            unalignedEn,
+        )
+        assertEquals(0, unalignedSwitched.currentTurnIndex)
+        assertTrue(unalignedSwitched.verifiedBranchSelections.isEmpty())
+        assertNotNull(unalignedSwitched.statusNotice)
     }
 
     @Test

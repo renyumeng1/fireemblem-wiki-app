@@ -166,16 +166,29 @@ class UnifiedDialogueReaderUxTest {
         // Step next to the verified choice point. Playback waits for an explicit option.
         compose.onNodeWithTag("dialogue-next-btn").performClick()
         compose.onNodeWithTag("dialogue-next-btn").assertIsNotEnabled()
+        compose.onNodeWithText("请在下方选择回应，选定后将只播放对应分支。").assertIsDisplayed()
         compose.onNodeWithTag("dialogue-choice-option:1:A").assertIsDisplayed()
+        compose.onNodeWithTag("dialogue-choice-option:1:B").assertIsDisplayed()
 
-        // Full-text keeps one readable route and folds alternatives at the choice point.
+        // Full-text keeps one readable route with protagonist duo avatar and folds alternatives at the choice point.
         compose.onNodeWithTag("dialogue-mode:fulltext").performClick()
         compose.onNodeWithTag("dialogue-fulltext-list").assertIsDisplayed()
+        compose.onNodeWithTag("dialogue-choice-protagonist-avatar:1").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("查看其他回应（1）").performScrollTo().performClick()
         compose.onNodeWithTag("dialogue-play-alternate:1:B").performScrollTo().assertIsDisplayed()
 
         // Explicitly play the alternative -> sequential mode adopts only that branch.
         compose.onNodeWithTag("dialogue-play-alternate:1:B").performClick()
+        compose.onNodeWithText("分支B回复。").assertIsDisplayed()
+
+        // Returning to the choice shows the selected B prompt rather than duplicating option A.
+        compose.onNodeWithTag("dialogue-prev-btn").performClick()
+        compose.onNode(
+            hasText("选择回答B") and hasAnyAncestor(hasTestTag("dialogue-advance-surface")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        compose.onNodeWithTag("dialogue-next-btn").assertIsEnabled()
+        compose.onNodeWithTag("dialogue-next-btn").performClick()
         compose.onNodeWithText("分支B回复。").assertIsDisplayed()
 
         // Next reaches the shared continuation, then offers the B-rank continuation.
@@ -184,6 +197,87 @@ class UnifiedDialogueReaderUxTest {
         compose.onNodeWithTag("dialogue-next-rank-btn").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("dialogue-next-rank-btn").performClick()
         compose.onNodeWithText("B级支援开场。").assertIsDisplayed()
+    }
+
+    @Test
+    fun languageSwitchInReaderPreservesAlignedBranchAndShowsNoticeOnUnalignedEdition() {
+        fun alignedLines(prefix: String) = listOf(
+            SupportDialogueLine("选项", "$prefix 选A", kind = "choice", branchTag = "NCA", branchOption = "A", branchPhase = "PROMPT", sourceLineId = "L0"),
+            SupportDialogueLine("选项", "$prefix 选B", kind = "choice", branchTag = "NCB", branchOption = "B", branchPhase = "PROMPT", sourceLineId = "L1"),
+            SupportDialogueLine("丹提", "$prefix A回应", speakerActorId = "char:dante", branchTag = "ACA", branchOption = "A", branchPhase = "REPLY", sourceLineId = "L2"),
+            SupportDialogueLine("丹提", "$prefix B回应", speakerActorId = "char:dante", branchTag = "ACB", branchOption = "B", branchPhase = "REPLY", sourceLineId = "L3"),
+            SupportDialogueLine("丹提", "$prefix 汇合", speakerActorId = "char:dante", branchPhase = "MERGE", sourceLineId = "L4"),
+        )
+        val editions = listOf(
+            DialogueEditionOption(
+                languageTag = "zh-Hans",
+                shortLabel = "中",
+                languageLabel = "中文译文",
+                sourceTitle = "测试中文",
+                sourceUrl = "https://example.invalid/zh",
+                sourceRevision = "rev-1",
+                conversations = listOf(SupportRankConversation("A", alignedLines("中"))),
+            ),
+            DialogueEditionOption(
+                languageTag = "en",
+                shortLabel = "英",
+                languageLabel = "官方英语",
+                sourceTitle = "Test EN",
+                sourceUrl = "https://example.invalid/en",
+                sourceRevision = "rev-1",
+                conversations = listOf(SupportRankConversation("A", alignedLines("EN"))),
+            ),
+            DialogueEditionOption(
+                languageTag = "ja",
+                shortLabel = "日",
+                languageLabel = "日语原文",
+                sourceTitle = "Test JA",
+                sourceUrl = "https://example.invalid/ja",
+                sourceRevision = "rev-1",
+                conversations = listOf(
+                    SupportRankConversation(
+                        "A",
+                        listOf(
+                            SupportDialogueLine("ダンテ", "別の構造1", speakerActorId = "char:dante", sourceLineId = "JP0"),
+                            SupportDialogueLine("ダンテ", "別の構造2", speakerActorId = "char:dante", sourceLineId = "JP1"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        compose.setContent {
+            TestSurface {
+                UnifiedDialogueReader(
+                    gameId = "fortunes-weave",
+                    pairOrSourceId = "test-lang-switch",
+                    editions = editions,
+                    resolveActors = { refs ->
+                        refs.associate {
+                            it.stableCacheKey to ActorPresentation(
+                                ref = it,
+                                fullAssetPath = null,
+                                status = ActorArtResolutionStatus.NO_SOURCE_ART,
+                            )
+                        }
+                    },
+                )
+            }
+        }
+        compose.onNodeWithTag("dialogue-choice-option:0:B").performClick()
+        compose.onNodeWithText("中 B回应").assertIsDisplayed()
+        compose.onNodeWithTag("dialogue-next-btn").performClick()
+        compose.onNodeWithText("中 汇合").assertIsDisplayed()
+
+        // Switch zh -> en: aligned turn index & selected branch must survive recomposition.
+        compose.onNodeWithTag("dialogue-lang-toggle").performClick()
+        compose.onNodeWithText("EN 汇合").assertIsDisplayed()
+        compose.onNodeWithTag("dialogue-prev-btn").performClick()
+        compose.onNodeWithText("EN B回应").assertIsDisplayed()
+
+        // Switch en -> ja (unaligned): must reset cleanly to turn 0 and display status notice.
+        compose.onNodeWithTag("dialogue-lang-toggle").performClick()
+        compose.onNodeWithText("別の構造1").assertIsDisplayed()
+        compose.onNodeWithTag("dialogue-status-notice").assertIsDisplayed()
     }
 
     @Test

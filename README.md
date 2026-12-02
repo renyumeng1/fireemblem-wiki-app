@@ -14,7 +14,7 @@
   <a href="https://github.com/renyumeng1/fireemblem-wiki-app/releases"><img alt="Release Downloads" src="https://img.shields.io/github/downloads/renyumeng1/fireemblem-wiki-app/total?label=Release%20Downloads&amp;logo=github&amp;color=2088FF" /></a>
 </p>
 
-**火纹个人助手** 是一款面向个人游玩的原生 Android（Jetpack Compose）伴侣应用，自适应**手机竖屏底部导航栏**与**平板横屏侧边导航栏 + 双栏工作台**。应用内置三作离线 SQLite 资料库，重点围绕《万缕千丝》的多线养成、乱数反推与转职规划构建闭环，同时提供《风花雪月》期望转职规划与《Engage》固定成长推算器。
+**火纹个人助手** 是一款面向个人游玩的原生 Android（Jetpack Compose）伴侣应用，自适应**手机竖屏底部导航栏**与**平板横屏侧边导航栏 + 双栏工作台**。应用内置三作离线 SQLite 资料库、全应用原版头像与游戏式对话剧场，重点围绕《万缕千丝》的多线养成、乱数反推与转职规划构建闭环，同时提供《风花雪月》期望转职规划、《Engage》固定成长推算器、三作 N 人并排对比以及应用内安全更新。
 
 ---
 
@@ -25,10 +25,11 @@
 | **多线融合 × Switch 截屏 OCR** | 按需下载 14.9 MB 本地 PP-OCRv4 模型，离线批量识别 NS 状态截图（自动识别角色、篇章纹章、等级、职业、九维属性并做总和校验），一键写入多线融合面板横向对比同一可挖角角色在四条路线的峰值与路线子集损益 | 已完成 |
 | **战策参谋（AI + 离线三作规划）** | 支持多模型配置（主对话 / 记忆压缩分轨路由）、自动记忆与上下文压缩、Markdown 表格与图鉴引用，**内置三作离线成长规划器**（配置 API Key 后开启对话参谋）。《万缕千丝》转职分档方案支持**一键导入角色个人培养计划**逐步打卡 | 已完成 |
 | **乱数反推与 99 级养成工作台** | 录入 4 次升级即可通过 GPU Compute Shader / 多核 CPU 定位种子，预览至 Lv.99 的每次跳点与考试门槛、同种子换职对比、手动编排/导入个人培养计划并逐步打卡 | 已完成 |
-| **三作离线图鉴与模糊搜索** | 内置《万缕千丝》《风花雪月》《Engage》合计 62 分类 7,937 条离线词条与 2,585 张图鉴配图，全站模糊联想下拉搜索、头像视觉筛选与阅读位置记忆 | 已完成 |
-| **角色页自定义排序与三语支援剧场** | 三作角色详情支持按作品拖动调整页签和区块顺序并即时保存；礼物与料理偏好对齐排版，三作礼物接入原版图标，《Engage》补齐个人/兵种特技与武器资质原版图标；支援剧场默认展开，逐句演播在选项处等待选择并播放对应回应，图文全文按所选路线阅读，其他回应可按需展开 | 已完成 |
+| **三作离线图鉴与模糊搜索** | 内置《万缕千丝》《风花雪月》《Engage》合计 62 分类 7,937 条离线词条与 2,592 张图鉴配图，全站模糊联想下拉搜索、头部优先原版角色头像筛选与阅读位置记忆 | 已完成 |
+| **角色页自定义排序与游戏式对话剧场** | 三作角色详情支持按作品拖动调整页签和区块顺序并即时保存；全应用统一 `ActorAvatar` 四档头部优先原版头像与男女主角错位双头像；补齐三作餐桌/赠礼中文台词（含《万缕千丝》866 句）并接入长项折叠；支援剧场默认展开，逐句演播在已验证选项处暂停等待选择并仅播放对应分支，图文全文按所选路线阅读、其他回应折叠可查 | 已完成 |
 | **三作任意人数角色并排对比** | 三部作品全面接入同作任意人数（N ≥ 2）并排对比，拆分为「属性 / 特技与资质 / 可学技能」三个子视图；固定左列搭配同步横滑表头、带头像差异速览（并列双头像）、星标关注、百分点差值与类别筛选可学技能矩阵 | 已完成 |
-| **攻略百科、成长模拟与私人梯度榜** | 四线任务清单、时间轴、用餐三人搭配、礼物/支援/逗鸟/种植/复兴/剧场/防剧透结局、多阶段成长模拟器、私人梯度榜 | 已完成 |
+| **攻略百科、成长模拟与私人梯度榜** | 四线任务清单、时间轴、用餐三人搭配、礼物/支援/逗鸟/种植/复兴/剧场/防剧透结局、多阶段成长模拟器、私人梯度榜（含多人头像簇） | 已完成 |
+| **应用内安全更新与双链路校验** | 基于 GitHub Releases 的离线感知自动/手动检查、可忽略版本提示、4 档直连/代理模式（含版本直连 + 仅 APK 走代理）与双通道连通诊断、3× 空间预检、计费网络确认及 SHA-256 / Asset Digest / 同证书同包名双重核验 | 已完成 |
 | **多存档与加密 WebDAV 同步** | 多周目存档隔离、DAG 修订历史与冲突提示、口令加密本地备份、端到端加密 WebDAV 同步 | 已完成 |
 | **《万缕千丝》离线世界地图** | 支持 5 篇章地形底图缩放浏览、点位分类筛选与文字搜索、探索进度打卡、基于当前路网的起终点路线估算与 PNG 导出 | 持续迭代 |
 
@@ -36,7 +37,7 @@
 
 ## 全功能实机与模拟器界面一览
 
-以下 **72 张截图** 均为真实运行画面，包含 **36 张手机与平板模拟器截图**、**v0.3.3 的 8 张平板实机截图**、**v0.3.4 的 14 张真机实机截图（其中 2 张替换 4.1 节旧对比图，其余 12 张展示在 4.5 节）**，以及 **v0.3.5 的 14 张平板与窄屏大字深色实机截图（展示在 4.6 节）**。
+以下 **69 张截图** 均为真实运行画面，均已按最新 **v0.3.5** 界面就地更新（撤除旧版纯文本逗鸟、旧版无头像/折叠支援与旧版首页/好感图），涵盖 **30 张核心功能截图**、**5 张自定义排序与原版图标实机截图**、**14 张三作 N 人并排对比实机截图**，以及 **20 张 v0.3.5 全应用头像、游戏式对话剧场与应用内安全更新实机截图**（按对应功能直接融入首页、4.1–4.3 与第六节展示）。
 
 ### 一、多线培养对比 × Switch 截屏本地 OCR 批量识别
 
@@ -143,20 +144,20 @@
   </tr>
 </table>
 
-### 四、三作全离线图鉴与角色详情深度功能
+### 四、三作全离线图鉴、角色详情与游戏式对话剧场
 
-三部作品的角色详情页均提供**初始属性 / 成长率 / 上限修正分位评级、结构化可学技能矩阵（支持筛选角色专属 / 隐藏通用或纹章士传授 / 搜索）、支援对象与属性补正、礼物餐饮偏好与立绘多造型切换**；`v0.3.4` 已将**任意人数同作角色并排对比**扩展至全部三作并重构为三大子视图矩阵。
+三部作品的角色详情页均提供**初始属性 / 成长率 / 上限修正分位评级、结构化可学技能矩阵（支持筛选角色专属 / 隐藏通用或纹章士传授 / 搜索）、按作品拖动自定义页签与区块顺序、原版礼物/特技/武器资质图标、多造型立绘切换**，以及**同作任意人数（N ≥ 2）并排对比三大子视图矩阵**。
 
-`v0.3.3` 新增按作品拖动排序、原版礼物与技能图标以及双语支援阅读：三作均可自定义页签和栏内区块顺序；礼物与料理偏好改为对齐排版并接入原版礼物图标；《Engage》补齐个人特技、兵种特技与武器资质原版图标；三作支援对话默认展示中文并按等级折叠，优先收录官方中文，其余段落附机器译文并标明来源，支持随时切换原文与查看选项分支。
+全应用人物卡片与三作支援、逗鸟、课堂问答、烦恼信箱、茶会及餐桌/赠礼台词均已统一升级为**头部优先 `ActorAvatar` 原版头像 + 男女主角双头像选项 + 游戏式对话框**；三作当前支援等级默认展开进入**逐句演播 / 图文全文双模式阅读器**（仍可手动收起），已验证分歧支持在选项处暂停并按所选路线演播，图文全文同步折叠其他回应。
 
-#### 4.1 首页入口、全站模糊搜索与《万缕千丝》角色详情全功能
+#### 4.1 首页更新横幅、全站模糊搜索与《万缕千丝》角色详情 & 游戏式剧场
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/screenshots/01_home_phone.png" alt="首页总览" width="250" /><br />
-      <b>首页总览</b><br />
-      <sub>三作切换栏、工作台进度统计与图鉴直达</sub>
+      <img src="docs/screenshots/51_v035_home_updater_banner_badge_tablet.png" alt="首页总览、发现新版本横幅与我的红点提示" width="250" /><br />
+      <b>首页总览 × 应用更新横幅</b><br />
+      <sub>三作切换栏、工作台进度、顶部可忽略更新横幅与底部「我的」红点提示</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/02b_fuzzy_search_dropdown_phone.png" alt="全站模糊联想下拉搜索" width="250" /><br />
@@ -183,14 +184,38 @@
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/02e_fw_char_social_tablet.png" alt="万缕千丝角色好感与支援" width="480" /><br />
-      <b>《万缕千丝》角色 · 好感与支援</b><br />
-      <sub>完整 63 位支援对象头像网格（标注组合加成与对话段数），下方同步收录喜好礼物与餐饮口味</sub>
+      <img src="docs/screenshots/37_v035_fw_chinese_quotes_tablet.png" alt="万缕千丝中文食堂台词、前4条折叠与全部展开控制栏" width="360" /><br />
+      <b>《万缕千丝》好感与支援 · 866 条简体中文台词与折叠</b><br />
+      <sub>866 条食堂/赠礼台词默认优先显示中文译文并支持一键切换日/英，长列表前 4 条预览可按需展开</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/02f_fw_char_stories_tablet.png" alt="万缕千丝角色逗鸟与结局" width="480" /><br />
-      <b>《万缕千丝》角色 · 逗鸟问答与结局</b><br />
-      <sub>角色专属逗鸟台词与推荐反应速查，下方提供防剧透结局后日谈</sub>
+      <img src="docs/screenshots/40_v035_fw_bird_protagonist_duo_tablet.png" alt="万缕千丝逗鸟问答与主角男女双头像最优反应" width="360" /><br />
+      <b>《万缕千丝》逗鸟问答 · 游戏式对话 × 主角双头像</b><br />
+      <sub>角色台词与推荐「最优反应」全面升级为游戏式对白框架与独立男/女主错位双头像，下方同步收录防剧透结局</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/38_v035_fw_support_stage_tablet.png" alt="万缕千丝逐句演播双立绘舞台模式" width="360" /><br />
+      <b>《万缕千丝》支援剧场 · 逐句演播双立绘舞台</b><br />
+      <sub>发言角色高清立绘配倾听搭档锚点、风格化对话框及顶部进度与中/英/日切换栏，支持点按继续与进度持久化</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/39_v035_fw_fulltext_protagonist_duo_tablet.png" alt="万缕千丝图文全文与男女伊修玛尔独立双头像选项" width="360" /><br />
+      <b>《万缕千丝》支援剧场 · 图文全文 × 伊修玛尔双头像</b><br />
+      <sub>同角色连续台词分组归并，选项卡片展示独立男/女主伊修玛尔错位双头像，支持「从此句演播 ▶」</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/49_v035_fw_branch_choice_tablet.png" alt="万缕千丝支援演播选项分歧与路线选择" width="360" /><br />
+      <b>《万缕千丝》支援演播 · 分支选择与改选</b><br />
+      <sub>在已验证分支点暂停等待选择，选定后仅播放该路线并在汇合点继续，退回选择点可随时改选其他回应</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/50_v035_fw_branch_fulltext_tablet.png" alt="万缕千丝图文全文显示所选回应并收起其他回应" width="360" /><br />
+      <b>《万缕千丝》图文全文 · 按路线阅读与折叠其他回应</b><br />
+      <sub>正文跟随所选回应展开，其他分支收纳在「查看其他回应」中，点开后可对照查看或直接切入该分支演播</sub>
     </td>
   </tr>
   <tr>
@@ -207,7 +232,7 @@
   </tr>
 </table>
 
-#### 4.2 《风花雪月》角色详情全功能（立绘切换 · 挖角门槛 · 技能矩阵 · 支援）
+#### 4.2 《风花雪月》角色详情、学院问答与游戏式支援剧场
 
 <table>
   <tr>
@@ -229,14 +254,50 @@
       <sub>展示 75 项可学特技/战技/魔法、武器初始等级与「★ 擅长 / 才能绽放」，支持隐藏通用技能与搜索</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/07c_3h_char_social_tablet.png" alt="风花雪月角色支援对象与好感" width="480" /><br />
-      <b>《风花雪月》角色 · 好感与支援</b><br />
-      <sub>全部支援伙伴头像卡片（点开可查阅 C/B/A 简体中文支援对话），下方收录礼物与餐厅偏好</sub>
+      <img src="docs/screenshots/41_v035_th_folding_and_quotes_tablet.png" alt="风花雪月角色页一键展开收起与食堂台词" width="360" /><br />
+      <b>《风花雪月》好感与支援 · 一键展开/收起与 507 条中文台词</b><br />
+      <sub>提供「全部展开 / 收起长项」控制栏与各卡片独立折叠，507 条官方中文餐桌/送礼/失物台词即点即查</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/42_v035_th_lecture_protagonist_duo_tablet.png" alt="风花雪月课堂问答贝雷特贝雷丝双头像选择" width="360" /><br />
+      <b>《风花雪月》课堂教导问答 × 贝雷特/贝雷丝双头像</b><br />
+      <sub>学生提问框配头部优先头像，「你的回答 · 主角选择」横幅直观并列男女贝雷特头像及同学反应头像</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/53_v035_th_advice_box_duo_tablet.png" alt="风花雪月烦恼信箱游戏式对话框与男女贝雷特双头像建议" width="360" /><br />
+      <b>《风花雪月》烦恼信箱 × 贝雷特/贝雷丝双头像</b><br />
+      <sub>学生投书统一接入羊皮纸游戏式对话框与头部优先头像，主角建议标明男女贝雷特双头像与绿色最佳答案</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/56_v035_th_support_stage_tablet.png" alt="风花雪月支援角色头像快捷入口与逐句演播舞台" width="360" /><br />
+      <b>《风花雪月》支援剧场 · 头像快捷入口与逐句演播舞台</b><br />
+      <sub>顶部支援角色快捷入口补齐原版人物头像，当前支援等级默认展开进入高清立绘逐句演播舞台</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/43_v035_th_rhea_choice_stage_tablet.png" alt="风花雪月蕾雅支援逐句演播双主角选项舞台" width="360" /><br />
+      <b>《风花雪月》支援剧场 · 选项双立绘舞台（贝雷特 · 贝雷丝）</b><br />
+      <sub>推进至选项回合时，舞台主立绘卡片并列展示男/女贝雷特半身像与「你的选择 · 主角回应」</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/17_v033_three_houses_meal_tiles_tablet.png" alt="风花雪月料理偏好等宽排列与长名称显示" width="360" /><br />
+      <b>《风花雪月》料理偏好对齐排版</b><br />
+      <sub>菜名等宽网格对齐，长名称完整换行展示</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/15_v033_character_order_tablet.png" alt="三作通用角色页拖动排序与保存" width="360" /><br />
+      <b>三作通用 · 角色页拖动自定义排序</b><br />
+      <sub>拖动调整「栏目顺序」与「内容顺序」，按当前作品独立保存并即时生效，支持取消与恢复默认</sub>
     </td>
   </tr>
 </table>
 
-#### 4.3 《Engage（结合）》角色与纹章士详情全功能
+#### 4.3 《Engage（结合）》角色、原版图标、纹章士与支援剧场
 
 <table>
   <tr>
@@ -258,240 +319,134 @@
       <sub>个人成长率分位（含体格）、角色专属能力上限正负修正色卡与入队章节/武装</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/03e_engage_char_skills_tablet.png" alt="Engage 角色技能与资质矩阵" width="480" /><br />
-      <b>《Engage》角色 · 技能与天性资质</b><br />
-      <sub>固有特技 + 兵种特技 + 武器天性擅长，支持「角色专属 / 隐藏纹章士传授」筛选与搜索</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/03f_engage_char_social_tablet.png" alt="Engage 角色好感与支援补正" width="480" /><br />
-      <b>《Engage》角色 · 支援属性补正与对象</b><br />
-      <sub>顶部汇总 C/B/A/S 级支援命中/必避补正，列出全部支援对象与喜好礼物</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/03b_engage_detail_tablet.png" alt="Engage 纹章士双栏详情" width="480" /><br />
-      <b>《Engage》纹章士双栏详情</b><br />
-      <sub>20 位纹章士完整登场章节、入队条件、满级牵绊属性加成与声优/技能档案</sub>
-    </td>
-  </tr>
-</table>
-
-#### 4.4 v0.3.3 平板实机展示：自定义排序、原版图标与双语支援
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/15_v033_character_order_tablet.png" alt="万缕千丝角色页拖动排序与保存" width="360" /><br />
-      <b>v0.3.3 · 角色页拖动排序</b><br />
-      <sub>拖动调整「栏目顺序」与「内容顺序」，按当前作品保存后即时生效，支持取消与恢复默认</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/18_v033_fortunes_chinese_choices_tablet.png" alt="万缕千丝中文支援对话保留选项与分支" width="360" /><br />
-      <b>v0.3.3 · 《万缕千丝》中文支援与分支</b><br />
-      <sub>按等级折叠并默认展示中文译文，保留「选项 A / B」与「分支 A」标记，可随时切回原文</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/16_v033_engage_gift_icons_tablet.png" alt="Engage 原版共用礼物图标与对齐排版" width="360" /><br />
-      <b>v0.3.3 · 《Engage》原版礼物图标与对齐排版</b><br />
-      <sub>按喜欢 / 不喜欢分组对齐展示礼物偏好，并接入《Engage》原版共用礼物图标</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/17_v033_three_houses_meal_tiles_tablet.png" alt="风花雪月料理偏好等宽排列与长名称显示" width="360" /><br />
-      <b>v0.3.3 · 《风花雪月》料理偏好对齐排版</b><br />
-      <sub>菜名等宽网格对齐，长名称完整换行展示</sub>
+      <img src="docs/screenshots/54_v035_engage_dlc_portraits_tablet.png" alt="Engage邪龙之章DLC角色拉法尔与爱尔原版头像补全" width="360" /><br />
+      <b>《Engage》DLC 角色拉法尔 / 爱尔原版头像补全</b><br />
+      <sub>补齐邪龙之章 DLC 角色原版高清头像并按头部优先对齐裁切，消除人物列表与检索结果空白头像</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="docs/screenshots/19_v033_engage_personal_class_skills_tablet.png" alt="Engage 安娜个人特技与兵种特技的原版游戏图标" width="360" /><br />
-      <b>v0.3.3 · 《Engage》原版特技图标</b><br />
-      <sub>安娜「一夕致富」与兵种特技「猛击+」分别展示对应游戏原版图标，保留技能筛选与搜索</sub>
+      <b>《Engage》原版特技图标与技能矩阵</b><br />
+      <sub>个人特技与兵种特技接入游戏原版图标，支持「角色专属 / 隐藏纹章士传授」筛选、搜索与自定义排序</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/20_v033_engage_proficiency_icons_tablet.png" alt="Engage 武器资质的原版图标与天性擅长标记" width="360" /><br />
-      <b>v0.3.3 · 《Engage》原版武器资质图标</b><br />
-      <sub>弓术、短剑、魔法、杖、体术等按武器类别配齐原版图标，同步标记「天生 / 天性擅长」与牵绊等级</sub>
+      <b>《Engage》原版武器资质图标与天性擅长</b><br />
+      <sub>剑、枪、斧、弓、短剑、魔法、杖、体术配齐原版图标，同步标记「天生 / 天性擅长」与牵绊等级</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/21_v033_engage_chinese_support_collapsed_tablet.png" alt="Engage 琉尔与孤雷葛里中文支援默认收起并标明翻译来源" width="360" /><br />
-      <b>v0.3.3 · 中文支援默认折叠与来源标注</b><br />
-      <sub>琉尔（男）× 孤雷葛里 DLC 支援默认选为中文并折叠正文，注明「混元本地翻译」与英语来源，支持展开双方支援加成</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/22_v033_engage_chinese_support_expanded_tablet.png" alt="Engage 琉尔与孤雷葛里展开后的中文支援对话" width="360" /><br />
-      <b>v0.3.3 · 展开阅读双语支援正文</b><br />
-      <sub>点击展开后按说话人分段显示完整对话，顶部可切换 C / B / A / S 级与英语原文</sub>
-    </td>
-  </tr>
-</table>
-
-#### 4.5 v0.3.4 真机实机展示：三作 N 人角色并排对比、头像速览与技能矩阵
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/23_v034_catalog_entry_strip_tablet.png" alt="角色图鉴入口与底部已选 N 人快捷条" width="360" /><br />
-      <b>v0.3.4 · 全作统一入口与已选快捷条</b><br />
-      <sub>角色列表右上角提供「角色对比」入口，详情页与图鉴共享「已选 N 人」头像栏与状态保存</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/24_v034_picker_multiselect_tablet.png" alt="连续多选对比角色弹窗" width="360" /><br />
-      <b>v0.3.4 · 无上限连续多选选人器</b><br />
-      <sub>支持同一作品内连续勾选或移除任意多名角色，即时高亮已加入状态并点击「完成」进入对照</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/26_v034_fw_focused_diff_only_tablet.png" alt="重点关注星标与只看差异模式" width="360" /><br />
-      <b>v0.3.4 · 星标「重点关注」与「只看差异」</b><br />
-      <sub>星标锁定每组最多 3 项关注指标置顶速览并点击定位跳转，可一键过滤全等属性与清除关注</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/27_v034_fw_growth_pp_tablet.png" alt="个人成长率百分点差值与合计行" width="360" /><br />
-      <b>v0.3.4 · 个人成长百分点差值与合计</b><br />
-      <sub>成长率差值按百分点（<code>pt</code>）计算，差异速览并列时自动叠放双头像，底部对齐汇总合计</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/36_v034_fw_4char_traits_tablet.png" alt="万缕千丝 4 人个人特技与血印资质同步横滑对照" width="360" /><br />
-      <b>v0.3.4 · 《万缕千丝》特技与资质对照</b><br />
-      <sub>同步横滑并排展示固有特技、血印纹章加成与解锁特技，底部可展开入队条件、可用路线与初始武装</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/29_v034_th_4char_traits_tablet.png" alt="风花雪月 4 人个人特技与武器资质同步横滑对照" width="360" /><br />
-      <b>v0.3.4 · 《风花雪月》特技与武器资质矩阵</b><br />
-      <sub>固有特技、纹章与 11 项武器资质及才能绽放随表头同步横滑并排展示，保留次要背景折叠查验</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/35_v034_th_4char_skills_matrix_tablet.png" alt="风花雪月 4 人可学技能类别筛选与矩阵表" width="360" /><br />
-      <b>v0.3.4 · 《风花雪月》4 人可学技能矩阵</b><br />
-      <sub>按剑/枪/斧/弓/理学/信仰分类筛选并高亮差异，直观对照各角色习得等级门槛、战技射程与 <code>—</code></sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/30_v034_th_missing_caps_tablet.png" alt="风花雪月能力上限未收录显式缺口提示" width="360" /><br />
-      <b>v0.3.4 · 组级资料缺口显式标注</b><br />
-      <sub>《风花雪月》当前离线包未收录能力上限时禁用误导性排行并弹出「未收录」说明</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/31_v034_engage_caps_gap_tablet.png" alt="Engage 能力上限修正含 DLC 角色拉法尔未收录" width="360" /><br />
-      <b>v0.3.4 · 《Engage》上限与单角未收录</b><br />
-      <sub>《Engage》部分角色缺失上限时保留完整占位为「未收录」并诚实标注「已录最高」，不填 0 误导比较</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/32_v034_engage_4char_dark_tablet.png" alt="深色主题 Engage 4 人属性并排对比" width="360" /><br />
-      <b>v0.3.4 · 《Engage》深色主题 4 人属性对比</b><br />
-      <sub>《Engage》4 人九维面板（含体格）、基准列底纹与红陶/钢蓝双轨高亮在深色主题下清晰可读</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/33_v034_engage_4char_skills_dark_tablet.png" alt="深色主题 Engage 4 人可学技能矩阵" width="360" /><br />
-      <b>v0.3.4 · 《Engage》深色主题可学技能矩阵</b><br />
-      <sub>可按个人/兵种/武器分类对照或隐藏纹章士传授技能，直观识别天生擅长与初始熟练度差异</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/34_v034_narrow_phone_4char_stats.png" alt="窄屏大字模式下 4 人属性对比同步横滑" width="360" /><br />
-      <b>v0.3.4 · 360dp / 1.3× 大字自适应横滑</b><br />
-      <sub>手机窄屏配合 1.3 倍系统字号仍保持左列固定与首屏可见属性行，并提示横向滑动查看更多角色</sub>
-    </td>
-  </tr>
-</table>
-
-#### 4.6 v0.3.5 真机实机展示：全应用头像、游戏式对话、折叠与安全更新
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/37_v035_fw_chinese_quotes_tablet.png" alt="万缕千丝中文食堂台词、前4条折叠与全部展开控制栏" width="360" /><br />
-      <b>v0.3.5 · 《万缕千丝》简体中文餐桌台词与折叠预览</b><br />
-      <sub>866 条食堂/赠礼台词默认优先显示中文译文并支持一键切换日/英，长列表前 4 条预览可按需展开</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/38_v035_fw_support_stage_tablet.png" alt="万缕千丝逐句演播双立绘舞台模式" width="360" /><br />
-      <b>v0.3.5 · 逐句演播双立绘舞台与中/英/日切换</b><br />
-      <sub>发言角色高清立绘配倾听搭档锚点、风格化对话框及顶部阅读进度控制栏，支持点按继续与进度持久化</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/39_v035_fw_fulltext_protagonist_duo_tablet.png" alt="万缕千丝图文全文与男女伊修玛尔独立双头像选项" width="360" /><br />
-      <b>v0.3.5 · 图文全文与男/女主伊修玛尔双头像选项</b><br />
-      <sub>同角色连续台词分组归并，选项卡片自动展示独立男主与女主伊修玛尔错位双头像，支持「从此句演播 ▶」</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/40_v035_fw_bird_protagonist_duo_tablet.png" alt="万缕千丝逗鸟问答与主角男女双头像最优反应" width="360" /><br />
-      <b>v0.3.5 · 《万缕千丝》逗鸟问答 × 主角双头像</b><br />
-      <sub>主角对白与推荐「最优反应」均使用游戏式对白框架与独立男女主错位双头像</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/41_v035_th_folding_and_quotes_tablet.png" alt="风花雪月角色页一键展开收起与食堂台词" width="360" /><br />
-      <b>v0.3.5 · 《风花雪月》一键展开/收起与食堂台词</b><br />
-      <sub>与《万缕千丝》统一提供「全部展开 / 收起长项」控制栏与各卡片独立折叠，507 条官方中文餐桌/送礼/失物台词即点即查</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/42_v035_th_lecture_protagonist_duo_tablet.png" alt="风花雪月课堂问答贝雷特贝雷丝双头像选择" width="360" /><br />
-      <b>v0.3.5 · 课堂教导问答 × 贝雷特/贝雷丝双头像</b><br />
-      <sub>学生提问框配头部优先头像，「你的回答 · 主角选择」横幅直观并列男女贝雷特头像及同学反应头像</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/43_v035_th_rhea_choice_stage_tablet.png" alt="风花雪月蕾雅支援逐句演播双主角选项舞台" width="360" /><br />
-      <b>v0.3.5 · 逐句演播选项舞台（贝雷特 · 贝雷丝）</b><br />
-      <sub>推进至选项回合时，舞台主立绘卡片并列展示男/女贝雷特半身像与「你的选择 · 主角回应」</sub>
+      <img src="docs/screenshots/16_v033_engage_gift_icons_tablet.png" alt="Engage 原版共用礼物图标与对齐排版" width="360" /><br />
+      <b>《Engage》原版礼物图标与对齐排版</b><br />
+      <sub>按喜欢 / 不喜欢分组对齐展示礼物偏好，并接入《Engage》原版共用礼物图标</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/44_v035_engage_quotes_cleaned_tablet.png" alt="Engage清理元数据后的中文食堂台词与一键收起" width="360" /><br />
-      <b>v0.3.5 · 《Engage》净版中文餐桌台词与折叠</b><br />
+      <b>《Engage》好感与支援 · 净版中文餐桌台词与折叠</b><br />
       <sub>彻底清理 146 处英文情绪/站位元数据标签，同步接入全部展开/收起长项栏与前 4 条台词预览折叠</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="docs/screenshots/45_v035_engage_support_stage_tablet.png" alt="Engage逐句演播双角色立绘与风格化对话窗" width="360" /><br />
-      <b>v0.3.5 · 《Engage》逐句演播舞台与对话框架</b><br />
+      <b>《Engage》支援剧场 · 逐句演播舞台与对话框架</b><br />
       <sub>索拉涅尔蓝色徽章调性对话窗配合双人高清半身立绘与倾听搭档，支持逐句与全文切换</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/46_v035_personal_avatars_updater_tablet.png" alt="我的页面四线融合亚历珊德拉头像与梯度榜头像簇" width="360" /><br />
-      <b>v0.3.5 · 「我的」四线融合记录头像与梯度榜簇</b><br />
-      <sub>修复跨记录头像解析（如四线融合亚历珊德拉、收藏夹），梯度榜展示 3 枚错位头像簇 + <code>+N</code> 溢出角标</sub>
+      <img src="docs/screenshots/55_v035_engage_fulltext_avatars_tablet.png" alt="Engage图文全文A-B-A头像边框区分与从此句演播" width="360" /><br />
+      <b>《Engage》支援剧场 · 图文全文 A→B→A 头像与回合色阶</b><br />
+      <sub>每次发言组均保留对应原版头像、姓名牌、克制微色阶边框区分与防误触「从此句演播 ▶」跳转</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/47_v035_updater_proxy_integrity_tablet.png" alt="应用内更新双链路连通性诊断与SHA-256安全校验" width="360" /><br />
-      <b>v0.3.5 · 应用内更新校验与双链路代理预览</b><br />
-      <sub>展示 SHA-256 与 Asset Digest 校验、同证书签名提示、API/APK 双通道连通测试及代理前缀路由预览</sub>
+      <img src="docs/screenshots/03b_engage_detail_tablet.png" alt="Engage 纹章士双栏详情" width="480" /><br />
+      <b>《Engage》纹章士双栏详情</b><br />
+      <sub>20 位纹章士完整登场章节、入队条件、满级牵绊属性加成与声优/技能档案</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/48_v035_narrow_dark_reader_phone.png" alt="360dp 1.3x大字深色模式阅读器" width="360" /><br />
-      <b>v0.3.5 · 360dp / 1.3× 大字深色图文阅读</b><br />
+      <b>360dp / 1.3× 大字深色图文阅读</b><br />
       <sub>手机窄屏与 1.3 倍系统字体下操作栏自动折行且不挤压正文，独立男/女主双头像选项依旧清晰可辨</sub>
+    </td>
+  </tr>
+</table>
+
+#### 4.4 三作 N 人角色并排对比、头像速览与技能矩阵（v0.3.4 实机）
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/23_v034_catalog_entry_strip_tablet.png" alt="角色图鉴入口与底部已选 N 人快捷条" width="360" /><br />
+      <b>全作统一入口与已选快捷条</b><br />
+      <sub>角色列表右上角提供「角色对比」入口，详情页与图鉴共享「已选 N 人」头像栏与状态保存</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/24_v034_picker_multiselect_tablet.png" alt="连续多选对比角色弹窗" width="360" /><br />
+      <b>无上限连续多选选人器</b><br />
+      <sub>支持同一作品内连续勾选或移除任意多名角色，即时高亮已加入状态并点击「完成」进入对照</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/49_v035_fw_branch_choice_tablet.png" alt="万缕千丝支援演播在两项回应前等待玩家选择" width="360" /><br />
-      <b>v0.3.5 · 支援演播按选择播放</b><br />
-      <sub>在分支处暂停，选定回应后只播放该路线，随后继续共同对话</sub>
+      <img src="docs/screenshots/26_v034_fw_focused_diff_only_tablet.png" alt="重点关注星标与只看差异模式" width="360" /><br />
+      <b>星标「重点关注」与「只看差异」</b><br />
+      <sub>星标锁定每组最多 3 项关注指标置顶速览并点击定位跳转，可一键过滤全等属性与清除关注</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/50_v035_fw_branch_fulltext_tablet.png" alt="万缕千丝图文全文显示所选回应并收起其他回应" width="360" /><br />
-      <b>v0.3.5 · 图文全文按路线阅读</b><br />
-      <sub>正文跟随所选回应，其他分支收在选择点，点开后可对照查看</sub>
+      <img src="docs/screenshots/27_v034_fw_growth_pp_tablet.png" alt="个人成长率百分点差值与合计行" width="360" /><br />
+      <b>个人成长百分点差值与合计</b><br />
+      <sub>成长率差值按百分点（<code>pt</code>）计算，差异速览并列时自动叠放双头像，底部对齐汇总合计</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/36_v034_fw_4char_traits_tablet.png" alt="万缕千丝 4 人个人特技与血印资质同步横滑对照" width="360" /><br />
+      <b>《万缕千丝》特技与资质对照</b><br />
+      <sub>同步横滑并排展示固有特技、血印纹章加成与解锁特技，底部可展开入队条件、可用路线与初始武装</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/29_v034_th_4char_traits_tablet.png" alt="风花雪月 4 人个人特技与武器资质同步横滑对照" width="360" /><br />
+      <b>《风花雪月》特技与武器资质矩阵</b><br />
+      <sub>固有特技、纹章与 11 项武器资质及才能绽放随表头同步横滑并排展示，保留次要背景折叠查验</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/35_v034_th_4char_skills_matrix_tablet.png" alt="风花雪月 4 人可学技能类别筛选与矩阵表" width="360" /><br />
+      <b>《风花雪月》4 人可学技能矩阵</b><br />
+      <sub>按剑/枪/斧/弓/理学/信仰分类筛选并高亮差异，直观对照各角色习得等级门槛、战技射程与 <code>—</code></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/30_v034_th_missing_caps_tablet.png" alt="风花雪月能力上限未收录显式缺口提示" width="360" /><br />
+      <b>组级资料缺口显式标注</b><br />
+      <sub>《风花雪月》当前离线包未收录能力上限时禁用误导性排行并弹出「未收录」说明</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/31_v034_engage_caps_gap_tablet.png" alt="Engage 能力上限修正含 DLC 角色拉法尔未收录" width="360" /><br />
+      <b>《Engage》上限与单角未收录</b><br />
+      <sub>《Engage》部分角色缺失上限时保留完整占位为「未收录」并诚实标注「已录最高」，不填 0 误导比较</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/32_v034_engage_4char_dark_tablet.png" alt="深色主题 Engage 4 人属性并排对比" width="360" /><br />
+      <b>《Engage》深色主题 4 人属性对比</b><br />
+      <sub>《Engage》4 人九维面板（含体格）、基准列底纹与红陶/钢蓝双轨高亮在深色主题下清晰可读</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/33_v034_engage_4char_skills_dark_tablet.png" alt="深色主题 Engage 4 人可学技能矩阵" width="360" /><br />
+      <b>《Engage》深色主题可学技能矩阵</b><br />
+      <sub>可按个人/兵种/武器分类对照或隐藏纹章士传授技能，直观识别天生擅长与初始熟练度差异</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/34_v034_narrow_phone_4char_stats.png" alt="窄屏大字模式下 4 人属性对比同步横滑" width="360" /><br />
+      <b>360dp / 1.3× 大字自适应横滑</b><br />
+      <sub>手机窄屏配合 1.3 倍系统字号仍保持左列固定与首屏可见属性行，并提示横向滑动查看更多角色</sub>
     </td>
   </tr>
 </table>
@@ -520,16 +475,35 @@
   </tr>
 </table>
 
-### 六、我的：偏好设置、端侧 OCR 模型管理、同步与资料来源
+### 六、我的：个人头像记录、应用内安全更新、端侧 OCR、同步与资料来源
 
 <table>
   <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/46_v035_personal_avatars_updater_tablet.png" alt="我的页面四线融合亚历珊德拉头像与梯度榜头像簇" width="360" /><br />
+      <b>「我的」四线融合记录头像与梯度榜头像簇</b><br />
+      <sub>跨记录头像解析（四线融合亚历珊德拉、收藏夹），梯度榜展示 3 枚错位头像簇 + <code>+N</code> 溢出角标</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/52_v035_updater_panel_dark_phone.png" alt="深色窄屏应用更新面板、Markdown更新日志与传输模式" width="360" /><br />
+      <b>应用内安全更新面板与 Markdown 日志</b><br />
+      <sub>清理版 Markdown 更新日志、可折叠「版本与安全校验信息」、手动检查 / 连通性测试与四档传输模式</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/47_v035_updater_proxy_integrity_tablet.png" alt="应用内更新双链路连通性诊断与SHA-256安全校验界面示例" width="360" /><br />
+      <b>应用内更新校验与双链路代理预览（测试示例）</b><br />
+      <sub>展示 SHA-256 与 Asset Digest 校验、同证书签名提示、API/APK 双通道连通诊断及代理前缀路由预览（图中哈希与代理域名为本地验证示例）</sub>
+    </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/06_personal_sync_phone.png" alt="我的设置与端侧 OCR 模型管理" width="270" /><br />
       <b>偏好设置、本地 OCR 与同步入口</b><br />
       <sub>浅色/深色主题、阅读位置记忆、14.9 MB 本地 PP-OCRv4 模型按需下载/删除、战策参谋配置、多存档与加密 WebDAV 同步</sub>
     </td>
-    <td align="center" width="50%">
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
       <img src="docs/screenshots/06b_personal_sources_phone.png" alt="App 内来源与权利完整可点击链接" width="270" /><br />
       <b>App 内「来源与权利」</b><br />
       <sub>完整列出本项目所引用的所有资料网站、参考仓库、端侧模型与开源组件链接，点击可直接跳转查看</sub>
@@ -556,13 +530,13 @@
 
 ```text
 fireemblem/
-├── core-domain/          # 纯 JVM Kotlin：乱数/期望/固定成长规划引擎、模糊匹配、OCR 文本解析、
-│                         # 地图路网算法、Agent 协议、DAG 加密同步与单元测试
-├── android-app/          # Android Jetpack Compose 客户端：双端自适应 UI、OpenGL ES 3.1 GPU 反推、
-│                         # ONNX Runtime PP-OCRv4、SQLite 离线资料库、多模型 AI 与 WebDAV 同步
-├── tools/                # Python 离线资料构建管线（SQLite / WebP / 规则基线生成与校验）
+├── core-domain/          # 纯 JVM Kotlin：乱数/期望/固定成长规划引擎、对话阅读与分支路由、
+│                         # 模糊匹配、OCR 文本解析、地图路网、更新策略、Agent 协议与 DAG 同步
+├── android-app/          # Android Jetpack Compose 客户端：双端自适应 UI、游戏式对话剧场、
+│                         # 统一头像缓存、GPU 反推、PP-OCRv4、SQLite 离线库、应用内更新与 WebDAV
+├── tools/                # Python 离线资料构建管线（SQLite / WebP / 译文校对 / 规则基线与校验）
 ├── .github/workflows/    # GitHub Actions 自动测试、构建与 Release 发布工作流
-└── docs/screenshots/     # 手机与平板端实机/模拟器展示截图
+└── docs/screenshots/     # 手机与平板端最新实机与模拟器展示截图
 ```
 
 ---
@@ -632,7 +606,7 @@ GitHub Actions 构建机每次运行都是全新临时环境，正式发布需�
 - [x] **v0.3.2**：调整《万缕千丝》角色详情「好感与支援」为礼物偏好 → 料理偏好 → 支援对象（默认收起）并支持各子栏独立折叠，补全实机回归测试与版号同步。
 - [x] **v0.3.3**：三作角色详情支持按作品拖动排序并即时保存；礼物与料理偏好对齐排版并接入原版礼物图标（两作料理配图待补）；《Engage》补齐个人特技、兵种特技与 8 类武器资质原版图标；支援对话默认显示中文并按等级折叠，优先采用官方中文，其余段落附带来源标注的机器译文并保留原文切换、选项与分支。
 - [x] **v0.3.4**：三部作品全面接入同作任意人数（N ≥ 2）角色并排对比与连续多选选人器，拆分为「属性 / 特技与资质 / 可学技能」三大子视图，采用固定左列与同步横滑表头、带头像差异速览（并列双头像）、星标重点关注、百分点差值、合计行与类别筛选可学技能矩阵，并显式标注组级及单角未收录资料缺口。
-- [x] **v0.3.5**：全应用人物卡片、攻略列表与个人多线融合/梯度榜/收藏记录统一升级为头部优先 `ActorAvatar` 四档组件与 89 份三作角色头像；玩家选项统一采用男 + 女主角错位双头像与舞台并列双立绘；三作支援、逗鸟、课堂/烦恼/茶会及食堂赠礼台词接入游戏式逐句演播 / 带头像图文全文双模式阅读器（补齐《万缕千丝》866 条中文餐桌与赠礼台词，清理《Engage》146 处元数据标签，并为《风花雪月》《Engage》补齐长项与分栏折叠）；集成基于 GitHub Releases 的应用内安全更新（双链路连通诊断、代理加速、清理版更新日志与 SHA-256 / 证书核验）。
+- [x] **v0.3.5**：全应用人物卡片、攻略列表与个人多线融合/梯度榜/收藏记录统一升级为头部优先 `ActorAvatar` 四档组件与 89 份三作角色头像；玩家选项统一采用男 + 女主角错位双头像与舞台并列双立绘；三作支援剧场默认展开当前等级（可手动收起），接入游戏式逐句演播 / 带头像图文全文双模式阅读器（已验证分歧支持在选项处暂停并仅播放所选路线、图文全文按路线阅读并折叠其他回应、人工对照原文校对 355 条机翻台词），同步覆盖逗鸟、课堂/烦恼/茶会及三作食堂赠礼台词（补齐《万缕千丝》866 条中文餐桌与赠礼台词，清理《Engage》146 处元数据标签，并为《风花雪月》《Engage》补齐长项与分栏折叠）；集成基于 GitHub Releases 的应用内安全更新（双链路连通诊断、代理加速、清理版更新日志与 SHA-256 / 证书核验）。
 
 ### 长期方向
 
@@ -656,20 +630,22 @@ GitHub Actions 构建机每次运行都是全新临时环境，正式发布需�
 | **《万缕千丝》地图与专题** | fireemblem.top | https://fireemblem.top/ | 世界地图地形与路网点位（`/api/world-map`）、结局后日谈（`/topics/endings`）、种植（`/database/planting`）、支援（`/archive/supports`）、系统机制与成长公式（`/archive/mechanics`、`/topics/growth-mechanics`）、成长模拟参考（`/tools/growth-simulator`） |
 | **《万缕千丝》逗鸟问答** | KeenGamer / RaiderKing（经社区在线表校对） | https://www.keengamer.com/ · https://raiderking.com/ | Perfect Bird Time 全角色逗鸟问答参考 |
 | **《万缕千丝》乱数算法参考** | FE_Rigging_Buddy | https://github.com/kskdmcph58-lgtm/FE_Rigging_Buddy | 乱数种子反推、成长预测规则基线（参考提交 `016f048b5c636035ac0b56b0c4b9d89a742fba4a`）与角色头像索引；当前规则基线按「凯伊篇」与「其它路线」区分 |
-| **《风花雪月》基础图鉴** | Fire Emblem Wiki (fireemblemwiki.org) | https://fireemblemwiki.org/ | 角色、职业、初始属性与成长率、技能、战技、魔法、武器、道具、纹章、骑士团、章节、支援、礼物、餐厅与茶会数据 |
+| **《万缕千丝》支援与餐桌赠礼原文** | Fire-Emblem-Fortune-Weave-Unburger | https://github.com/rsc-pl/Fire-Emblem-Fortune-Weave-Unburger | 官方日文与英文支援对话、食堂料理与赠礼反应原文（固定修订 `994d4560`；中文译文由开发期本地 `HY-MT1.5-1.8B` 翻译并经 328 条人工复核校对，明确标示来源） |
+| **《风花雪月》基础图鉴与头像** | Fire Emblem Wiki (fireemblemwiki.org) | https://fireemblemwiki.org/ | 角色、职业、初始属性与成长率、技能、战技、魔法、武器、道具、纹章、骑士团、章节、支援、礼物、餐厅、茶会数据及非可操控人物头像/原版礼物图标 |
 | **《风花雪月》部分素材** | Fire Emblem Wiki (Fandom) | https://fireemblem.fandom.com/ | 部分角色立绘与图标素材 |
 | **《风花雪月》数值交叉核对** | Serenes Forest | https://serenesforest.net/three-houses/ | 职业成长率与骑士团数值交叉参考 |
-| **《风花雪月》中文支援文本** | Fedatamine | https://houses.fedatamine.com/zh-cn/supports/ | 简体中文支援对话数据 |
+| **《风花雪月》中文支援与学院台词** | Fedatamine | https://houses.fedatamine.com/zh-cn/ | 简体中文支援对话、课堂问答、烦恼信箱、茶会话题及 507 句食堂/赠礼/失物台词 |
 | **《风花雪月》中文译名对照** | 萌娘百科 (Moegirlpedia) | https://zh.moegirl.org.cn/火焰之纹章_风花雪月 | 部分角色与词条简体中文译名对照 |
 | **《Engage》核心资料** | 《火焰之纹章 ENGAGE结合》社区在线数据表 | 社区整理 Excel 表格 | 角色、职业基础值/成长率/上限、纹章士、牵绊戒指、特技、武器装备、索拉涅尔活动与成就资料 |
-| **《Engage》章节与图标** | Fire Emblem Wiki (fireemblemwiki.org) | https://fireemblemwiki.org/wiki/List_of_chapters_in_Fire_Emblem_Engage | 章节索引与部分图标资源 |
+| **《Engage》中文支援与餐桌台词** | FE17-DOC / Serenes Forest | https://github.com/laqieer/FE17-DOC · https://serenesforest.net/engage/script/support-conversations/ | 本体 208 组官方简体中文支援与 383 句食堂/下厨/赠礼台词（固定修订 `99677e4c`），及邪龙之章 23 组 DLC 英文支援原文（中文附开发期机翻与人工校对） |
+| **《Engage》章节、技能图标与 DLC 头像** | Fire Emblem Wiki / TriangleAttack | https://fireemblemwiki.org/wiki/List_of_chapters_in_Fire_Emblem_Engage · https://fe17.triangleattack.com/items/pretty_pebble | 章节索引、70 枚原版个人/兵种特技图标、共用礼物图标及 DLC 角色拉法尔/爱尔头像 |
 
 ### 端侧模型与开源依赖
 
 - **端侧中文 OCR 模型**：**RapidOCR / PaddleOCR PP-OCRv4（Mobile ONNX）**，由用户按需从公开仓库下载，不随 APK 预装：
   - ModelScope：https://www.modelscope.cn/models/RapidAI/RapidOCR
   - Hugging Face：https://huggingface.co/RapidAI/RapidOCR （镜像：https://hf-mirror.com/RapidAI/RapidOCR ）
-- **核心开源库**：Jetpack Compose & Material 3 · [ONNX Runtime Android](https://github.com/microsoft/onnxruntime) · [OkHttp](https://github.com/square/okhttp) · [Anthropic Java SDK](https://github.com/anthropics/anthropic-sdk-java) · Kotlinx Serialization & Coroutines。
+- **核心开源库**：Jetpack Compose & Material 3 · AndroidX WorkManager · [ONNX Runtime Android](https://github.com/microsoft/onnxruntime) · [OkHttp](https://github.com/square/okhttp) · [Anthropic Java SDK](https://github.com/anthropics/anthropic-sdk-java) · Kotlinx Serialization & Coroutines。
 
 ---
 

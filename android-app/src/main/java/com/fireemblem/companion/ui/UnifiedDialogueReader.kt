@@ -227,7 +227,10 @@ internal fun UnifiedDialogueReader(
         projectLines(activeConversation)
     }
 
-    var readerState by remember(currentKey.stableId, initialMode, forceInitialMode) {
+    val conversationBaseKey = remember(currentKey) {
+        "${currentKey.gameId}|${currentKey.pairOrSourceId}|${currentKey.rank}|${currentKey.variant}"
+    }
+    var readerState by remember(conversationBaseKey, initialMode, forceInitialMode) {
         val saved = DialogueReaderPositionStore.read(context, currentKey)
         mutableStateOf(
             DialogueReaderEngine.openConversation(
@@ -238,6 +241,30 @@ internal fun UnifiedDialogueReader(
                 forceInitialMode = forceInitialMode,
             ),
         )
+    }
+
+    // Reconcile external language/revision changes without clobbering in-reader switchLanguage state.
+    LaunchedEffect(currentKey.stableId, currentTurns) {
+        if (readerState.conversationKey != currentKey) {
+            readerState = if (
+                readerState.conversationKey.gameId == currentKey.gameId &&
+                readerState.conversationKey.pairOrSourceId == currentKey.pairOrSourceId &&
+                readerState.conversationKey.rank == currentKey.rank &&
+                readerState.conversationKey.variant == currentKey.variant &&
+                readerState.conversationKey.sourceGroup != currentKey.sourceGroup
+            ) {
+                DialogueReaderEngine.switchLanguage(readerState, currentKey, currentTurns)
+            } else {
+                val saved = DialogueReaderPositionStore.read(context, currentKey)
+                DialogueReaderEngine.openConversation(
+                    key = currentKey,
+                    turns = currentTurns,
+                    savedPosition = saved,
+                    initialMode = initialMode,
+                    forceInitialMode = forceInitialMode,
+                )
+            }
+        }
     }
 
     // Persist cursor lightweight position on changes
@@ -648,11 +675,34 @@ private fun SequentialDialogueStage(
     }
     val listenerPresentation = listenerRef?.let { resolvedActors[it.stableCacheKey] }
 
+    val activeVerifiedBranch = remember(state.verifiedBranches, turn.turnIndex) {
+        state.verifiedBranches.firstOrNull { it.choiceTurnIndex == turn.turnIndex }
+    }
+    val selectedVerifiedOption = activeVerifiedBranch?.let { branch ->
+        state.verifiedBranchSelections[branch.choiceTurnIndex]?.let { chosen ->
+            branch.options.firstOrNull { it.option == chosen }
+        }
+    }
+    val innerBadgeTag = when {
+        activeVerifiedBranch != null && choiceBadgeTagPrefix != null -> "$choiceBadgeTagPrefix:${turn.turnIndex}"
+        turn.kind == DialogueTurnKind.CHOICE && choiceBadgeTagPrefix != null -> "$choiceBadgeTagPrefix:${turn.turnIndex}"
+        turn.kind == DialogueTurnKind.SPEECH && !turn.branchTag.isNullOrBlank() && branchBadgeTagPrefix != null -> "$branchBadgeTagPrefix:${turn.turnIndex}"
+        else -> null
+    }
+
     val badges = buildList {
-        if (turn.kind == DialogueTurnKind.CHOICE) add("选项分歧")
-        if (turn.kind == DialogueTurnKind.NARRATION) add("旁白 / 场景提示")
-        turn.branchOption?.takeIf { it.isNotBlank() }?.let { add(it) }
-        if (turn.branchPhase.equals("merge", ignoreCase = true)) add("路线汇合")
+        if (activeVerifiedBranch != null) {
+            if (innerBadgeTag == null) {
+                add(if (selectedVerifiedOption == null) "待选择" else "已选 ${selectedVerifiedOption.option}")
+            }
+        } else {
+            if (turn.kind == DialogueTurnKind.CHOICE && innerBadgeTag == null) add("主角回应")
+            if (turn.kind == DialogueTurnKind.NARRATION) add("旁白 / 场景提示")
+            if (innerBadgeTag == null) {
+                turn.branchOption?.takeIf { it.isNotBlank() }?.let { add("分支 $it") }
+            }
+            if (turn.branchPhase.equals("merge", ignoreCase = true)) add("路线汇合")
+        }
         addAll(turn.badges)
     }
 
@@ -810,7 +860,7 @@ private fun SequentialDialogueStage(
         }
         GameStyleDialogueFrame(
             palette = palette,
-            speakerLabel = turn.speakerLabel,
+            speakerLabel = if (activeVerifiedBranch != null) "分支选择" else turn.speakerLabel,
             speakerSlot = 0,
             isChoice = turn.kind == DialogueTurnKind.CHOICE,
             isNarration = turn.kind == DialogueTurnKind.NARRATION || turn.kind == DialogueTurnKind.STAGE_DIRECTION,
@@ -829,48 +879,70 @@ private fun SequentialDialogueStage(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 88.dp, max = 220.dp)
+                    .heightIn(min = if (activeVerifiedBranch != null) 64.dp else 88.dp, max = 220.dp)
                     .verticalScroll(scrollState)
                     .testTag("$turnTagPrefix:${turn.turnIndex}"),
             ) {
                 SelectionContainer {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val badgeTag = when {
-                            turn.kind == DialogueTurnKind.CHOICE && choiceBadgeTagPrefix != null -> "$choiceBadgeTagPrefix:${turn.turnIndex}"
-                            turn.kind == DialogueTurnKind.SPEECH && !turn.branchTag.isNullOrBlank() && branchBadgeTagPrefix != null -> "$branchBadgeTagPrefix:${turn.turnIndex}"
-                            else -> null
-                        }
-                        if (badgeTag != null) {
+                        if (innerBadgeTag != null) {
                             EditorialBadge(
                                 text = when {
+                                    activeVerifiedBranch != null -> if (selectedVerifiedOption == null) {
+                                        "待选择"
+                                    } else {
+                                        "已选 ${selectedVerifiedOption.option}"
+                                    }
                                     turn.kind == DialogueTurnKind.CHOICE -> "选项" + turn.branchOption?.let { " $it" }.orEmpty()
                                     !turn.branchOption.isNullOrBlank() -> "分支 ${turn.branchOption}"
                                     else -> "分支内容"
                                 },
-                                modifier = Modifier.testTag(badgeTag),
+                                modifier = Modifier.testTag(innerBadgeTag),
                             )
                         }
-                        Text(
-                            text = turn.text,
-                            style = gameDialogueBodyStyle(MaterialTheme.typography.bodyLarge),
-                            color = when (turn.kind) {
-                                DialogueTurnKind.CHOICE -> palette.choiceText
-                                DialogueTurnKind.NARRATION, DialogueTurnKind.STAGE_DIRECTION -> palette.narrationText
-                                DialogueTurnKind.SPEECH -> palette.textPrimary
-                            },
-                        )
+                        if (activeVerifiedBranch != null) {
+                            if (selectedVerifiedOption == null) {
+                                Text(
+                                    text = "请在下方选择回应，选定后将只播放对应分支。",
+                                    style = gameDialogueBodyStyle(MaterialTheme.typography.bodyLarge),
+                                    color = palette.choiceText,
+                                )
+                            } else {
+                                val chosenPrompt = state.turns.getOrNull(selectedVerifiedOption.choiceTurnIndex)?.text.orEmpty()
+                                Text(
+                                    text = chosenPrompt,
+                                    style = gameDialogueBodyStyle(MaterialTheme.typography.bodyLarge),
+                                    color = palette.choiceText,
+                                )
+                                Text(
+                                    text = "已选此回应，可点按「下一句」继续播放，或在下方重新选择。",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.textSecondary,
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = turn.text,
+                                style = gameDialogueBodyStyle(MaterialTheme.typography.bodyLarge),
+                                color = when (turn.kind) {
+                                    DialogueTurnKind.CHOICE -> palette.choiceText
+                                    DialogueTurnKind.NARRATION, DialogueTurnKind.STAGE_DIRECTION -> palette.narrationText
+                                    DialogueTurnKind.SPEECH -> palette.textPrimary
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
 
-        state.verifiedBranches.firstOrNull { it.choiceTurnIndex == turn.turnIndex }?.let { branch ->
+        activeVerifiedBranch?.let { branch ->
             Column(
                 modifier = Modifier.fillMaxWidth().testTag("dialogue-choice-options:${branch.choiceTurnIndex}"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "请选择后续回应",
+                    if (selectedVerifiedOption == null) "请选择后续回应" else "可选回应（点击可切换路线）",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.choiceText,
@@ -1068,72 +1140,128 @@ private fun VerifiedBranchFullTextCard(
     val selected = branch.options.firstOrNull { it.option == chosenOption } ?: branch.options.first()
     val selectedPrompt = state.turns.getOrNull(selected.choiceTurnIndex)
     val alternatives = branch.options.filterNot { it.option == selected.option }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GameStyleDialogueFrame(
-            palette = palette,
-            speakerLabel = "分支选择",
-            speakerSlot = -1,
-            isChoice = true,
-            isNarration = false,
-            badges = listOf("当前阅读路线"),
-            modifier = Modifier.testTag("dialogue-fulltext-branch:${branch.choiceTurnIndex}"),
+    val isActiveChoice = state.currentTurnIndex in branch.choiceTurnIndices
+
+    val headerAction: @Composable () -> Unit = {
+        Surface(
+            onClick = { onJumpToSequential(branch.choiceTurnIndex) },
+            modifier = Modifier
+                .heightIn(min = 36.dp)
+                .testTag("dialogue-jump-turn:${branch.choiceTurnIndex}"),
+            shape = RoundedCornerShape(100.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    selectedPrompt?.text.orEmpty(),
-                    style = gameDialogueBodyStyle(MaterialTheme.typography.bodyMedium),
-                    color = palette.choiceText,
-                )
-                Text(
-                    "以下正文按此选项展开。",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textSecondary,
-                )
+            Row(
+                Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("从此句演播", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(13.dp))
             }
         }
-        if (alternatives.isNotEmpty()) {
-            OutlinedButton(
-                onClick = onToggleExpanded,
-                modifier = Modifier.heightIn(min = 48.dp)
-                    .testTag("dialogue-alternate-branches:${branch.choiceTurnIndex}"),
+    }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        ProtagonistChoiceAvatarPair(
+            gameId = gameId,
+            resolvedActors = resolvedActors,
+            accentColor = if (isActiveChoice) palette.choiceAccent else MaterialTheme.colorScheme.outlineVariant,
+            testTag = "dialogue-choice-protagonist-avatar:${branch.choiceTurnIndex}",
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GameStyleDialogueFrame(
+                palette = palette,
+                speakerLabel = "分支选择",
+                speakerSlot = -1,
+                isChoice = true,
+                isNarration = false,
+                isActiveCursor = isActiveChoice,
+                badges = listOf("当前阅读路线"),
+                headerTrailingContent = headerAction,
+                modifier = Modifier.testTag("dialogue-fulltext-branch:${branch.choiceTurnIndex}"),
             ) {
-                Text(if (expanded) "收起其他回应" else "查看其他回应（${alternatives.size}）")
+                val promptWrapperModifier = Modifier
+                    .fillMaxWidth()
+                    .let { m ->
+                        if (turnTagPrefix != "support-dialogue-turn") {
+                            m.testTag("$turnTagPrefix:${selected.choiceTurnIndex}")
+                        } else {
+                            m
+                        }
+                    }
+                Column(modifier = promptWrapperModifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (choiceBadgeTagPrefix != null) {
+                        EditorialBadge(
+                            text = "选项 ${selected.option}",
+                            modifier = Modifier.testTag("$choiceBadgeTagPrefix:${selected.choiceTurnIndex}"),
+                        )
+                    }
+                    Text(
+                        selectedPrompt?.text.orEmpty(),
+                        style = gameDialogueBodyStyle(MaterialTheme.typography.bodyMedium),
+                        color = palette.choiceText,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("support-dialogue-turn:${selected.choiceTurnIndex}"),
+                    )
+                    Text(
+                        "以下正文按此选项展开。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textSecondary,
+                    )
+                }
             }
-            if (expanded) {
-                alternatives.forEach { alternative ->
-                    val prompt = state.turns.getOrNull(alternative.choiceTurnIndex)
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+            if (alternatives.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = onToggleExpanded,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                        .testTag("dialogue-alternate-branches:${branch.choiceTurnIndex}"),
+                ) {
+                    Text(if (expanded) "收起其他回应" else "查看其他回应（${alternatives.size}）")
+                }
+                if (expanded) {
+                    alternatives.forEach { alternative ->
+                        val prompt = state.turns.getOrNull(alternative.choiceTurnIndex)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
-                            Text("其他选择 · ${prompt?.text.orEmpty()}", style = MaterialTheme.typography.labelLarge,
-                                color = palette.choiceText, fontWeight = FontWeight.SemiBold)
-                            state.groups.filter { group -> group.turns.any { it.turnIndex in alternative.replyTurnIndices } }
-                                .forEach { replyGroup ->
-                                    IllustratedGroupRow(
-                                        gameId = gameId,
-                                        palette = palette,
-                                        group = replyGroup,
-                                        activeTurnIndex = state.currentTurnIndex,
-                                        resolvedActors = resolvedActors,
-                                        turnTagPrefix = turnTagPrefix,
-                                        choiceBadgeTagPrefix = choiceBadgeTagPrefix,
-                                        branchBadgeTagPrefix = branchBadgeTagPrefix,
-                                        onJumpToSequential = onJumpToSequential,
-                                    )
+                            Column(
+                                Modifier.fillMaxWidth().padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text("其他选择 · ${prompt?.text.orEmpty()}", style = MaterialTheme.typography.labelLarge,
+                                    color = palette.choiceText, fontWeight = FontWeight.SemiBold)
+                                state.groups.filter { group -> group.turns.any { it.turnIndex in alternative.replyTurnIndices } }
+                                    .forEach { replyGroup ->
+                                        IllustratedGroupRow(
+                                            gameId = gameId,
+                                            palette = palette,
+                                            group = replyGroup,
+                                            activeTurnIndex = state.currentTurnIndex,
+                                            resolvedActors = resolvedActors,
+                                            turnTagPrefix = turnTagPrefix,
+                                            choiceBadgeTagPrefix = choiceBadgeTagPrefix,
+                                            branchBadgeTagPrefix = branchBadgeTagPrefix,
+                                            onJumpToSequential = onJumpToSequential,
+                                        )
+                                    }
+                                val firstReply = alternative.replyTurnIndices.firstOrNull()
+                                if (firstReply != null) {
+                                    TextButton(
+                                        onClick = { onJumpToSequential(firstReply) },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                            .testTag("dialogue-play-alternate:${branch.choiceTurnIndex}:${alternative.option}"),
+                                    ) { Text("从此回应演播 ▶") }
                                 }
-                            val firstReply = alternative.replyTurnIndices.firstOrNull()
-                            if (firstReply != null) {
-                                TextButton(
-                                    onClick = { onJumpToSequential(firstReply) },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                        .testTag("dialogue-play-alternate:${branch.choiceTurnIndex}:${alternative.option}"),
-                                ) { Text("从此回应演播 ▶") }
                             }
                         }
                     }
@@ -1184,10 +1312,15 @@ private fun IllustratedGroupRow(
         }
     }
 
+    val hasInnerChoiceBadge = isChoice && choiceBadgeTagPrefix != null
+    val hasInnerBranchBadge = !isChoice && branchBadgeTagPrefix != null &&
+        group.turns.any { it.kind == DialogueTurnKind.SPEECH && !it.branchTag.isNullOrBlank() }
     val badges = buildList {
-        if (isChoice) add("选项")
-        if (isNarration) add("旁白")
-        group.branchLabel?.takeIf { it.isNotBlank() }?.let { add(it) }
+        if (isChoice && !hasInnerChoiceBadge && group.speakerLabel != "选项") add("选项")
+        if (isNarration && group.speakerLabel != "旁白") add("旁白")
+        if (!hasInnerChoiceBadge && !hasInnerBranchBadge) {
+            group.branchLabel?.takeIf { it.isNotBlank() }?.let { add(it) }
+        }
     }
 
     Row(

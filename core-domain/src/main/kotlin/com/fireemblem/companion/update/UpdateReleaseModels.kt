@@ -47,6 +47,12 @@ sealed interface CandidateResolutionResult {
 
 object ReleaseNotesSanitizer {
     private val HTML_COMMENT_REGEX = Regex("""<!--.*?-->""", setOf(RegexOption.DOT_MATCHES_ALL))
+    private val PREVIEW_GALLERY_SECTION_REGEX = Regex(
+        """(?m)^#{1,4}\s*实机界面预览\s*\n(?:(?!^#{1,4}\s+).)*""",
+        setOf(RegexOption.DOT_MATCHES_ALL),
+    )
+    private val HTML_TABLE_REGEX = Regex("""<table\b[^>]*>.*?</table>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+    private val MARKDOWN_IMAGE_LINE_REGEX = Regex("""(?m)^\s*!\[[^\]]*]\([^)\n]+\)\s*$""")
     private val TRAILING_SHA_SECTION_REGEX = Regex(
         """(?m)^#{1,3}\s*安装包\s*SHA-?256\s*校验\s*\n```[^\n]*\n.*?\n```\s*""",
         setOf(RegexOption.DOT_MATCHES_ALL),
@@ -54,14 +60,17 @@ object ReleaseNotesSanitizer {
     private val MULTI_BLANK_LINES_REGEX = Regex("""\n{3,}""")
 
     /**
-     * Removes machine-readable HTML comments (such as `<!-- build-inputs: ... -->`)
-     * and extracts clean user-readable Markdown without raw SHA256SUMS dumps duplicating the
-     * dedicated collapsible verification block.
+     * Removes machine-readable HTML comments (such as `<!-- build-inputs: ... -->`),
+     * HTML screenshot preview tables meant for GitHub Release web pages, and raw SHA256SUMS dumps
+     * duplicating the dedicated collapsible verification block.
      */
     fun sanitize(rawBody: String?): String {
         if (rawBody.isNullOrBlank()) return ""
         val withoutComments = HTML_COMMENT_REGEX.replace(rawBody.replace("\r\n", "\n"), "")
-        val withoutShaDump = TRAILING_SHA_SECTION_REGEX.replace(withoutComments, "")
+        val withoutPreviewGallery = PREVIEW_GALLERY_SECTION_REGEX.replace(withoutComments, "")
+        val withoutHtmlTables = HTML_TABLE_REGEX.replace(withoutPreviewGallery, "")
+        val withoutStandaloneImages = MARKDOWN_IMAGE_LINE_REGEX.replace(withoutHtmlTables, "")
+        val withoutShaDump = TRAILING_SHA_SECTION_REGEX.replace(withoutStandaloneImages, "")
         return MULTI_BLANK_LINES_REGEX.replace(withoutShaDump, "\n\n").trim()
     }
 }

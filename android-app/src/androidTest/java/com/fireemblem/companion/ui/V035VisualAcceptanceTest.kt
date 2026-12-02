@@ -256,17 +256,37 @@ class V035VisualAcceptanceTest {
             capture("01b_fw_support_partner_grid_tablet.png")
             compose.onNodeWithTag("wiki-support-partner:${partner.displayName}").performClick()
             waitForTag("wiki-support-pair-dialog")
-            waitForTag("support-open-sequential")
-            compose.onNodeWithTag("support-open-sequential").performScrollTo()
-            compose.waitForIdle()
-            compose.onNodeWithTag("support-open-sequential").performClick()
-            compose.waitForIdle()
             waitForTag("dialogue-advance-surface")
             compose.onNodeWithTag("dialogue-advance-surface").performScrollTo()
             compose.onNodeWithTag("dialogue-prev-btn").performScrollTo()
             capture("02_fw_support_sequential_stage_tablet.png")
 
-            compose.onNodeWithTag("dialogue-mode:fulltext").performClick()
+            // Step to the first verified choice point if present to capture the unselected waiting state
+            var steppedToChoice = false
+            repeat(10) {
+                if (!steppedToChoice &&
+                    compose.onAllNodesWithTag("dialogue-choice-options:6").fetchSemanticsNodes().isEmpty()
+                ) {
+                    val nextNodes = compose.onAllNodesWithTag("dialogue-next-btn").fetchSemanticsNodes()
+                    if (nextNodes.isNotEmpty() &&
+                        compose.onAllNodesWithText("请在下方选择回应", substring = true).fetchSemanticsNodes().isEmpty()
+                    ) {
+                        runCatching {
+                            compose.onNodeWithTag("dialogue-next-btn").performScrollTo().performClick()
+                            compose.waitForIdle()
+                        }
+                    }
+                }
+                if (compose.onAllNodesWithText("请在下方选择回应", substring = true).fetchSemanticsNodes().isNotEmpty()) {
+                    steppedToChoice = true
+                }
+            }
+            if (steppedToChoice) {
+                compose.onNodeWithTag("dialogue-advance-surface").performScrollTo()
+                capture("02b_fw_branch_choice_waiting_tablet.png")
+            }
+
+            compose.onNodeWithTag("dialogue-mode:fulltext").performScrollTo().performClick()
             waitForTag("dialogue-fulltext-list")
             capture("03_fw_support_fulltext_avatars_tablet.png")
 
@@ -458,8 +478,6 @@ class V035VisualAcceptanceTest {
                     .performScrollToNode(hasTestTag("game-pack-support-partner:${engPartner.name}"))
                 compose.onNodeWithTag("game-pack-support-partner:${engPartner.name}").performScrollTo().performClick()
                 waitForTag("engage-support-pair-dialog")
-                waitForTag("support-open-sequential")
-                compose.onNodeWithTag("support-open-sequential").performScrollTo().performClick()
                 waitForTag("dialogue-advance-surface")
                 compose.onNodeWithTag("dialogue-prev-btn").performScrollTo()
                 capture("13_engage_support_sequential_stage_tablet.png")

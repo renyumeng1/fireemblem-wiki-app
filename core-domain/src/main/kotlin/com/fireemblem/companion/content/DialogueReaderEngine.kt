@@ -637,19 +637,24 @@ object DialogueReaderEngine {
 
         val targetIndex = targetBranches.firstOrNull { alignedIndex in it.choiceTurnIndices }
             ?.choiceTurnIndex ?: alignedIndex
-        val mappedSelections = targetBranches.mapNotNull { targetBranch ->
-            val sourceId = targetTurns[targetBranch.choiceTurnIndex].sourceLineId
-            val currentBranch = currentState.verifiedBranches.firstOrNull { currentBranch ->
-                if (!sourceId.isNullOrBlank()) {
-                    currentState.turns[currentBranch.choiceTurnIndex].sourceLineId == sourceId
-                } else {
-                    structurallyAligned && currentBranch.choiceTurnIndex == targetBranch.choiceTurnIndex
-                }
-            } ?: return@mapNotNull null
-            currentState.verifiedBranchSelections[currentBranch.choiceTurnIndex]
-                ?.let { targetBranch.choiceTurnIndex to it }
-        }.toMap()
-        val alignedSelections = selectionsToReachTurn(targetBranches, mappedSelections, targetIndex)
+        val alignedSelections = if (notice != null) {
+            emptyMap()
+        } else {
+            val mappedSelections = targetBranches.mapNotNull { targetBranch ->
+                val sourceId = targetTurns[targetBranch.choiceTurnIndex].sourceLineId
+                val currentBranch = currentState.verifiedBranches.firstOrNull { currentBranch ->
+                    if (!sourceId.isNullOrBlank()) {
+                        currentState.turns[currentBranch.choiceTurnIndex].sourceLineId == sourceId
+                    } else {
+                        structurallyAligned && currentBranch.choiceTurnIndex == targetBranch.choiceTurnIndex
+                    }
+                } ?: return@mapNotNull null
+                currentState.verifiedBranchSelections[currentBranch.choiceTurnIndex]
+                    ?.let { targetBranch.choiceTurnIndex to it }
+            }.toMap()
+            val validMapped = safeSelections(targetBranches, mappedSelections)
+            validMapped + selectionsToReachTurn(targetBranches, validMapped, targetIndex)
+        }
 
         return DialogueReaderState(
             conversationKey = targetKey,

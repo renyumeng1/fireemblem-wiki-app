@@ -576,6 +576,8 @@ class CharacterDetailUxTest {
                 clickTag("support-transcript-rank:$index", scroll = true)
                 compose.onNodeWithTag("support-transcript-rank:$index").assertIsSelected()
                 compose.onNodeWithTag("support-transcript-turn:0").performScrollTo().assertIsDisplayed()
+                clickTag("dialogue-mode:fulltext", scroll = true)
+                waitForTag("dialogue-fulltext-list")
                 val choiceIndex = conversation.lines.indexOfFirst { it.kind == "choice" }
                 val choice = conversation.lines[choiceIndex]
                 compose.onNodeWithTag("support-transcript-turn:$choiceIndex").performScrollTo().assertIsDisplayed()
@@ -669,7 +671,6 @@ class CharacterDetailUxTest {
         assertTrue("Support dialog must inherit the 360dp viewport", bounds.width / density.density <= 361f)
         assertTrue("Support dialog must keep a readable width", bounds.width / density.density >= 240f)
         waitForTag("support-transcript-card")
-        clickTag("support-transcript-toggle", scroll = true)
         waitForTag("support-transcript-turn:0")
         val bodyLayouts = mutableListOf<TextLayoutResult>()
         compose.onNode(hasText(firstLine) and hasAnyAncestor(hasTestTag("support-transcript-turn:0")),
@@ -1052,6 +1053,10 @@ class CharacterDetailUxTest {
             })
             compose.onNodeWithText("文本来源：${chinese.sourceTitle}", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             capture("27_engage_alear_gregory_chinese_dlc_expanded_first_turn")
+            if (chineseLine.index > 0) {
+                clickTag("dialogue-mode:fulltext", scroll = true)
+                waitForTag("dialogue-fulltext-list")
+            }
             val turnTag = "support-transcript-turn:${chineseLine.index}"
             compose.onNodeWithTag(turnTag).performScrollTo().assertIsDisplayed()
             compose.onNode(hasText(chineseLine.value.text) and hasAnyAncestor(hasTestTag(turnTag)), useUnmergedTree = true)

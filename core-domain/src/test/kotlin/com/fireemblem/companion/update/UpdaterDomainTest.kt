@@ -46,13 +46,28 @@ class UpdaterDomainTest {
     }
 
     @Test
-    fun releaseNotesSanitizerStripsMachineCommentsAndRawShaBlock() {
+    fun releaseNotesSanitizerStripsMachineCommentsHtmlPreviewGalleryAndRawShaBlock() {
         val raw = """
             <!-- build-inputs: commit:abc1234 assets:deadbeef -->
             ## Fire Emblem Companion v0.3.5 (`versionCode 120`)
             
             ### 新增特性
             - 全角色高清头像统一
+            
+            ### 实机界面预览
+            <table>
+              <tr>
+                <td align="center" width="50%">
+                  <img src="https://raw.githubusercontent.com/renyumeng1/fireemblem-wiki-app/v0.3.5/docs/screenshots/51_v035_home_updater_banner_badge_tablet.png" width="360" /><br />
+                  <b>首页更新横幅</b>
+                </td>
+              </tr>
+            </table>
+            
+            <!-- series-changelog:start -->
+            ### 本系列累计功能更新
+            - v0.3.4 三作角色并排对比
+            <!-- series-changelog:end -->
             
             ### 安装包 SHA-256 校验
             ```text
@@ -61,8 +76,13 @@ class UpdaterDomainTest {
         """.trimIndent()
         val clean = ReleaseNotesSanitizer.sanitize(raw)
         assertFalse(clean.contains("build-inputs"))
+        assertFalse(clean.contains("series-changelog"))
+        assertFalse(clean.contains("<table"))
+        assertFalse(clean.contains("<img"))
+        assertFalse(clean.contains("实机界面预览"))
         assertFalse(clean.contains("aaaa  fireemblem"))
         assertTrue(clean.contains("全角色高清头像统一"))
+        assertTrue(clean.contains("本系列累计功能更新"))
     }
 
     @Test
