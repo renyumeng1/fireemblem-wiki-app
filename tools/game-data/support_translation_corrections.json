@@ -1498,6 +1498,13 @@
       "source_sha256": "3e1655a4b043110aeb553357216b593694c3fb69cba12c42f9665c62fbbce30e",
       "text": "呵呵，我连船费都替你出了！投资未来嘛，这点钱算什么。",
       "reason": "AI cross-review of the exact source line, rank, speaker, and scene: The previous source line offers passage aboard the Zaratan vessel; boarding fee is a boat fare, not an aircraft boarding fee. Preserve first-person speech."
+    },
+    {
+      "game_id": "fortunes-weave",
+      "source_line_id": "fortunes-weave\u001freaction\u001fdining\u001f哥莱亚斯\u001f420:MID_SV_Meal_Gol_Gat_m01_01",
+      "source_sha256": "b72e246dd7162bd767845e12f7f3a4167d43b45f53b86de91c4589b2e2519cac",
+      "text": "*大口嚼* 嗯！*吞咽* 真是美味啊！嘿——\n你到底在看我干什么？吃吧！",
+      "reason": "Reviewed translation of FW Meal line MID_SV_Meal_Gol_Gat_m01_01 preserving both Japanese/English eating sfx (*chomp*/*gulp* -> *大口嚼*/*吞咽*) without untranslated English words."
     }
   ]
 }

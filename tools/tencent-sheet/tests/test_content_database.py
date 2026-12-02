@@ -1611,6 +1611,41 @@ class ContentDatabaseTests(unittest.TestCase):
                 rows,
             )
 
+    def test_build_actor_quotes_prioritizes_chinese_translation_when_aligned(self):
+        from build_content_db import _build_actor_quotes
+        import hashlib
+        with sqlite3.connect(":memory:") as db:
+            db.execute("CREATE TABLE wiki_entries(id TEXT PRIMARY KEY, category_id TEXT NOT NULL, title TEXT NOT NULL)")
+            db.execute("CREATE TABLE actor_quotes(quote_id TEXT PRIMARY KEY, entry_id TEXT, actor_name TEXT NOT NULL, partner_entry_id TEXT, partner_name TEXT, kind TEXT NOT NULL, reaction_key TEXT NOT NULL, label TEXT NOT NULL, language_tag TEXT NOT NULL, lines_json TEXT NOT NULL, source_title TEXT NOT NULL, source_url TEXT NOT NULL, source_revision TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0)")
+            db.execute("INSERT INTO wiki_entries VALUES('characters:c1', 'characters', '丹提')")
+            source_data = {
+                "source_title": "《万缕千丝》日文 / 官方英文语音文本",
+                "source_url": "https://example.com",
+                "source_revision": "rev1",
+                "quotes": [{
+                    "kind": "dining",
+                    "reaction_key": "meal_voice",
+                    "label": "共餐感想",
+                    "speaker": "丹提",
+                    "text_jp": "美味しい。",
+                    "text_en": "Delicious!",
+                    "source_key": "MID_SV_Meal_Dan_01",
+                }],
+            }
+            zh_data = {
+                "source_title": "中文译文（混元本地翻译）；《万缕千丝》日/英官方语音",
+                "quotes": [{
+                    "pos": 0,
+                    "source_key": "MID_SV_Meal_Dan_01",
+                    "text_en_sha256": hashlib.sha256(b"Delicious!").hexdigest(),
+                    "text_zh": "真美味！",
+                }],
+            }
+            report = _build_actor_quotes(db, source_data, zh_data)
+            self.assertEqual(3, report["count"])
+            langs = [r[0] for r in db.execute("SELECT language_tag FROM actor_quotes ORDER BY rowid").fetchall()]
+            self.assertEqual(["zh-Hans", "ja", "en"], langs)
+
     @staticmethod
     def _write_json(path, value):
         path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")

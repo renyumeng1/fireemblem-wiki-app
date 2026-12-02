@@ -347,10 +347,21 @@ def build_content_database(package: Path, output: Path, adapters_path: Path,
                 default_reaction_path = Path(__file__).resolve().parents[2] / "data" / "games" / "fortunes-weave" / "sources" / "extracts" / "reaction-quotes.json"
                 if default_reaction_path.is_file():
                     reaction_path = default_reaction_path
-            actor_quotes = _build_actor_quotes(connection, json.loads(reaction_path.read_text("utf-8")) if reaction_path and reaction_path.is_file() else None)
+            reaction_zh_path = record_sources.get("reaction-quotes-zh")
+            if reaction_zh_path is None and reaction_path is not None:
+                sibling_zh = reaction_path.with_name("reaction-quotes-zh.json")
+                if sibling_zh.is_file():
+                    reaction_zh_path = sibling_zh
+            actor_quotes = _build_actor_quotes(
+                connection,
+                json.loads(reaction_path.read_text("utf-8")) if reaction_path and reaction_path.is_file() else None,
+                json.loads(reaction_zh_path.read_text("utf-8")) if reaction_zh_path and reaction_zh_path.is_file() else None,
+            )
             if reaction_path and reaction_path.is_file():
                 rq_digest = _sha256(reaction_path.read_bytes())
                 external_source_digests["reaction-quotes"] = rq_digest
+                if reaction_zh_path and reaction_zh_path.is_file():
+                    external_source_digests["reaction-quotes-zh"] = _sha256(reaction_zh_path.read_bytes())
                 external_source_records["reaction-quotes"] = {
                     "uri": actor_quotes["source_url"],
                     "revision": actor_quotes["source_revision"],
@@ -571,7 +582,11 @@ def _build_support_transcripts(connection: sqlite3.Connection,
     return report
 
 
-def _build_actor_quotes(connection: sqlite3.Connection, source_data: dict[str, Any] | None) -> dict[str, Any]:
+def _build_actor_quotes(
+    connection: sqlite3.Connection,
+    source_data: dict[str, Any] | None,
+    zh_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     connection.execute("DELETE FROM actor_quotes")
     report = {"count": 0, "source_url": "", "source_revision": ""}
     if not source_data:
@@ -581,6 +596,13 @@ def _build_actor_quotes(connection: sqlite3.Connection, source_data: dict[str, A
             "SELECT id, title FROM wiki_entries WHERE category_id='characters'"
         ).fetchall()
     }
+    zh_by_pos: dict[int, dict[str, Any]] = {}
+    zh_source_title = ""
+    if zh_data:
+        zh_source_title = str(zh_data.get("source_title") or "")
+        for item in zh_data.get("quotes", []):
+            if "pos" in item:
+                zh_by_pos[int(item["pos"])] = item
     source_title = source_data.get("source_title", "")
     source_url = source_data.get("source_url", "")
     source_rev = source_data.get("source_revision", "")
@@ -591,15 +613,22 @@ def _build_actor_quotes(connection: sqlite3.Connection, source_data: dict[str, A
         eid = char_id_by_name.get(spk)
         jp = (q.get("text_jp") or "").strip()
         en = (q.get("text_en") or "").strip()
-        if not jp and not en:
+        zh_item = zh_by_pos.get(pos)
+        zh_text = ""
+        if zh_item and zh_item.get("source_key") == q.get("source_key"):
+            zh_text = str(zh_item.get("text_zh") or "").strip()
+        if not jp and not en and not zh_text:
             continue
-        lines = []
+        lines: list[dict[str, Any]] = []
+        if zh_text:
+            lines.append({"s": spk, "t": zh_text, **({"aid": eid} if eid else {}), "lang": "zh-Hans", "src": zh_source_title or source_title})
         if jp:
-            lines.append({"s": spk, "t": jp, **({"aid": eid} if eid else {}), "lang": "ja"})
+            lines.append({"s": spk, "t": jp, **({"aid": eid} if eid else {}), "lang": "ja", "src": source_title})
         if en:
-            lines.append({"s": spk, "t": en, **({"aid": eid} if eid else {}), "lang": "en"})
+            lines.append({"s": spk, "t": en, **({"aid": eid} if eid else {}), "lang": "en", "src": source_title})
         for line in lines:
             lang = line.pop("lang")
+            line_src = line.pop("src")
             qid = f"fw:{q.get('source_key') or 'q'}:{pos}:{lang}"
             connection.execute(
                 "INSERT OR REPLACE INTO actor_quotes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -608,7 +637,7 @@ def _build_actor_quotes(connection: sqlite3.Connection, source_data: dict[str, A
                     q.get("kind", "dining"), q.get("reaction_key", ""),
                     q.get("label", ""), lang,
                     json.dumps([line], ensure_ascii=False, separators=(",", ":")),
-                    source_title, source_url, source_rev, pos,
+                    line_src, source_url, source_rev, pos,
                 ),
             )
             report["count"] += 1

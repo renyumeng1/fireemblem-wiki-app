@@ -73,8 +73,8 @@ DINNER_SUFFIX_LABELS: dict[str, tuple[str, str]] = {
 }
 
 _META_LINE = re.compile(
-    r"^(?:\[[^\]]+\](?:\s+\d+|\s+EmoTalk)?|"
-    r"Smile|Relax|Pain|Shy|Surprise|Angry|Sad|Serious|Think|Default|Normal|Laugh|Wink|Damage|Cry|Close)$"
+    r"^(?:\[[^\]]+\](?:\s+[A-Za-z0-9_]+)?|"
+    r"Smile|Relax|Pain|Shy|Surprise|Angry|Sad|Serious|Think|Default|Normal|Laugh|Wink|Damage|Cry|Close|Status|StandBy)$"
 )
 
 

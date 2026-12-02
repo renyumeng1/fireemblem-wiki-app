@@ -85,6 +85,10 @@ abstract class GenerateWikiAssets @Inject constructor(
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val reactionQuotesSource: RegularFileProperty
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val reactionQuotesChineseSource: RegularFileProperty
+
     @get:Input
     abstract val pythonCommand: ListProperty<String>
 
@@ -164,6 +168,7 @@ abstract class GenerateWikiAssets @Inject constructor(
                 "--record-source", "growth-simulator=${growthSimulatorData.absolutePath}",
                 "--record-source", "support-transcripts=${supportTranscriptsData.absolutePath}",
                 "--record-source", "reaction-quotes=${reactionQuotesSource.get().asFile.absolutePath}",
+                "--record-source", "reaction-quotes-zh=${reactionQuotesChineseSource.get().asFile.absolutePath}",
             ))
         }
     }
@@ -217,6 +222,9 @@ val generateWikiAssets = tasks.register<GenerateWikiAssets>("generateWikiAssets"
     ))
     reactionQuotesSource.set(rootProject.layout.projectDirectory.file(
         "data/games/fortunes-weave/sources/extracts/reaction-quotes.json",
+    ))
+    reactionQuotesChineseSource.set(rootProject.layout.projectDirectory.file(
+        "data/games/fortunes-weave/sources/extracts/reaction-quotes-zh.json",
     ))
     pythonCommand.set(if (System.getProperty("os.name").startsWith("Windows")) listOf("py", "-3") else listOf("python3"))
     outputDirectory.set(layout.buildDirectory.dir("generated/wiki-assets"))
