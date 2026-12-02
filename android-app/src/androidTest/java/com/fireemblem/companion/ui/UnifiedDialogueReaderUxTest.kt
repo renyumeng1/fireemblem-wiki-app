@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Leaderboard
 import androidx.compose.material3.MaterialTheme
@@ -93,7 +95,7 @@ class UnifiedDialogueReaderUxTest {
                 LocalDensity provides Density(cur.density, fontScale),
             ) {
                 Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.fillMaxSize().padding(12.dp)) {
+                    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
                         content()
                     }
                 }
@@ -192,31 +194,28 @@ class UnifiedDialogueReaderUxTest {
                 TestSurface {
                     val quotes = thRepo.reactionQuotesForCharacter(edelgard.id)
                     assertTrue("Expected TH Edelgard verified quotes", quotes.isNotEmpty())
-                    ActorQuoteShowcaseCard(
-                        gameId = CompanionGame.THREE_HOUSES.id,
-                        quotes = quotes,
-                        resolveActors = { refs -> withContext(Dispatchers.IO) { thRepo.resolveActors(refs) } },
-                        testTagPrefix = "th-quotes-card",
-                    )
+                    Column {
+                        ActorQuoteShowcaseCard(
+                            gameId = CompanionGame.THREE_HOUSES.id,
+                            quotes = quotes,
+                            resolveActors = { refs -> withContext(Dispatchers.IO) { thRepo.resolveActors(refs) } },
+                            testTagPrefix = "th-quotes-card",
+                        )
+                        // Empty quotes must omit showcase cleanly without fabricating lines (Rafal/Nel contract)
+                        ActorQuoteShowcaseCard(
+                            gameId = CompanionGame.ENGAGE.id,
+                            quotes = emptyList<CharacterReactionQuote>(),
+                            resolveActors = { emptyMap() },
+                            testTagPrefix = "empty-quotes-card",
+                        )
+                    }
                 }
             }
-            compose.onNodeWithTag("th-quotes-card").assertIsDisplayed()
-            compose.onNodeWithTag("th-quotes-card-kind:dining_pair").performClick()
+            compose.onNodeWithTag("th-quotes-card").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("th-quotes-card-kind:dining_pair").performScrollTo().performClick()
             compose.onNodeWithTag("th-quotes-card-pair-avatar:0:0").performScrollTo().assertIsDisplayed()
+            assertTrue(compose.onAllNodesWithTag("empty-quotes-card").fetchSemanticsNodes().isEmpty())
         }
-
-        // Empty quotes must omit showcase cleanly without fabricating lines (Rafal/Nel contract)
-        compose.setContent {
-            TestSurface {
-                ActorQuoteShowcaseCard(
-                    gameId = CompanionGame.ENGAGE.id,
-                    quotes = emptyList<CharacterReactionQuote>(),
-                    resolveActors = { emptyMap() },
-                    testTagPrefix = "empty-quotes-card",
-                )
-            }
-        }
-        assertTrue(compose.onAllNodesWithTag("empty-quotes-card").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -253,9 +252,19 @@ class UnifiedDialogueReaderUxTest {
                     }
                 }
             }
-            compose.onNodeWithTag("fw-dante-quotes").assertIsDisplayed()
-            compose.onNodeWithTag("fw-dante-quotes-lang-toggle").assertIsDisplayed()
-            compose.onNodeWithTag("multi-cluster-test").assertIsDisplayed()
+            compose.onNodeWithTag("fw-dante-quotes").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("fw-dante-quotes-lang-toggle").performScrollTo().assertIsDisplayed()
+            compose.onNode(
+                hasText("中 →", substring = true) and hasAnyAncestor(hasTestTag("fw-dante-quotes-lang-toggle")),
+                useUnmergedTree = true,
+            ).assertExists()
+            if (compose.onAllNodesWithTag("fw-dante-quotes-show-all").fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("fw-dante-quotes-show-all").performScrollTo().performClick()
+            }
+            compose.onNodeWithTag("fw-dante-quotes-toggle").performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("fw-dante-quotes-toggle").performClick()
+            compose.onNodeWithTag("multi-cluster-test").performScrollTo().assertIsDisplayed()
             compose.onNode(hasText("+2") and hasAnyAncestor(hasTestTag("multi-cluster-test"))).assertIsDisplayed()
         }
     }

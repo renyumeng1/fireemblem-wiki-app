@@ -339,6 +339,7 @@ object DialogueReaderEngine {
         turns: List<DialogueTurn>,
         savedPosition: SavedReaderPosition? = null,
         initialMode: DialogueMode = DialogueMode.SEQUENTIAL,
+        forceInitialMode: Boolean = false,
     ): DialogueReaderState {
         val groups = computeIllustratedTurnGroups(turns)
         val turnToGroup = buildMap {
@@ -370,7 +371,7 @@ object DialogueReaderEngine {
                 groups = groups,
                 sourceTurnToGroupIndex = turnToGroup,
                 verifiedBranchOptionsByTag = branchOptions,
-                mode = savedPosition.mode,
+                mode = if (forceInitialMode) initialMode else savedPosition.mode,
                 currentTurnIndex = safeIndex,
                 verifiedBranchSelection = savedBranch,
                 transcriptAnchorTurnIndex = safeIndex,

@@ -1237,9 +1237,13 @@ internal fun GamePackMealHub(
                     val filteredDisliked = remember(meal.dislikedDishes, q) {
                         if (q.isEmpty()) meal.dislikedDishes else meal.dislikedDishes.filter { it.contains(q, true) }
                     }
-                    EditorialCard {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("擅长与不擅长菜谱筛选", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    var dishesExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+                    CollapsibleEditorialCard(
+                        title = "擅长与不擅长菜谱筛选",
+                        expanded = dishesExpanded,
+                        onToggle = { dishesExpanded = !dishesExpanded },
+                        badge = "${meal.likedDishes.size + meal.dislikedDishes.size} 道",
+                    ) {
                             OutlinedTextField(
                                 value = dishQuery,
                                 onValueChange = { dishQuery = it },
@@ -1286,7 +1290,6 @@ internal fun GamePackMealHub(
                                     }
                                 }
                             }
-                        }
                     }
                 }
             }
@@ -1612,14 +1615,16 @@ internal fun GamePackSocialMatrixHub(
         if (social.kind == "gifts") {
             if (social.likedItems.isNotEmpty()) {
                 item {
-                    EditorialCard {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("喜欢的赠礼（${social.likedItems.size} 件）", style = MaterialTheme.typography.titleMedium, color = highPal.content)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                social.likedItems.forEach { g ->
-                                    Surface(shape = RoundedCornerShape(100.dp), color = highPal.container, contentColor = highPal.content, border = BorderStroke(1.dp, highPal.bar.copy(alpha = 0.35f))) {
-                                        Text(g, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
-                                    }
+                    var likedExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+                    CollapsibleEditorialCard(
+                        title = "喜欢的赠礼（${social.likedItems.size} 件）",
+                        expanded = likedExpanded,
+                        onToggle = { likedExpanded = !likedExpanded },
+                    ) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            social.likedItems.forEach { g ->
+                                Surface(shape = RoundedCornerShape(100.dp), color = highPal.container, contentColor = highPal.content, border = BorderStroke(1.dp, highPal.bar.copy(alpha = 0.35f))) {
+                                    Text(g, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -1628,14 +1633,16 @@ internal fun GamePackSocialMatrixHub(
             }
             if (social.dislikedItems.isNotEmpty()) {
                 item {
-                    EditorialCard {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("讨厌的赠礼（${social.dislikedItems.size} 件）", style = MaterialTheme.typography.titleMedium, color = lowPal.content)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                social.dislikedItems.forEach { g ->
-                                    Surface(shape = RoundedCornerShape(100.dp), color = lowPal.container, contentColor = lowPal.content, border = BorderStroke(1.dp, lowPal.bar.copy(alpha = 0.35f))) {
-                                        Text(g, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
-                                    }
+                    var dislikedExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+                    CollapsibleEditorialCard(
+                        title = "讨厌的赠礼（${social.dislikedItems.size} 件）",
+                        expanded = dislikedExpanded,
+                        onToggle = { dislikedExpanded = !dislikedExpanded },
+                    ) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            social.dislikedItems.forEach { g ->
+                                Surface(shape = RoundedCornerShape(100.dp), color = lowPal.container, contentColor = lowPal.content, border = BorderStroke(1.dp, lowPal.bar.copy(alpha = 0.35f))) {
+                                    Text(g, Modifier.padding(horizontal = 11.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -1656,16 +1663,18 @@ internal fun GamePackSocialMatrixHub(
         } else {
             if (social.supportTiers.isNotEmpty()) {
                 item {
-                    EditorialCard {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("支援属性补正", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            social.supportTiers.forEach { (rk, bonus) ->
-                                Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-                                    Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        EditorialBadge(text = "$rk 支援")
-                                        Text(bonus, style = MaterialTheme.typography.bodyMedium)
-                                    }
+                    var tiersExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+                    CollapsibleEditorialCard(
+                        title = "支援属性补正",
+                        expanded = tiersExpanded,
+                        onToggle = { tiersExpanded = !tiersExpanded },
+                        badge = "${social.supportTiers.size} 档",
+                    ) {
+                        social.supportTiers.forEach { (rk, bonus) ->
+                            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    EditorialBadge(text = "$rk 支援")
+                                    Text(bonus, style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                         }
@@ -1674,29 +1683,31 @@ internal fun GamePackSocialMatrixHub(
             }
             if (social.partners.isNotEmpty()) {
                 item {
-                    EditorialCard {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("可支援伙伴（${social.partners.size} 位）", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                social.partners.forEach { p ->
-                                    Surface(
-                                        onClick = { p.targetEntryId?.let(onOpenEntry) },
-                                        enabled = p.targetEntryId != null,
-                                        modifier = Modifier.heightIn(min = 48.dp),
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    ) {
-                                        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            ActorAvatar(
-                                                fullAssetPath = p.imageAsset,
-                                                displayName = p.name,
-                                                tier = ActorAvatarTier.XS,
-                                                sizeOverride = 28.dp,
-                                            )
-                                            Text(p.name, style = MaterialTheme.typography.labelLarge)
-                                        }
+                    var partnersExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+                    CollapsibleEditorialCard(
+                        title = "可支援伙伴（${social.partners.size} 位）",
+                        expanded = partnersExpanded,
+                        onToggle = { partnersExpanded = !partnersExpanded },
+                        badge = "${social.partners.size} 位",
+                    ) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            social.partners.forEach { p ->
+                                Surface(
+                                    onClick = { p.targetEntryId?.let(onOpenEntry) },
+                                    enabled = p.targetEntryId != null,
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                ) {
+                                    Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        ActorAvatar(
+                                            fullAssetPath = p.imageAsset,
+                                            displayName = p.name,
+                                            tier = ActorAvatarTier.XS,
+                                            sizeOverride = 28.dp,
+                                        )
+                                        Text(p.name, style = MaterialTheme.typography.labelLarge)
                                     }
                                 }
                             }

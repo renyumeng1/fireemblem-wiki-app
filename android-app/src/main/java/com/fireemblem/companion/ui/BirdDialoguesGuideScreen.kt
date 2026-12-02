@@ -479,24 +479,36 @@ private fun BirdDialogueDetail(
                 }
             }
         }
-        GameStyleDialogueFrame(
-            palette = palette,
-            speakerLabel = "推荐反应",
-            isChoice = true,
-            badges = listOf("最优选择"),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                entry.recommendedReaction,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = palette.choiceText,
+            ProtagonistChoiceAvatarPair(
+                gameId = "fortunes-weave",
+                accentColor = palette.choiceAccent,
+                testTag = "bird-choice-protagonist-avatar",
             )
-            entry.originalReaction?.let {
+            GameStyleDialogueFrame(
+                palette = palette,
+                speakerLabel = "你的回应 · 主角选择",
+                isChoice = true,
+                badges = listOf("最优反应"),
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.choiceText.copy(alpha = 0.85f),
+                    entry.recommendedReaction,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.choiceText,
                 )
+                entry.originalReaction?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.choiceText.copy(alpha = 0.85f),
+                    )
+                }
             }
         }
         Text("来源：${entry.sourceSheetName} · 第${entry.sourceRowNumber}行 · ${entry.sourceSheetId}",

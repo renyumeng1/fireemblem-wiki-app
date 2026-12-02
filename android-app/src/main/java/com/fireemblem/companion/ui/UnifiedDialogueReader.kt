@@ -154,6 +154,7 @@ internal fun UnifiedDialogueReader(
     initialRank: String? = null,
     initialLanguageTag: String? = null,
     initialMode: DialogueMode = DialogueMode.SEQUENTIAL,
+    forceInitialMode: Boolean = false,
     showRankSelector: Boolean = true,
     turnTagPrefix: String = "support-dialogue-turn",
     choiceBadgeTagPrefix: String? = null,
@@ -223,7 +224,7 @@ internal fun UnifiedDialogueReader(
         projectLines(activeConversation)
     }
 
-    var readerState by remember(currentKey.stableId, initialMode) {
+    var readerState by remember(currentKey.stableId, initialMode, forceInitialMode) {
         val saved = DialogueReaderPositionStore.read(context, currentKey)
         mutableStateOf(
             DialogueReaderEngine.openConversation(
@@ -231,6 +232,7 @@ internal fun UnifiedDialogueReader(
                 turns = currentTurns,
                 savedPosition = saved,
                 initialMode = initialMode,
+                forceInitialMode = forceInitialMode,
             ),
         )
     }
@@ -241,9 +243,10 @@ internal fun UnifiedDialogueReader(
     }
 
     // Batch resolve all unique actors referenced in this conversation + confirmed pair participants once on IO
-    val refsToResolve = remember(currentTurns, confirmedPairParticipants) {
+    val refsToResolve = remember(currentTurns, confirmedPairParticipants, gameId) {
         val all = linkedMapOf<String, ActorRef>()
         confirmedPairParticipants.forEach { all.putIfAbsent(it.stableCacheKey, it) }
+        protagonistChoiceActors(gameId).forEach { all.putIfAbsent(it.stableCacheKey, it) }
         DialogueReaderEngine.collectActorRefs(currentTurns).forEach { all.putIfAbsent(it.stableCacheKey, it) }
         all.values.toList()
     }
@@ -468,6 +471,7 @@ internal fun UnifiedDialogueReader(
         when (readerState.mode) {
             DialogueMode.SEQUENTIAL -> {
                 SequentialDialogueStage(
+                    gameId = gameId,
                     palette = palette,
                     state = readerState,
                     resolvedActors = resolvedActors,
@@ -494,6 +498,7 @@ internal fun UnifiedDialogueReader(
 
             DialogueMode.ILLUSTRATED_FULL_TEXT -> {
                 IllustratedFullTextColumn(
+                    gameId = gameId,
                     palette = palette,
                     state = readerState,
                     resolvedActors = resolvedActors,
@@ -640,6 +645,7 @@ private fun VerifiedBranchBar(
 
 @Composable
 private fun SequentialDialogueStage(
+    gameId: String,
     palette: GameDialoguePalette,
     state: DialogueReaderState,
     resolvedActors: Map<String, ActorPresentation>,
@@ -664,7 +670,13 @@ private fun SequentialDialogueStage(
     val turnActorRef = turn.actorRef
     val speakerPresentation = turnActorRef?.let { resolvedActors[it.stableCacheKey] }
     val listenerRef = remember(turn, confirmedPairParticipants) {
-        if (confirmedPairParticipants.size == 2 && turn.kind == DialogueTurnKind.SPEECH && turnActorRef != null) {
+        if (confirmedPairParticipants.size == 2 && isProtagonistChoiceTurn(turn)) {
+            confirmedPairParticipants.firstOrNull {
+                !it.displayName.contains("贝雷") &&
+                    !it.displayName.contains("琉尔") &&
+                    !it.displayName.contains("伊修玛尔")
+            } ?: confirmedPairParticipants.last()
+        } else if (confirmedPairParticipants.size == 2 && turn.kind == DialogueTurnKind.SPEECH && turnActorRef != null) {
             val activeKey = turnActorRef.canonicalId ?: turnActorRef.stableCacheKey
             val matchesA = (confirmedPairParticipants[0].canonicalId ?: confirmedPairParticipants[0].stableCacheKey) == activeKey
             val matchesB = (confirmedPairParticipants[1].canonicalId ?: confirmedPairParticipants[1].stableCacheKey) == activeKey
@@ -689,7 +701,7 @@ private fun SequentialDialogueStage(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val isWide = maxWidth >= 540.dp
+            val isWide = maxWidth >= 430.dp
             if (isWide) {
                 // Expanded / Tablet Stage: Bust Portrait + Optional Dimmed Pair Anchor
                 val speakerBlock: @Composable (DialogueTurn) -> Unit = { current ->
@@ -699,7 +711,16 @@ private fun SequentialDialogueStage(
                         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.Bottom,
                     ) {
-                        if (current.kind == DialogueTurnKind.SPEECH) {
+                        if (isProtagonistChoiceTurn(current)) {
+                            StageProtagonistChoiceCard(
+                                gameId = gameId,
+                                resolvedActors = resolvedActors,
+                                accentColor = palette.choiceAccent,
+                                borderColor = palette.frameBorder,
+                                containerColor = palette.frameSurface,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        } else if (current.kind == DialogueTurnKind.SPEECH) {
                             StageActorPortraitCard(
                                 presentation = pres,
                                 speakerName = current.speakerLabel,
@@ -711,6 +732,7 @@ private fun SequentialDialogueStage(
                                 accentColor = palette.activeHighlightBorder,
                                 borderColor = palette.frameBorder,
                                 containerColor = palette.frameSurface,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                         }
                         listenerPresentation?.let { lp ->
@@ -721,7 +743,7 @@ private fun SequentialDialogueStage(
                                 borderColor = palette.frameBorder,
                                 containerColor = palette.frameAltSurface,
                                 isDimmedListener = true,
-                                modifier = Modifier.testTag("dialogue-listener-anchor"),
+                                modifier = Modifier.weight(1f, fill = false).testTag("dialogue-listener-anchor"),
                             )
                         }
                     }
@@ -740,7 +762,44 @@ private fun SequentialDialogueStage(
                 }
             } else {
                 // Narrow / 360dp / Large-font compact header so text body never gets crushed
-                if (turn.kind == DialogueTurnKind.SPEECH) {
+                if (isProtagonistChoiceTurn(turn)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = palette.frameAltSurface,
+                        border = BorderStroke(1.dp, palette.choiceAccent.copy(alpha = 0.65f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ProtagonistChoiceAvatarPair(
+                                gameId = gameId,
+                                resolvedActors = resolvedActors,
+                                accentColor = palette.choiceAccent,
+                                testTag = "stage-compact-protagonist-choice:${turn.turnIndex}",
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "你的选择 · 主角回应",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.choiceText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = protagonistChoiceDisplayNames(gameId),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                } else if (turn.kind == DialogueTurnKind.SPEECH) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -842,7 +901,6 @@ private fun SequentialDialogueStage(
                                 DialogueTurnKind.NARRATION, DialogueTurnKind.STAGE_DIRECTION -> palette.narrationText
                                 DialogueTurnKind.SPEECH -> palette.textPrimary
                             },
-                            modifier = Modifier.testTag("support-dialogue-turn:${turn.turnIndex}"),
                         )
                     }
                 }
@@ -907,6 +965,7 @@ private fun SequentialDialogueStage(
 
 @Composable
 private fun IllustratedFullTextColumn(
+    gameId: String,
     palette: GameDialoguePalette,
     state: DialogueReaderState,
     resolvedActors: Map<String, ActorPresentation>,
@@ -937,6 +996,7 @@ private fun IllustratedFullTextColumn(
         state.groups.forEach { group ->
             val requester = bringIntoViewRequesters.getOrNull(group.groupIndex)
             IllustratedGroupRow(
+                gameId = gameId,
                 palette = palette,
                 group = group,
                 activeTurnIndex = state.currentTurnIndex,
@@ -953,6 +1013,7 @@ private fun IllustratedFullTextColumn(
 
 @Composable
 private fun IllustratedGroupRow(
+    gameId: String,
     palette: GameDialoguePalette,
     group: IllustratedTurnGroup,
     activeTurnIndex: Int,
@@ -967,6 +1028,7 @@ private fun IllustratedGroupRow(
     val presentation = group.actorRef?.let { resolvedActors[it.stableCacheKey] }
     val isChoice = group.kind == DialogueTurnKind.CHOICE
     val isNarration = group.kind == DialogueTurnKind.NARRATION || group.kind == DialogueTurnKind.STAGE_DIRECTION
+    val isProtagonistGroup = isChoice || group.speakerLabel == "主角" || group.speakerLabel == "玩家"
 
     val headerAction: @Composable () -> Unit = {
         Surface(
@@ -1003,7 +1065,14 @@ private fun IllustratedGroupRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        if (!isChoice && !isNarration) {
+        if (isProtagonistGroup) {
+            ProtagonistChoiceAvatarPair(
+                gameId = gameId,
+                resolvedActors = resolvedActors,
+                accentColor = if (isActiveGroup) palette.choiceAccent else MaterialTheme.colorScheme.outlineVariant,
+                testTag = "dialogue-choice-protagonist-avatar:${group.groupIndex}",
+            )
+        } else if (!isNarration) {
             ActorAvatar(
                 presentation = presentation,
                 tier = ActorAvatarTier.SM,
@@ -1071,3 +1140,6 @@ private fun IllustratedGroupRow(
         }
     }
 }
+
+private fun isProtagonistChoiceTurn(turn: DialogueTurn): Boolean =
+    turn.kind == DialogueTurnKind.CHOICE || turn.speakerLabel == "主角" || turn.speakerLabel == "玩家"

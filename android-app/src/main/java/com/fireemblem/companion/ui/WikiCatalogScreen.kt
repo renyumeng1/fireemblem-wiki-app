@@ -908,6 +908,7 @@ private fun WikiEntryDetail(
     }
     var giftsExpanded by rememberSaveable(entry.id) { mutableStateOf(true) }
     var mealsExpanded by rememberSaveable(entry.id) { mutableStateOf(true) }
+    var quotesExpanded by rememberSaveable(entry.id) { mutableStateOf(true) }
     var supportsExpanded by rememberSaveable(entry.id) { mutableStateOf(false) }
     var storiesExpanded by rememberSaveable(entry.id, selectedHubTab) {
         mutableStateOf(selectedHubTab == "stories")
@@ -953,7 +954,7 @@ private fun WikiEntryDetail(
         val showSocial = hasSocialExtras && (selectedHubTab == "all" || selectedHubTab == "social")
         val showStories = hasBirdOrEndingExtras && (selectedHubTab == "all" || selectedHubTab == "stories")
 
-        if ((categoryId == "characters" && selectedHubTab == "all") ||
+        if ((categoryId == "characters" && selectedHubTab in setOf("all", "overview", "social")) ||
             (categoryId != "characters" && (relatedLinks.isNotEmpty() || additionalFields.isNotEmpty() || primaryFields.size >= 4))
         ) {
             Row(
@@ -974,6 +975,7 @@ private fun WikiEntryDetail(
                         socialExpanded = true
                         giftsExpanded = true
                         mealsExpanded = true
+                        quotesExpanded = true
                         supportsExpanded = true
                         storiesExpanded = true
                         cultivationExpanded = true
@@ -990,6 +992,9 @@ private fun WikiEntryDetail(
                         recruitmentExpanded = false
                         learningExpanded = true
                         socialExpanded = false
+                        giftsExpanded = false
+                        mealsExpanded = false
+                        quotesExpanded = false
                         supportsExpanded = false
                         storiesExpanded = false
                         cultivationExpanded = false
@@ -1193,6 +1198,8 @@ private fun WikiEntryDetail(
                             onToggleGifts = { giftsExpanded = !giftsExpanded },
                             mealsExpanded = mealsExpanded,
                             onToggleMeals = { mealsExpanded = !mealsExpanded },
+                            quotesExpanded = quotesExpanded,
+                            onToggleQuotes = { quotesExpanded = !quotesExpanded },
                             supportsExpanded = supportsExpanded,
                             onToggleSupports = { supportsExpanded = !supportsExpanded },
                             orderFocusRequester = socialOrderFocus,
@@ -2254,6 +2261,8 @@ private fun WikiCharacterSocialSection(
     onToggleGifts: () -> Unit,
     mealsExpanded: Boolean,
     onToggleMeals: () -> Unit,
+    quotesExpanded: Boolean,
+    onToggleQuotes: () -> Unit,
     supportsExpanded: Boolean,
     onToggleSupports: () -> Unit,
     orderFocusRequester: BringIntoViewRequester,
@@ -2343,6 +2352,8 @@ private fun WikiCharacterSocialSection(
                         title = "料理与赠礼实录台词",
                         modifier = orderFocusModifier,
                         testTagPrefix = "wiki-character-actor-quotes",
+                        expanded = quotesExpanded,
+                        onToggle = onToggleQuotes,
                     )
                 }
                 "supports" -> if (extras.supports.isNotEmpty()) {
@@ -2486,11 +2497,21 @@ private fun WikiCharacterBirdAndEndingsSection(
                                             style = gameDialogueBodyStyle(MaterialTheme.typography.bodyMedium),
                                             color = birdPalette.textPrimary,
                                         )
-                                        EditorialBadge(
-                                            text = "推荐反应：${b.recommendedReaction}",
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            ProtagonistChoiceAvatarPair(
+                                                gameId = "fortunes-weave",
+                                                compact = true,
+                                                accentColor = birdPalette.choiceAccent,
+                                            )
+                                            EditorialBadge(
+                                                text = "推荐反应：${b.recommendedReaction}",
+                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            )
+                                        }
                                     }
                                 }
                             }

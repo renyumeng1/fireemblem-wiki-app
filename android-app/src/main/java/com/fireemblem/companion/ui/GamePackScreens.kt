@@ -71,6 +71,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1146,6 +1147,18 @@ private fun GamePackCharacterWikiHub(
     var allAcademyExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(false) }
     var allArchiveExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(false) }
 
+    var recruitmentExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var loadoutExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var skillsExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var supportsExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var giftsExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var mealsExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var quotesExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var lostItemsExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var lectureExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var teaPartyExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+    var adviceBoxExpanded by rememberSaveable(detail.summary.id) { mutableStateOf(true) }
+
     var selectedPortraitIndex by rememberSaveable(detail.summary.id) { mutableIntStateOf(0) }
     val activePortraitPath = detail.images.getOrNull(selectedPortraitIndex)?.assetPath ?: detail.summary.imageAsset
 
@@ -1249,48 +1262,50 @@ private fun GamePackCharacterWikiHub(
                 )
             }
             "recruitment" -> if (!wiki.routeAvailability.isNullOrBlank() || !wiki.joinCondition.isNullOrBlank()) {
-                EditorialCard(modifier = Modifier.testTag("char-recruitment-card")) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("入队与可用路线", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        wiki.routeAvailability?.let { routes ->
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("可用路线 / 章节", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                RouteAvailabilityBadgesRow(routes)
-                            }
+                CollapsibleEditorialCard(
+                    title = "入队与可用路线",
+                    expanded = recruitmentExpanded,
+                    onToggle = { recruitmentExpanded = !recruitmentExpanded },
+                    modifier = Modifier.testTag("char-recruitment-card"),
+                    headerTag = "gp-collapse-recruitment",
+                ) {
+                    wiki.routeAvailability?.let { routes ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("可用路线 / 章节", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            RouteAvailabilityBadgesRow(routes)
                         }
-                        wiki.joinCondition?.let { join ->
-                            val lines = join.lines().map { it.trim() }.filter { it.isNotEmpty() }
-                            val headParts = lines.firstOrNull().orEmpty()
-                                .split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
-                            val noteBody = lines.drop(1).joinToString("\n")
-                            if (headParts.size >= 2) {
-                                val reqFields = headParts.mapIndexed { idx, part ->
-                                    val label = when {
-                                        part.startsWith("需求：") -> "招募门槛"
-                                        idx == 0 -> "加入方式"
-                                        "章" in part || "序幕" in part -> "最早章节"
-                                        else -> "补充信息"
-                                    }
-                                    GamePackDetailField(label, part.removePrefix("需求："))
+                    }
+                    wiki.joinCondition?.let { join ->
+                        val lines = join.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                        val headParts = lines.firstOrNull().orEmpty()
+                            .split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
+                        val noteBody = lines.drop(1).joinToString("\n")
+                        if (headParts.size >= 2) {
+                            val reqFields = headParts.mapIndexed { idx, part ->
+                                val label = when {
+                                    part.startsWith("需求：") -> "招募门槛"
+                                    idx == 0 -> "加入方式"
+                                    "章" in part || "序幕" in part -> "最早章节"
+                                    else -> "补充信息"
                                 }
-                                GamePackCompactFieldsGrid(reqFields)
-                            } else if (headParts.isNotEmpty()) {
-                                Text(headParts.first(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                GamePackDetailField(label, part.removePrefix("需求："))
                             }
-                            if (noteBody.isNotBlank()) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        noteBody,
-                                        Modifier.padding(12.dp),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+                            GamePackCompactFieldsGrid(reqFields)
+                        } else if (headParts.isNotEmpty()) {
+                            Text(headParts.first(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        }
+                        if (noteBody.isNotBlank()) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    noteBody,
+                                    Modifier.padding(12.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
@@ -1303,56 +1318,57 @@ private fun GamePackCharacterWikiHub(
                     )
                 }
                 if (wiki.startingWeapons.isNotEmpty() || extraLoadoutFields.isNotEmpty()) {
-                    EditorialCard {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("入队配置与武装", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            val weaponItems = wiki.startingWeaponItems.ifEmpty {
-                                wiki.startingWeapons.map { com.fireemblem.companion.content.GamePackLinkedItem(it) }
-                            }
-                            if (weaponItems.isNotEmpty()) {
-                                Text("初始持有武器与道具", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    weaponItems.forEach { w ->
-                                        val clickable = w.targetEntryId != null
-                                        Surface(
-                                            onClick = { w.targetEntryId?.let(onOpenEntry) },
-                                            enabled = clickable,
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (clickable) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                                else MaterialTheme.colorScheme.outlineVariant,
-                                            ),
+                    CollapsibleEditorialCard(
+                        title = "入队配置与武装",
+                        expanded = loadoutExpanded,
+                        onToggle = { loadoutExpanded = !loadoutExpanded },
+                        headerTag = "gp-collapse-loadout",
+                    ) {
+                        val weaponItems = wiki.startingWeaponItems.ifEmpty {
+                            wiki.startingWeapons.map { com.fireemblem.companion.content.GamePackLinkedItem(it) }
+                        }
+                        if (weaponItems.isNotEmpty()) {
+                            Text("初始持有武器与道具", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                weaponItems.forEach { w ->
+                                    val clickable = w.targetEntryId != null
+                                    Surface(
+                                        onClick = { w.targetEntryId?.let(onOpenEntry) },
+                                        enabled = clickable,
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (clickable) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                            else MaterialTheme.colorScheme.outlineVariant,
+                                        ),
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
-                                            Row(
-                                                Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            ) {
-                                                w.imageAsset?.let { iconPath ->
-                                                    GamePackAssetImage(iconPath, w.name, Modifier.size(20.dp))
-                                                }
-                                                Text(
-                                                    w.name,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                )
-                                                if (clickable) {
-                                                    Text("›", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                                                }
+                                            w.imageAsset?.let { iconPath ->
+                                                GamePackAssetImage(iconPath, w.name, Modifier.size(20.dp))
+                                            }
+                                            Text(
+                                                w.name,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            if (clickable) {
+                                                Text("›", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                                             }
                                         }
                                     }
                                 }
                             }
-                            if (extraLoadoutFields.isNotEmpty()) {
-                                GamePackCompactFieldsGrid(extraLoadoutFields)
-                            }
+                        }
+                        if (extraLoadoutFields.isNotEmpty()) {
+                            GamePackCompactFieldsGrid(extraLoadoutFields)
                         }
                     }
                 }
@@ -1419,6 +1435,8 @@ private fun GamePackCharacterWikiHub(
                     game = game,
                     partners = wiki.supportPartners,
                     supportBonusNote = wiki.supportBonusNote,
+                    expanded = supportsExpanded,
+                    onToggle = { supportsExpanded = !supportsExpanded },
                     onSelectPartner = handleSupportPartnerClick,
                 )
             }
@@ -1430,6 +1448,8 @@ private fun GamePackCharacterWikiHub(
                     kind = PreferenceIconKind.GIFT,
                     liked = wiki.likedGifts,
                     disliked = wiki.dislikedGifts,
+                    expanded = giftsExpanded,
+                    onToggle = { giftsExpanded = !giftsExpanded },
                     onOpenEntry = onOpenEntry,
                 )
             }
@@ -1441,6 +1461,8 @@ private fun GamePackCharacterWikiHub(
                     kind = PreferenceIconKind.MEAL,
                     liked = wiki.likedMeals,
                     disliked = wiki.dislikedMeals,
+                    expanded = mealsExpanded,
+                    onToggle = { mealsExpanded = !mealsExpanded },
                     onOpenEntry = onOpenEntry,
                 )
             }
@@ -1451,10 +1473,16 @@ private fun GamePackCharacterWikiHub(
                     resolveActors = { refs -> withContext(Dispatchers.IO) { repository.resolveActors(refs) } },
                     title = if (game == CompanionGame.ENGAGE) "餐桌、下厨与赠礼台词" else "餐桌、赠礼与失物台词",
                     testTagPrefix = "game-pack-actor-quotes",
+                    expanded = quotesExpanded,
+                    onToggle = { quotesExpanded = !quotesExpanded },
                 )
             }
             "lost_items" -> if (wiki.lostItems.isNotEmpty()) {
-                GamePackLostItemsCard(items = wiki.lostItems)
+                GamePackLostItemsCard(
+                    items = wiki.lostItems,
+                    expanded = lostItemsExpanded,
+                    onToggle = { lostItemsExpanded = !lostItemsExpanded },
+                )
             }
         }
     }
@@ -1471,6 +1499,8 @@ private fun GamePackCharacterWikiHub(
                     actorName = detail.summary.title,
                     actorEntryId = detail.summary.id,
                     questions = wiki.lectureQuestions,
+                    expanded = lectureExpanded,
+                    onToggle = { lectureExpanded = !lectureExpanded },
                     resolveActors = resolveOnIo,
                 )
             }
@@ -1480,6 +1510,8 @@ private fun GamePackCharacterWikiHub(
                     gameId = game.id,
                     fallbackActorName = detail.summary.title,
                     actorEntryId = detail.summary.id,
+                    expanded = teaPartyExpanded,
+                    onToggle = { teaPartyExpanded = !teaPartyExpanded },
                     resolveActors = resolveOnIo,
                 )
             }
@@ -1489,6 +1521,8 @@ private fun GamePackCharacterWikiHub(
                     actorName = detail.summary.title,
                     actorEntryId = detail.summary.id,
                     questions = wiki.adviceQuestions,
+                    expanded = adviceBoxExpanded,
+                    onToggle = { adviceBoxExpanded = !adviceBoxExpanded },
                     resolveActors = resolveOnIo,
                 )
             }
@@ -1717,45 +1751,69 @@ private fun GamePackCharacterWikiHub(
             )
         }
 
+        if (selectedTab in setOf("all", "overview", "social", "academy")) {
+            item(key = "tab-expand-controls-$selectedTab") {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (selectedTab == "all") "长项已默认折叠，可按需展开" else "各分栏卡片支持单独折叠或一键收起",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            allSkillsExpanded = true
+                            allSocialExpanded = true
+                            allAcademyExpanded = true
+                            allArchiveExpanded = true
+                            recruitmentExpanded = true
+                            loadoutExpanded = true
+                            skillsExpanded = true
+                            supportsExpanded = true
+                            giftsExpanded = true
+                            mealsExpanded = true
+                            quotesExpanded = true
+                            lostItemsExpanded = true
+                            lectureExpanded = true
+                            teaPartyExpanded = true
+                            adviceBoxExpanded = true
+                        },
+                        modifier = Modifier.heightIn(min = 36.dp).testTag("wiki-detail-expand-all"),
+                    ) {
+                        Text("全部展开", style = MaterialTheme.typography.labelMedium)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            allSkillsExpanded = false
+                            allSocialExpanded = false
+                            allAcademyExpanded = false
+                            allArchiveExpanded = false
+                            recruitmentExpanded = false
+                            loadoutExpanded = false
+                            supportsExpanded = false
+                            giftsExpanded = false
+                            mealsExpanded = false
+                            quotesExpanded = false
+                            lostItemsExpanded = false
+                            lectureExpanded = false
+                            teaPartyExpanded = false
+                            adviceBoxExpanded = false
+                        },
+                        modifier = Modifier.heightIn(min = 36.dp).testTag("wiki-detail-collapse-all"),
+                    ) {
+                        Text("收起长项", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+
         // 3. Active Tab Body (respecting user-saved tab & card ordering)
         when (selectedTab) {
             "all" -> {
-                item(key = "all-expand-controls") {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "长项已默认折叠，可按需展开",
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                allSkillsExpanded = true
-                                allSocialExpanded = true
-                                allAcademyExpanded = true
-                                allArchiveExpanded = true
-                            },
-                            modifier = Modifier.heightIn(min = 36.dp).testTag("wiki-detail-expand-all"),
-                        ) {
-                            Text("全部展开", style = MaterialTheme.typography.labelMedium)
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                allSkillsExpanded = false
-                                allSocialExpanded = false
-                                allAcademyExpanded = false
-                                allArchiveExpanded = false
-                            },
-                            modifier = Modifier.heightIn(min = 36.dp).testTag("wiki-detail-collapse-all"),
-                        ) {
-                            Text("收起长项", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                }
                 overviewModuleOrder.forEach { moduleKey ->
                     when (moduleKey) {
                         "overview" -> {
@@ -1838,7 +1896,17 @@ private fun GamePackCharacterWikiHub(
             }
 
             "skills" -> {
-                item(key = "char-skill-matrix") { RenderSkillsContent() }
+                item(key = "char-skill-matrix") {
+                    CollapsibleEditorialCard(
+                        title = if (game == CompanionGame.ENGAGE) "技能与资质" else "可学技能",
+                        expanded = skillsExpanded,
+                        onToggle = { skillsExpanded = !skillsExpanded },
+                        badge = "${wiki.skillTracks.size} 项轨道",
+                        headerTag = "gp-tab-collapse-skills",
+                    ) {
+                        RenderSkillsContent()
+                    }
+                }
             }
 
             "social" -> {
@@ -1918,23 +1986,19 @@ private fun GamePackSupportPartnersCard(
     game: CompanionGame,
     partners: List<GamePackSocialPartner>,
     supportBonusNote: String?,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onSelectPartner: (GamePackSocialPartner) -> Unit,
 ) {
-    EditorialCard(modifier = Modifier.fillMaxWidth().testTag("character-support-partners")) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "支援对象",
-                    modifier = Modifier.testTag("character-support-partners-title"),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                EditorialBadge(text = "${partners.size} 位")
-            }
+    CollapsibleEditorialCard(
+        title = "支援对象",
+        expanded = expanded,
+        onToggle = onToggle,
+        modifier = Modifier.fillMaxWidth().testTag("character-support-partners"),
+        badge = "${partners.size} 位",
+        headerTag = "character-support-partners-toggle",
+        titleTag = "character-support-partners-title",
+    ) {
             Text(
                 when (game) {
                     CompanionGame.THREE_HOUSES -> "点击任意对象直接阅读两人的 C / B / A / S 支援对话原文"
@@ -2033,7 +2097,6 @@ private fun GamePackSupportPartnersCard(
                     }
                 }
             }
-        }
     }
 }
 
@@ -2045,6 +2108,8 @@ private fun GamePackPreferencesCard(
     kind: PreferenceIconKind,
     liked: List<GamePackPreferenceItem>,
     disliked: List<GamePackPreferenceItem>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onOpenEntry: (String) -> Unit,
 ) {
     val highPal = statTierPalette(StatRatingTier.HIGH)
@@ -2058,20 +2123,19 @@ private fun GamePackPreferencesCard(
             targetEntryId = it.targetEntryId,
         )
     }
-    EditorialCard(modifier = Modifier.fillMaxWidth().testTag("game-pack-pref-card:" + kindKey)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(
-                title,
-                modifier = Modifier.testTag("game-pack-pref-title:$kindKey"),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CharacterPreferenceGroup(likedTitle, tiles(liked), highPal.content,
-                "game-pack-" + kindKey + ":liked", onOpenEntry)
-            CharacterPreferenceGroup(dislikedTitle, tiles(disliked), lowPal.content,
-                "game-pack-" + kindKey + ":disliked", onOpenEntry)
-        }
+    CollapsibleEditorialCard(
+        title = title,
+        expanded = expanded,
+        onToggle = onToggle,
+        modifier = Modifier.fillMaxWidth().testTag("game-pack-pref-card:$kindKey"),
+        badge = "${liked.size + disliked.size} 项",
+        headerTag = "game-pack-pref-toggle:$kindKey",
+        titleTag = "game-pack-pref-title:$kindKey",
+    ) {
+        CharacterPreferenceGroup(likedTitle, tiles(liked), highPal.content,
+            "game-pack-" + kindKey + ":liked", onOpenEntry)
+        CharacterPreferenceGroup(dislikedTitle, tiles(disliked), lowPal.content,
+            "game-pack-" + kindKey + ":disliked", onOpenEntry)
     }
 }
 
@@ -2123,6 +2187,8 @@ private fun GamePackLectureQuestionsCard(
     actorName: String,
     actorEntryId: String?,
     questions: List<GamePackLectureQuestion>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     resolveActors: suspend (List<ActorRef>) -> Map<String, ActorPresentation>,
 ) {
     val highPal = statTierPalette(StatRatingTier.HIGH)
@@ -2133,6 +2199,7 @@ private fun GamePackLectureQuestionsCard(
     }
     val actorRefs = remember(speakerRef, questions, gameId) {
         val seen = linkedMapOf(speakerRef.stableCacheKey to speakerRef)
+        protagonistChoiceActors(gameId).forEach { seen.putIfAbsent(it.stableCacheKey, it) }
         questions.forEach { q ->
             q.options.forEach { opt ->
                 opt.reactions.forEach { react ->
@@ -2148,26 +2215,24 @@ private fun GamePackLectureQuestionsCard(
     }
     val speakerPresentation = presentations[speakerRef.stableCacheKey]
 
-    EditorialCard(modifier = Modifier.fillMaxWidth().testTag("character-lecture-questions")) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("课堂教导问答", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                EditorialBadge(text = "${questions.size} 问")
-            }
-            Text(
-                "每周教导课程触发学生提问时的选项与各方反应，标有「推荐答案」的选项可获得提问者好感与干劲回复。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            questions.forEachIndexed { idx, q ->
-                if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val badges = buildList {
-                        add(q.part)
+    CollapsibleEditorialCard(
+        title = "课堂教导问答",
+        expanded = expanded,
+        onToggle = onToggle,
+        modifier = Modifier.fillMaxWidth().testTag("character-lecture-questions"),
+        badge = "${questions.size} 问",
+        headerTag = "character-lecture-questions-toggle",
+    ) {
+        Text(
+            "每周教导课程触发学生提问时的选项与各方反应，标有「推荐答案」的选项可获得提问者好感与干劲回复。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        questions.forEachIndexed { idx, q ->
+            if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val badges = buildList {
+                    add(q.part)
                         if (q.companions.isNotEmpty()) add("同席：${q.companions.joinToString("、")}")
                     }
                     Row(
@@ -2196,6 +2261,13 @@ private fun GamePackLectureQuestionsCard(
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GamePackProtagonistChoiceStrip(
+                            gameId = gameId,
+                            resolvedActors = presentations,
+                            accentColor = palette.choiceAccent,
+                            label = "你的回答 · 主角选择",
+                            testTag = "lecture-protagonist-choice:$idx",
+                        )
                         q.options.forEach { opt ->
                             val isBest = opt.recommended || opt.askerLikes
                             val container = if (isBest) highPal.container else MaterialTheme.colorScheme.surfaceContainerLow
@@ -2272,7 +2344,6 @@ private fun GamePackLectureQuestionsCard(
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -2281,8 +2352,13 @@ private fun GamePackTeaPartyCard(
     gameId: String = "three-houses",
     fallbackActorName: String? = null,
     actorEntryId: String? = null,
+    expanded: Boolean? = null,
+    onToggle: (() -> Unit)? = null,
     resolveActors: (suspend (List<ActorRef>) -> Map<String, ActorPresentation>)? = null,
 ) {
+    var internalExpanded by rememberSaveable(guide.characterName ?: "", gameId) { mutableStateOf(true) }
+    val cardExpanded = expanded ?: internalExpanded
+    val cardToggle: () -> Unit = onToggle ?: { internalExpanded = !internalExpanded }
     val highPal = statTierPalette(StatRatingTier.HIGH)
     val elitePal = statTierPalette(StatRatingTier.MEDIUM)
     val lowPal = statTierPalette(StatRatingTier.LOW)
@@ -2297,6 +2373,7 @@ private fun GamePackTeaPartyCard(
     val speakerPresentation = speakerRef?.let { presentations[it.stableCacheKey] }
     var search by rememberSaveable(guide.characterName ?: "", guide.finalComments.size) { mutableStateOf("") }
     var showAllTopics by rememberSaveable(guide.characterName ?: "", guide.interestedTopics.size) { mutableStateOf(false) }
+    var showAllComments by rememberSaveable(guide.characterName ?: "", guide.finalComments.size) { mutableStateOf(false) }
 
     val variants = remember(guide.finalComments) {
         guide.finalComments.mapNotNull { it.variant }.distinct()
@@ -2324,21 +2401,15 @@ private fun GamePackTeaPartyCard(
         }
     }
 
-    EditorialCard(modifier = Modifier.fillMaxWidth().testTag("character-tea-party")) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("茶会完整答案", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (guide.isDlcOrPatch) {
-                        EditorialBadge(text = "DLC / 更新角色")
-                    }
-                    EditorialBadge(text = "终轮 ${guide.finalComments.size} 句")
-                }
-            }
+    CollapsibleEditorialCard(
+        title = "茶会完整答案",
+        expanded = cardExpanded,
+        onToggle = cardToggle,
+        modifier = Modifier.fillMaxWidth().testTag("character-tea-party"),
+        badge = "终轮 ${guide.finalComments.size} 句",
+        subtitle = if (guide.isDlcOrPatch) "DLC / 更新角色" else null,
+        headerTag = "character-tea-party-toggle",
+    ) {
 
             OutlinedTextField(
                 value = search,
@@ -2514,7 +2585,12 @@ private fun GamePackTeaPartyCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    filteredComments.forEachIndexed { cIdx, fc ->
+                    val shownComments = if (showAllComments || normalizedQuery.isNotEmpty() || filteredComments.size <= 4) {
+                        filteredComments
+                    } else {
+                        filteredComments.take(4)
+                    }
+                    shownComments.forEachIndexed { cIdx, fc ->
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2562,10 +2638,17 @@ private fun GamePackTeaPartyCard(
                             }
                         }
                     }
+                    if (filteredComments.size > 4 && normalizedQuery.isEmpty()) {
+                        TextButton(
+                            onClick = { showAllComments = !showAllComments },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("tea-party-comments-show-all"),
+                        ) {
+                            Text(if (showAllComments) "收起终轮对话（仅看前 4 句）" else "展开全部 ${filteredComments.size} 句终轮对话")
+                        }
+                    }
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -2574,6 +2657,8 @@ private fun GamePackAdviceBoxCard(
     actorName: String,
     actorEntryId: String?,
     questions: List<GamePackAdviceQuestion>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     resolveActors: suspend (List<ActorRef>) -> Map<String, ActorPresentation>,
 ) {
     val highPal = statTierPalette(StatRatingTier.HIGH)
@@ -2581,74 +2666,84 @@ private fun GamePackAdviceBoxCard(
     val speakerRef = remember(gameId, actorEntryId, actorName) {
         ActorRef(gameId = gameId, canonicalId = actorEntryId, displayName = actorName)
     }
-    val presentations by produceState<Map<String, ActorPresentation>>(emptyMap(), speakerRef) {
-        value = resolveActors(listOf(speakerRef))
+    val actorRefs = remember(speakerRef, gameId) {
+        buildList {
+            add(speakerRef)
+            addAll(protagonistChoiceActors(gameId))
+        }
+    }
+    val presentations by produceState<Map<String, ActorPresentation>>(emptyMap(), actorRefs) {
+        value = resolveActors(actorRefs)
     }
     val speakerPresentation = presentations[speakerRef.stableCacheKey]
-    EditorialCard(modifier = Modifier.fillMaxWidth().testTag("character-advice-box")) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("烦恼信箱投书答案", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                EditorialBadge(text = "${questions.size} 封")
-            }
-            questions.forEachIndexed { idx, aq ->
-                if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top,
+    CollapsibleEditorialCard(
+        title = "烦恼信箱投书答案",
+        expanded = expanded,
+        onToggle = onToggle,
+        modifier = Modifier.fillMaxWidth().testTag("character-advice-box"),
+        badge = "${questions.size} 封",
+        headerTag = "character-advice-box-toggle",
+    ) {
+        questions.forEachIndexed { idx, aq ->
+            if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    ActorAvatar(
+                        presentation = speakerPresentation,
+                        tier = ActorAvatarTier.SM,
+                        testTag = "advice-box-avatar:$idx",
+                    )
+                    GameStyleDialogueFrame(
+                        palette = palette,
+                        speakerLabel = actorName,
+                        speakerSlot = 0,
+                        useAltSurface = idx % 2 == 1,
+                        badges = listOf(aq.part),
+                        modifier = Modifier.weight(1f),
                     ) {
-                        ActorAvatar(
-                            presentation = speakerPresentation,
-                            tier = ActorAvatarTier.SM,
-                            testTag = "advice-box-avatar:$idx",
+                        Text(
+                            aq.question,
+                            style = gameDialogueBodyStyle(MaterialTheme.typography.bodyMedium),
+                            color = palette.textPrimary,
                         )
-                        GameStyleDialogueFrame(
-                            palette = palette,
-                            speakerLabel = actorName,
-                            speakerSlot = 0,
-                            useAltSurface = idx % 2 == 1,
-                            badges = listOf(aq.part),
-                            modifier = Modifier.weight(1f),
+                    }
+                }
+                GamePackProtagonistChoiceStrip(
+                    gameId = gameId,
+                    resolvedActors = presentations,
+                    accentColor = palette.choiceAccent,
+                    label = "你的建议 · 主角选择",
+                    testTag = "advice-protagonist-choice:$idx",
+                )
+                aq.options.forEach { opt ->
+                    Surface(
+                        shape = RoundedCornerShape(9.dp),
+                        color = if (opt.isBest) highPal.container else MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (opt.isBest) BorderStroke(1.dp, highPal.bar.copy(alpha = 0.4f)) else null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                aq.question,
-                                style = gameDialogueBodyStyle(MaterialTheme.typography.bodyMedium),
-                                color = palette.textPrimary,
+                                opt.text,
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (opt.isBest) highPal.content else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        }
-                    }
-                    aq.options.forEach { opt ->
-                        Surface(
-                            shape = RoundedCornerShape(9.dp),
-                            color = if (opt.isBest) highPal.container else MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = if (opt.isBest) BorderStroke(1.dp, highPal.bar.copy(alpha = 0.4f)) else null,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    opt.text,
-                                    Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (opt.isBest) highPal.content else MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (opt.isBest) {
+                                Spacer(Modifier.width(8.dp))
+                                EditorialBadge(
+                                    text = "正确答案",
+                                    containerColor = highPal.bar.copy(alpha = 0.16f),
+                                    contentColor = highPal.content,
                                 )
-                                if (opt.isBest) {
-                                    Spacer(Modifier.width(8.dp))
-                                    EditorialBadge(
-                                        text = "正确答案",
-                                        containerColor = highPal.bar.copy(alpha = 0.16f),
-                                        contentColor = highPal.content,
-                                    )
-                                }
                             }
                         }
                     }
@@ -2659,30 +2754,73 @@ private fun GamePackAdviceBoxCard(
 }
 
 @Composable
+private fun GamePackProtagonistChoiceStrip(
+    gameId: String,
+    resolvedActors: Map<String, ActorPresentation>,
+    accentColor: Color,
+    label: String,
+    testTag: String,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag(testTag),
+        shape = RoundedCornerShape(10.dp),
+        color = accentColor.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProtagonistChoiceAvatarPair(
+                gameId = gameId,
+                resolvedActors = resolvedActors,
+                compact = true,
+                accentColor = accentColor,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = accentColor,
+                )
+                Text(
+                    text = protagonistChoiceDisplayNames(gameId),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun GamePackLostItemsCard(
     items: List<GamePackLostItem>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
 ) {
-    EditorialCard(modifier = Modifier.fillMaxWidth().testTag("character-lost-items")) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+    CollapsibleEditorialCard(
+        title = "失物归属",
+        expanded = expanded,
+        onToggle = onToggle,
+        modifier = Modifier.fillMaxWidth().testTag("character-lost-items"),
+        badge = "${items.size} 件",
+        headerTag = "character-lost-items-toggle",
+    ) {
+        items.forEach { li ->
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("失物归属", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                EditorialBadge(text = "${items.size} 件")
-            }
-            items.forEach { li ->
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(li.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                        if (li.clue.isNotBlank()) {
-                            Text(li.clue, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(li.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    if (li.clue.isNotBlank()) {
+                        Text(li.clue, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -3148,6 +3286,7 @@ private fun GamePackSupportDialogueCard(
                     confirmedPairParticipants = participantActors,
                     initialRank = active.rank,
                     initialMode = openMode,
+                    forceInitialMode = true,
                     showRankSelector = false,
                     turnTagPrefix = "support-dialogue-turn",
                     onRankChanged = { newRank -> selectedRank = newRank },

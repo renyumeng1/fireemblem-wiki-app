@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.HowToVote
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -406,6 +407,214 @@ internal fun MultiActorAvatarCluster(
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Canonical Male + Female protagonist actor references per game for player-choice attribution.
+ */
+internal fun protagonistChoiceActors(gameId: String): List<ActorRef> = when (gameId) {
+    "three-houses" -> listOf(
+        ActorRef(gameId = "three-houses", canonicalId = "actor:th:byleth-m", displayName = "贝雷特", variant = "male"),
+        ActorRef(gameId = "three-houses", canonicalId = "actor:th:byleth-f", displayName = "贝雷丝", variant = "female"),
+    )
+    "engage" -> listOf(
+        ActorRef(gameId = "engage", canonicalId = "characters:193219b9-b770-54d0-84b2-e6c19e6c0db7", displayName = "琉尔（男）"),
+        ActorRef(gameId = "engage", canonicalId = "characters:63a33c75-ace0-59b1-9737-4fd3c0b8d3ee", displayName = "琉尔（女）"),
+    )
+    else -> listOf(
+        ActorRef(gameId = "fortunes-weave", canonicalId = "actor:fw:eshmel-m", displayName = "伊修玛尔（男）", variant = "male"),
+        ActorRef(gameId = "fortunes-weave", canonicalId = "actor:fw:eshmel-f", displayName = "伊修玛尔（女）", variant = "female"),
+    )
+}
+
+internal fun protagonistChoiceDisplayNames(gameId: String): String = when (gameId) {
+    "three-houses" -> "贝雷特 · 贝雷丝"
+    "engage" -> "琉尔（男 · 女）"
+    else -> "伊修玛尔（男 · 女）"
+}
+
+internal fun protagonistChoiceAssetFallback(gameId: String, index: Int): String? = when (gameId) {
+    "three-houses" -> if (index == 0) "games/three-houses/assets/app/actor_th_byleth_m.webp"
+    else "games/three-houses/assets/app/actor_th_byleth_f.webp"
+    "fortunes-weave" -> if (index == 0) "wiki/buddy/assets/portraits/protagonist/grid/eshmel-male.webp"
+    else "wiki/buddy/assets/portraits/protagonist/grid/eshmel-female.webp"
+    else -> null
+}
+
+/**
+ * Staggered Male + Female Protagonist Duo badge for player choices in full-text dialogue,
+ * lecture/advice options, and bird responses. Top-left and bottom-right offset keeps both faces clear.
+ */
+@Composable
+internal fun ProtagonistChoiceAvatarPair(
+    gameId: String,
+    resolvedActors: Map<String, ActorPresentation> = emptyMap(),
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    accentColor: Color = MaterialTheme.colorScheme.tertiary,
+    testTag: String? = null,
+) {
+    val refs = protagonistChoiceActors(gameId)
+    val tileSize = if (compact) 26.dp else 30.dp
+    val boxW = if (compact) 42.dp else 48.dp
+    val boxH = if (compact) 36.dp else 42.dp
+    val firstRef = refs.getOrNull(0)
+    val secondRef = refs.getOrNull(1)
+    val firstPath = protagonistChoiceAssetFallback(gameId, 0)
+        ?: firstRef?.let { resolvedActors[it.stableCacheKey]?.fullAssetPath }
+    val secondPath = protagonistChoiceAssetFallback(gameId, 1)
+        ?: secondRef?.let { resolvedActors[it.stableCacheKey]?.fullAssetPath }
+
+    val rootMod = modifier
+        .size(width = boxW, height = boxH)
+        .let { if (testTag != null) it.testTag(testTag) else it }
+
+    Box(modifier = rootMod) {
+        if (firstPath != null) {
+            ActorAvatar(
+                fullAssetPath = firstPath,
+                displayName = firstRef?.displayName ?: "主角（男）",
+                tier = ActorAvatarTier.SM,
+                sizeOverride = tileSize,
+                cornerRadiusOverride = 9.dp,
+                borderColor = accentColor,
+                borderWidth = 1.5.dp,
+                modifier = Modifier.align(Alignment.TopStart).zIndex(1f),
+            )
+        }
+        if (secondPath != null) {
+            ActorAvatar(
+                fullAssetPath = secondPath,
+                displayName = secondRef?.displayName ?: "主角（女）",
+                tier = ActorAvatarTier.SM,
+                sizeOverride = tileSize,
+                cornerRadiusOverride = 9.dp,
+                borderColor = MaterialTheme.colorScheme.surface,
+                borderWidth = 2.dp,
+                modifier = Modifier.align(Alignment.BottomEnd).zIndex(2f),
+            )
+        }
+        if (firstPath == null && secondPath == null) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.6f)),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.HowToVote,
+                        contentDescription = "主角选择",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Wide Stage portrait card displaying both Male & Female Protagonist busts side-by-side
+ * whenever a sequential dialogue reaches a player choice turn.
+ */
+@Composable
+internal fun StageProtagonistChoiceCard(
+    gameId: String,
+    resolvedActors: Map<String, ActorPresentation>,
+    accentColor: Color = MaterialTheme.colorScheme.tertiary,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val refs = protagonistChoiceActors(gameId)
+    val paths = List(2) { idx ->
+        protagonistChoiceAssetFallback(gameId, idx)
+            ?: refs.getOrNull(idx)?.let { resolvedActors[it.stableCacheKey]?.fullAssetPath }
+    }
+    val bitmaps by produceState<List<ActorBitmapLoadResult?>>(
+        initialValue = listOf(null, null),
+        paths[0],
+        paths[1],
+        context,
+    ) {
+        value = paths.map { p ->
+            if (p == null) null else ActorBitmapCache.load(context, p, ActorAvatarTier.STAGE.decodeMaxSidePx)
+        }
+    }
+
+    Surface(
+        modifier = modifier
+            .widthIn(min = 148.dp, max = 236.dp)
+            .testTag("stage-portrait:protagonist-choice"),
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.72f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                listOf("男主", "女主").forEachIndexed { idx, tagLabel ->
+                    val ref = refs.getOrNull(idx)
+                    val loaded = bitmaps.getOrNull(idx)
+                    val bmp = loaded?.bitmap
+                    val srcMin = minOf(loaded?.sourceWidthPx ?: Int.MAX_VALUE, loaded?.sourceHeightPx ?: Int.MAX_VALUE)
+                    val isLow = paths[idx] != null && srcMin in 1 until ActorPresentation.LOW_RES_THRESHOLD_PX
+                    Surface(
+                        modifier = Modifier.weight(1f).heightIn(min = 104.dp, max = 144.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.65f)),
+                    ) {
+                        if (bmp != null) {
+                            Image(
+                                bitmap = bmp,
+                                contentDescription = ref?.displayName ?: tagLabel,
+                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(11.dp)),
+                                contentScale = if (isLow) ContentScale.Fit else ContentScale.Crop,
+                                alignment = ActorHeadBiasedAlignment,
+                            )
+                        } else {
+                            ActorAvatar(
+                                fullAssetPath = paths[idx],
+                                displayName = ref?.displayName ?: tagLabel,
+                                tier = ActorAvatarTier.MD,
+                                sizeOverride = 56.dp,
+                            )
+                        }
+                    }
+                }
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "你的选择 · 主角回应",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = accentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = protagonistChoiceDisplayNames(gameId),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

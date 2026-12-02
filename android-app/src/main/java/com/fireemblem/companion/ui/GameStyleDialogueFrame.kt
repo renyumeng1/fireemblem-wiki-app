@@ -2,7 +2,13 @@ package com.fireemblem.companion.ui
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.HorizontalDivider
@@ -28,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -73,7 +82,9 @@ internal data class GameDialoguePalette(
     val speakerPlaqueColors: List<Color>,
     val speakerPlaqueTextColor: Color,
     val speakerBorders: List<Color>,
-)
+) {
+    val choiceAccent: Color get() = choiceBorder
+}
 
 @Composable
 internal fun rememberGameDialoguePalette(gameId: String): GameDialoguePalette {
@@ -383,6 +394,11 @@ internal fun ActorQuoteShowcaseCard(
     title: String = "角色餐桌与赠礼台词",
     allowedKinds: Set<ReactionQuoteKind>? = null,
     testTagPrefix: String = "actor-quotes",
+    collapsible: Boolean = true,
+    expanded: Boolean? = null,
+    onToggle: (() -> Unit)? = null,
+    defaultExpanded: Boolean = true,
+    previewLimit: Int = 4,
 ) {
     val visibleQuotes = remember(quotes, allowedKinds) {
         if (allowedKinds == null) quotes else quotes.filter { it.kind in allowedKinds }
@@ -391,10 +407,24 @@ internal fun ActorQuoteShowcaseCard(
 
     val context = LocalContext.current
     val palette = rememberGameDialoguePalette(gameId)
-    val availableLanguages = remember(visibleQuotes) {
-        visibleQuotes.map { it.languageTag }.distinct()
+    val actorKey = visibleQuotes.firstOrNull()?.actorEntryId ?: visibleQuotes.firstOrNull()?.actorName.orEmpty()
+    var internalExpanded by rememberSaveable(gameId, actorKey, testTagPrefix) {
+        mutableStateOf(defaultExpanded)
     }
-    var selectedLangIndex by rememberSaveable(gameId, visibleQuotes.firstOrNull()?.actorEntryId ?: "", availableLanguages.size) {
+    val isExpanded = expanded ?: internalExpanded
+    val toggleCard: () -> Unit = {
+        if (onToggle != null) onToggle() else internalExpanded = !internalExpanded
+    }
+    var showAllQuotes by rememberSaveable(gameId, actorKey, testTagPrefix) {
+        mutableStateOf(false)
+    }
+
+    val availableLanguages = remember(visibleQuotes) {
+        visibleQuotes.map { it.languageTag }
+            .distinct()
+            .sortedWith(compareBy(::quoteLanguageRank, { it }))
+    }
+    var selectedLangIndex by rememberSaveable(gameId, actorKey, availableLanguages.joinToString(",")) {
         mutableIntStateOf(0)
     }
     val activeLangTag = availableLanguages.getOrElse(selectedLangIndex) { availableLanguages.first() }
@@ -404,11 +434,11 @@ internal fun ActorQuoteShowcaseCard(
     val availableKinds = remember(langScopedQuotes) {
         langScopedQuotes.map { it.kind }.distinct()
     }
-    var selectedKindIndex by rememberSaveable(gameId, visibleQuotes.firstOrNull()?.actorEntryId ?: "", availableKinds.size) {
+    var selectedKindIndex by rememberSaveable(gameId, actorKey, availableKinds.size) {
         mutableIntStateOf(0)
     }
     val activeKind = availableKinds.getOrElse(selectedKindIndex) { availableKinds.first() }
-    var search by rememberSaveable(gameId, visibleQuotes.firstOrNull()?.actorEntryId ?: "") { mutableStateOf("") }
+    var search by rememberSaveable(gameId, actorKey) { mutableStateOf("") }
 
     val kindFiltered = remember(langScopedQuotes, activeKind, search) {
         val q = search.trim()
@@ -424,10 +454,12 @@ internal fun ActorQuoteShowcaseCard(
                 )
         }
     }
+    val canTruncate = search.isBlank() && previewLimit > 0 && kindFiltered.size > previewLimit
+    val displayedQuotes = if (!canTruncate || showAllQuotes) kindFiltered else kindFiltered.take(previewLimit)
 
-    val actorRefs = remember(kindFiltered, gameId) {
+    val actorRefs = remember(displayedQuotes, gameId) {
         val seen = linkedMapOf<String, ActorRef>()
-        kindFiltered.forEach { quote ->
+        displayedQuotes.forEach { quote ->
             quote.lines.forEach { line ->
                 val ref = ActorRef(
                     gameId = gameId,
@@ -469,7 +501,7 @@ internal fun ActorQuoteShowcaseCard(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (availableLanguages.size > 1) {
+                    if (isExpanded && availableLanguages.size > 1) {
                         val nextIdx = (selectedLangIndex + 1) % availableLanguages.size
                         val nextTag = availableLanguages[nextIdx]
                         Surface(
@@ -490,43 +522,23 @@ internal fun ActorQuoteShowcaseCard(
                         }
                     }
                     EditorialBadge(text = "${kindFiltered.size} 条")
-                }
-            }
-
-            if (availableKinds.size > 1) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    availableKinds.forEachIndexed { idx, kind ->
-                        val selected = idx == selectedKindIndex
+                    if (collapsible) {
                         Surface(
-                            onClick = { selectedKindIndex = idx },
-                            modifier = Modifier.heightIn(min = 44.dp).testTag("$testTagPrefix-kind:${kind.name.lowercase()}"),
-                            shape = RoundedCornerShape(100.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
-                            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                            onClick = toggleCard,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("$testTagPrefix-toggle"),
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color.Transparent,
                         ) {
                             Row(
-                                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
-                                Icon(
-                                    imageVector = when (kind) {
-                                        ReactionQuoteKind.DINING, ReactionQuoteKind.COOKING -> Icons.Outlined.Restaurant
-                                        ReactionQuoteKind.DINING_PAIR -> Icons.Outlined.Forum
-                                        ReactionQuoteKind.GIFT -> Icons.Outlined.CardGiftcard
-                                        ReactionQuoteKind.LOST_ITEM -> Icons.Outlined.AutoAwesome
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
                                 Text(
-                                    reactionKindLabel(kind),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    if (isExpanded) "收起 ▲" else "展开 ▼",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                         }
@@ -534,26 +546,73 @@ internal fun ActorQuoteShowcaseCard(
                 }
             }
 
-            if (langScopedQuotes.count { it.kind == activeKind } > 4) {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    placeholder = { Text("筛选档位、搭档或台词内容…") },
-                )
-            }
+            AnimatedVisibility(
+                visible = !collapsible || isExpanded,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (availableKinds.size > 1) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            availableKinds.forEachIndexed { idx, kind ->
+                                val selected = idx == selectedKindIndex
+                                Surface(
+                                    onClick = { selectedKindIndex = idx },
+                                    modifier = Modifier.heightIn(min = 44.dp).testTag("$testTagPrefix-kind:${kind.name.lowercase()}"),
+                                    shape = RoundedCornerShape(100.dp),
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+                                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            imageVector = when (kind) {
+                                                ReactionQuoteKind.DINING, ReactionQuoteKind.COOKING -> Icons.Outlined.Restaurant
+                                                ReactionQuoteKind.DINING_PAIR -> Icons.Outlined.Forum
+                                                ReactionQuoteKind.GIFT -> Icons.Outlined.CardGiftcard
+                                                ReactionQuoteKind.LOST_ITEM -> Icons.Outlined.AutoAwesome
+                                            },
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Text(
+                                            reactionKindLabel(kind),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
 
-            if (kindFiltered.isEmpty()) {
-                Text(
-                    "当前筛选条件下暂无匹配台词。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    kindFiltered.forEachIndexed { qIdx, quote ->
+                    if (langScopedQuotes.count { it.kind == activeKind } > 4) {
+                        OutlinedTextField(
+                            value = search,
+                            onValueChange = { search = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                            placeholder = { Text("筛选档位、搭档或台词内容…") },
+                        )
+                    }
+
+                    if (displayedQuotes.isEmpty()) {
+                        Text(
+                            "当前筛选条件下暂无匹配台词。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            displayedQuotes.forEachIndexed { qIdx, quote ->
                         val badges = buildList {
                             add(quote.label)
                             quote.partnerName?.takeIf { it.isNotBlank() }?.let { add("搭档：$it") }
@@ -661,10 +720,27 @@ internal fun ActorQuoteShowcaseCard(
                             }
                         }
                     }
+                        }
+                    }
+                    if (canTruncate) {
+                        TextButton(
+                            onClick = { showAllQuotes = !showAllQuotes },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("$testTagPrefix-show-all"),
+                        ) {
+                            Text(if (showAllQuotes) "收起至前 $previewLimit 条" else "展开全部 ${kindFiltered.size} 条台词")
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+private fun quoteLanguageRank(tag: String): Int = when {
+    tag.startsWith("zh", ignoreCase = true) -> 0
+    tag.startsWith("ja", ignoreCase = true) -> 1
+    tag.startsWith("en", ignoreCase = true) -> 2
+    else -> 3
 }
 
 private fun reactionLanguageShort(tag: String): String = when {

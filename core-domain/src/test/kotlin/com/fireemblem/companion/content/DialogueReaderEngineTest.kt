@@ -178,6 +178,16 @@ class DialogueReaderEngineTest {
         assertEquals(1, restored.currentTurnIndex)
         assertNull(restored.statusNotice)
 
+        val forcedSequential = DialogueReaderEngine.openConversation(
+            rev1Key,
+            turns,
+            savedPosition = SavedReaderPosition(rev1Key, DialogueMode.ILLUSTRATED_FULL_TEXT, 1),
+            initialMode = DialogueMode.SEQUENTIAL,
+            forceInitialMode = true,
+        )
+        assertEquals(DialogueMode.SEQUENTIAL, forcedSequential.mode)
+        assertEquals(1, forcedSequential.currentTurnIndex)
+
         val rev2Key = key(gameId = "engage", pairId = "alear-alfred", rev = "rev2")
         val resetOnRevChange = DialogueReaderEngine.openConversation(rev2Key, turns, savedPosition = saved)
         assertEquals(0, resetOnRevChange.currentTurnIndex)

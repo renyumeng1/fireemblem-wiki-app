@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
@@ -255,6 +256,7 @@ private fun SupportTranscriptPanel(
                 initialRank = active.rank,
                 initialLanguageTag = transcript.languageTag,
                 initialMode = openMode,
+                forceInitialMode = true,
                 showRankSelector = false,
                 turnTagPrefix = "support-transcript-turn",
                 choiceBadgeTagPrefix = "support-transcript-choice",
@@ -307,12 +309,13 @@ internal fun FortunesWeaveSupportPairDialog(
     var supportLevel by rememberSaveable(pair.pairId) { mutableIntStateOf(pair.initialLevel.coerceIn(1, 5)) }
     var secondaryExpanded by rememberSaveable(pair.pairId) { mutableStateOf(false) }
     val applicationDensity = LocalDensity.current
+    val hostContext = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        CompositionLocalProvider(LocalDensity provides applicationDensity) {
+        CompositionLocalProvider(LocalDensity provides applicationDensity, LocalContext provides hostContext) {
         Surface(
             modifier = Modifier
                 .widthIn(max = 580.dp)
@@ -738,12 +741,13 @@ internal fun EngageSupportPairDialog(
     val payload = state?.payload
     var secondaryExpanded by rememberSaveable(requestKey) { mutableStateOf(false) }
     val applicationDensity = LocalDensity.current
+    val hostContext = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        CompositionLocalProvider(LocalDensity provides applicationDensity) {
+        CompositionLocalProvider(LocalDensity provides applicationDensity, LocalContext provides hostContext) {
         Surface(
             modifier = Modifier
                 .widthIn(max = 560.dp)
