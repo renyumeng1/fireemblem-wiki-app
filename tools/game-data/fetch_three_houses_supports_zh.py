@@ -13,6 +13,8 @@ import re
 import time
 import urllib.request
 
+from zh_localization import normalize_th_support_line
+
 BASE = "https://houses.fedatamine.com"
 UA = "Mozilla/5.0 (FECompanionDataFetcher/1.0)"
 OUT = Path("data/games/three-houses/sources/extracts/three-houses-supports-zh.json")
@@ -164,7 +166,8 @@ class SupportDialogueParser(HTMLParser):
                         if self.in_tab_pane and not self.pane_emitted_header:
                             choice_lbl = self.tab_labels.get(self.pane_label_id, "")
                             if choice_lbl:
-                                self.lines.append({"speaker": "选项", "text": choice_lbl})
+                                norm_spk, norm_txt, norm_kind = normalize_th_support_line("选项", choice_lbl)
+                                self.lines.append({"speaker": norm_spk, "text": norm_txt, "kind": norm_kind})
                             self.pane_emitted_header = True
                         self.lines.append({"speaker": speaker or "旁白", "text": text})
 

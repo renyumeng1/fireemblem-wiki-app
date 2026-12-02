@@ -6,11 +6,11 @@ REPO="${GITHUB_REPOSITORY:?}"
 # historical workflow can change that flag without publishing a newer version.
 highest_published_version() {
   gh api --paginate "repos/$REPO/releases?per_page=100" \
-    --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name | select(test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))' |
+    --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name | select(test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))?$"))' |
     LC_ALL=C sort -V | tail -n 1
 }
 TAG="$(highest_published_version)"
-[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::No published stable version found"; exit 1; }
+[[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$ ]] || { echo "::error::No published stable version found"; exit 1; }
 if [[ -n "${1:-}" && "$1" != "$TAG" ]]; then
   echo "::notice::Requested $1; reconciling to highest published stable release $TAG instead."
 fi
@@ -249,8 +249,8 @@ while IFS= read -r asset; do
     # any duplicate from the legacy rolling release.
     if [[ "$asset" == fireemblem-companion-0.2.0-da7f551-release.apk ]]; then
       [[ "$KEEP_LEGACY" == false ]] || continue
-    elif [[ "$asset" =~ ^fireemblem-companion-([0-9]+\.[0-9]+\.[0-9]+)-(release|debug)\.apk$ ]]; then
-      asset_tag="v$(sed -E 's/^fireemblem-companion-([0-9]+\.[0-9]+\.[0-9]+)-(release|debug)\.apk$/\1/' <<< "$asset")"
+    elif [[ "$asset" =~ ^fireemblem-companion-([0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?)-(release|debug)\.apk$ ]]; then
+      asset_tag="v${BASH_REMATCH[1]}"
       alias_digest="$(gh api "repos/$REPO/releases/tags/latest" --jq ".assets[] | select(.name == \"$asset\") | .digest // empty")"
       archive_digest="$(gh api "repos/$REPO/releases/tags/$asset_tag" --jq ".assets[] | select(.name == \"$asset\") | .digest // empty" 2>/dev/null || true)"
       if [[ -z "$alias_digest" || "$alias_digest" != "$archive_digest" ]]; then

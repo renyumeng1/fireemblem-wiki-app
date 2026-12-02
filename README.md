@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/Platform-Android%208.0%2B%20(Phone%20%26%20Tablet)-3DDC84?logo=android&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/Version-v0.3.5-B3472B" />
+  <img alt="Version" src="https://img.shields.io/badge/Version-v0.3.5.1-B3472B" />
   <img alt="Offline" src="https://img.shields.io/badge/Offline%20Wiki-7%2C937%20Entries%20%7C%202%2C592%20Images-1F4E79" />
   <img alt="OCR" src="https://img.shields.io/badge/On--Device%20OCR-PP--OCRv4%20(14.9%20MB)-5B4B8A" />
   <img alt="CI" src="https://img.shields.io/badge/CI-GitHub%20Actions%20Auto%20Release-2088FF?logo=githubactions&logoColor=white" />
@@ -607,6 +607,7 @@ GitHub Actions 构建机每次运行都是全新临时环境，正式发布需�
 - [x] **v0.3.3**：三作角色详情支持按作品拖动排序并即时保存；礼物与料理偏好对齐排版并接入原版礼物图标（两作料理配图待补）；《Engage》补齐个人特技、兵种特技与 8 类武器资质原版图标；支援对话默认显示中文并按等级折叠，优先采用官方中文，其余段落附带来源标注的机器译文并保留原文切换、选项与分支。
 - [x] **v0.3.4**：三部作品全面接入同作任意人数（N ≥ 2）角色并排对比与连续多选选人器，拆分为「属性 / 特技与资质 / 可学技能」三大子视图，采用固定左列与同步横滑表头、带头像差异速览（并列双头像）、星标重点关注、百分点差值、合计行与类别筛选可学技能矩阵，并显式标注组级及单角未收录资料缺口。
 - [x] **v0.3.5**：全应用人物卡片、攻略列表与个人多线融合/梯度榜/收藏记录统一升级为头部优先 `ActorAvatar` 四档组件与 89 份三作角色头像；玩家选项统一采用男 + 女主角错位双头像与舞台并列双立绘；三作支援剧场默认展开当前等级（可手动收起），接入游戏式逐句演播 / 带头像图文全文双模式阅读器（已验证分歧支持在选项处暂停并仅播放所选路线、图文全文按路线阅读并折叠其他回应、人工对照原文校对 355 条机翻台词），同步覆盖逗鸟、课堂/烦恼/茶会及三作食堂赠礼台词（补齐《万缕千丝》866 条中文餐桌与赠礼台词，清理《Engage》146 处元数据标签，并为《风花雪月》《Engage》补齐长项与分栏折叠）；集成基于 GitHub Releases 的应用内安全更新（双链路连通诊断、代理加速、清理版更新日志与 SHA-256 / 证书核验）。
+- [x] **v0.3.5.1**：本地 `codex` 对照日/英双语原文与官方术语表完成《万缕千丝》全量支援对话与餐桌赠礼台词、《Engage》邪龙之章全部 23 组 DLC 支援对话的去机翻味润色与误译纠偏（累计 14,772 条哈希绑定校对记录）；全面清洗《风花雪月》支援中混入的 `If battle ...` / `Else` / `Unknown` 等英文与剧情条件标签并剥离为纯中文 `剧情条件`；扩展 CI 发版规则与应用内更新解析器以支持 `X.Y.Z.W` 四段式热修版本。
 
 ### 长期方向
 
@@ -630,7 +631,7 @@ GitHub Actions 构建机每次运行都是全新临时环境，正式发布需�
 | **《万缕千丝》地图与专题** | fireemblem.top | https://fireemblem.top/ | 世界地图地形与路网点位（`/api/world-map`）、结局后日谈（`/topics/endings`）、种植（`/database/planting`）、支援（`/archive/supports`）、系统机制与成长公式（`/archive/mechanics`、`/topics/growth-mechanics`）、成长模拟参考（`/tools/growth-simulator`） |
 | **《万缕千丝》逗鸟问答** | KeenGamer / RaiderKing（经社区在线表校对） | https://www.keengamer.com/ · https://raiderking.com/ | Perfect Bird Time 全角色逗鸟问答参考 |
 | **《万缕千丝》乱数算法参考** | FE_Rigging_Buddy | https://github.com/kskdmcph58-lgtm/FE_Rigging_Buddy | 乱数种子反推、成长预测规则基线（参考提交 `016f048b5c636035ac0b56b0c4b9d89a742fba4a`）与角色头像索引；当前规则基线按「凯伊篇」与「其它路线」区分 |
-| **《万缕千丝》支援与餐桌赠礼原文** | Fire-Emblem-Fortune-Weave-Unburger | https://github.com/rsc-pl/Fire-Emblem-Fortune-Weave-Unburger | 官方日文与英文支援对话、食堂料理与赠礼反应原文（固定修订 `994d4560`；中文译文由开发期本地 `HY-MT1.5-1.8B` 翻译并经 328 条人工复核校对，明确标示来源） |
+| **《万缕千丝》支援与餐桌赠礼原文** | Fire-Emblem-Fortune-Weave-Unburger | https://github.com/rsc-pl/Fire-Emblem-Fortune-Weave-Unburger | 官方日文与英文支援对话、食堂料理与赠礼反应原文（固定修订 `994d4560`；中文译文由开发期本地 `HY-MT1.5-1.8B` 翻译并经 13,230 条对照日/英原文复核校对，明确标示来源） |
 | **《风花雪月》基础图鉴与头像** | Fire Emblem Wiki (fireemblemwiki.org) | https://fireemblemwiki.org/ | 角色、职业、初始属性与成长率、技能、战技、魔法、武器、道具、纹章、骑士团、章节、支援、礼物、餐厅、茶会数据及非可操控人物头像/原版礼物图标 |
 | **《风花雪月》部分素材** | Fire Emblem Wiki (Fandom) | https://fireemblem.fandom.com/ | 部分角色立绘与图标素材 |
 | **《风花雪月》数值交叉核对** | Serenes Forest | https://serenesforest.net/three-houses/ | 职业成长率与骑士团数值交叉参考 |

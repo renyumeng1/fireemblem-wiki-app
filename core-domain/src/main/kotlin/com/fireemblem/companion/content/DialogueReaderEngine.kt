@@ -221,7 +221,11 @@ object DialogueReaderEngine {
             DialogueTurn(
                 turnIndex = index,
                 sourceLineId = line.sourceLineId,
-                speakerLabel = if (kind == DialogueTurnKind.CHOICE && trimmedSpeaker.isBlank()) "选项" else trimmedSpeaker,
+                speakerLabel = when {
+                    kind == DialogueTurnKind.CHOICE && trimmedSpeaker.isBlank() -> "选项"
+                    kind == DialogueTurnKind.STAGE_DIRECTION && trimmedSpeaker.isBlank() -> "剧情条件"
+                    else -> trimmedSpeaker
+                },
                 actorRef = resolvedActor,
                 kind = kind,
                 text = line.text,

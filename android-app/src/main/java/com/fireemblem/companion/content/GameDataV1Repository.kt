@@ -2087,7 +2087,11 @@ class GameDataV1Repository private constructor(
                                     val spk = lObj.optString("s", "").trim()
                                     val txt = lObj.optString("t", "").trim()
                                     val explicitKind = lObj.optString("kind", "").takeIf { it.isNotBlank() && it != "null" }
-                                    val kind = explicitKind ?: if (spk == "选项") "choice" else "speech"
+                                    val kind = explicitKind ?: when (spk) {
+                                        "选项" -> "choice"
+                                        "剧情条件" -> "stage_direction"
+                                        else -> "speech"
+                                    }
                                     val explicitAid = lObj.optString("aid", "").takeIf { it.isNotBlank() && it != "null" }
                                     val aid = explicitAid ?: if (kind == "speech") thShortLookup[spk] else null
                                     val variant = when {
