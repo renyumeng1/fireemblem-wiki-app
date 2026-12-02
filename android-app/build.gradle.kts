@@ -81,6 +81,10 @@ abstract class GenerateWikiAssets @Inject constructor(
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val supportTranscriptChineseGlossary: RegularFileProperty
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val reactionQuotesSource: RegularFileProperty
+
     @get:Input
     abstract val pythonCommand: ListProperty<String>
 
@@ -159,6 +163,7 @@ abstract class GenerateWikiAssets @Inject constructor(
                 "--record-source", "mechanics=${mechanicsData.absolutePath}",
                 "--record-source", "growth-simulator=${growthSimulatorData.absolutePath}",
                 "--record-source", "support-transcripts=${supportTranscriptsData.absolutePath}",
+                "--record-source", "reaction-quotes=${reactionQuotesSource.get().asFile.absolutePath}",
             ))
         }
     }
@@ -209,6 +214,9 @@ val generateWikiAssets = tasks.register<GenerateWikiAssets>("generateWikiAssets"
     ))
     supportTranscriptChineseGlossary.set(rootProject.layout.projectDirectory.file(
         "data/games/fortunes-weave/sources/extracts/support-transcripts-prepared-zh.glossary.json",
+    ))
+    reactionQuotesSource.set(rootProject.layout.projectDirectory.file(
+        "data/games/fortunes-weave/sources/extracts/reaction-quotes.json",
     ))
     pythonCommand.set(if (System.getProperty("os.name").startsWith("Windows")) listOf("py", "-3") else listOf("python3"))
     outputDirectory.set(layout.buildDirectory.dir("generated/wiki-assets"))
@@ -359,9 +367,13 @@ val generateMultiGameAssets = tasks.register<GenerateMultiGameAssets>("generateM
         "data/games/engage/sources/extracts/engage-dlc-supports-zh.json",
         "data/games/engage/sources/extracts/engage-dlc-supports-zh.glossary.json",
         "data/games/engage/sources/extracts/native-preference-art.json",
+        "data/games/engage/sources/extracts/native-portrait-art.json",
         "data/games/engage/sources/extracts/native-skill-art.json",
+        "data/games/engage/sources/extracts/engage-dining-gift-quotes-zh.json",
         "data/games/engage/assets/original/native-preferences/gift.webp",
         "data/games/three-houses/sources/extracts/native-preference-art.json",
+        "data/games/three-houses/sources/extracts/non-playable-portraits.json",
+        "data/games/three-houses/sources/extracts/three-houses-dining-gift-quotes-zh.json",
         "data/games/three-houses/assets/original/native-preferences/gift.png",
     ))
     engageAssetsDirectory.set(rootProject.layout.projectDirectory.dir("data/games/engage/assets"))

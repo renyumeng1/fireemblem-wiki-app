@@ -11,6 +11,7 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 class WikiDatabaseException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
@@ -19,10 +20,12 @@ internal fun interface WikiAssetSource {
 }
 
 class WikiDatabaseRepository private constructor(
+    private val appContext: Context,
     private val database: SQLiteDatabase,
     updateNotice: String? = null,
 ) : WikiRepository {
     override val catalog: WikiCatalog
+    private val imageDimensionCache = ConcurrentHashMap<String, Pair<Int, Int>>()
 
     init {
         val categories = database.rawQuery(
@@ -1016,6 +1019,82 @@ class WikiDatabaseRepository private constructor(
     override fun supportDialogueForPair(pairId: String): List<SupportDialogueTranscript> =
         readSupportTranscripts(database, pairId)
 
+    override fun resolveActors(refs: Collection<ActorRef>): Map<String, ActorPresentation> {
+        if (refs.isEmpty()) return emptyMap()
+        val distinctRefs = refs.distinctBy(ActorRef::stableCacheKey)
+        val ids = distinctRefs.mapNotNull { it.canonicalId?.takeIf(String::isNotBlank) }.distinct()
+        val names = distinctRefs.filter { !it.isGenericNpc && it.canonicalId.isNullOrBlank() && it.displayName.isNotBlank() }
+            .map { it.displayName.trim() }
+            .distinct()
+
+        val byId = if (ids.isEmpty()) emptyMap() else {
+            val ph = ids.joinToString(",") { "?" }
+            database.rawQuery(
+                "SELECT id, image_asset FROM wiki_entries WHERE id IN ($ph)",
+                ids.toTypedArray(),
+            ).use { cursor ->
+                buildMap<String, String?> {
+                    while (cursor.moveToNext()) put(cursor.getString(0), cursor.nullableString(1))
+                }
+            }
+        }
+        val byName = if (names.isEmpty()) emptyMap() else {
+            val ph = names.joinToString(",") { "?" }
+            database.rawQuery(
+                "SELECT title, id, image_asset FROM wiki_entries WHERE category_id='characters' AND title IN ($ph)",
+                names.toTypedArray(),
+            ).use { cursor ->
+                buildMap<String, Pair<String, String?>> {
+                    while (cursor.moveToNext()) put(cursor.getString(0), cursor.getString(1) to cursor.nullableString(2))
+                }
+            }
+        }
+
+        return distinctRefs.associate { ref ->
+            val resolvedId: String?
+            val rawRel: String?
+            if (ref.isGenericNpc) {
+                resolvedId = null
+                rawRel = null
+            } else if (!ref.canonicalId.isNullOrBlank() && byId.containsKey(ref.canonicalId)) {
+                resolvedId = ref.canonicalId
+                rawRel = byId[ref.canonicalId]
+            } else {
+                val match = byName[ref.displayName.trim()]
+                resolvedId = match?.first ?: ref.canonicalId
+                rawRel = match?.second
+            }
+            val fullPath = rawRel?.trim()?.takeIf { it.isNotEmpty() }?.let { path ->
+                if (path.startsWith("wiki/")) path else "wiki/$path"
+            }
+            val dims = if (fullPath != null) {
+                imageDimensionCache.getOrPut(fullPath) { readAssetDimensionsFromApk(appContext, fullPath) }
+            } else {
+                0 to 0
+            }
+            ref.stableCacheKey to buildActorPresentation(
+                ref = ref,
+                fullAssetPath = fullPath,
+                widthPx = dims.first,
+                heightPx = dims.second,
+                targetEntryId = resolvedId,
+            )
+        }
+    }
+
+    override fun reactionQuotesForCharacter(characterId: String): List<CharacterReactionQuote> =
+        readActorQuotesFromDb(database, "fortunes-weave", "entry_id=?", arrayOf(characterId))
+
+    override fun reactionQuotesForPair(
+        firstCharacterId: String,
+        secondCharacterId: String,
+    ): List<CharacterReactionQuote> = readActorQuotesFromDb(
+        database,
+        "fortunes-weave",
+        "(entry_id=? AND partner_entry_id=?) OR (entry_id=? AND partner_entry_id=?)",
+        arrayOf(firstCharacterId, secondCharacterId, secondCharacterId, firstCharacterId),
+    )
+
     override fun supportPair(pairId: String): SupportPairDetail? {
         if (database.version < 8) return null
         val sourceUri = supportMetadata("source_uri") ?: return null
@@ -1224,7 +1303,7 @@ class WikiDatabaseRepository private constructor(
 
     companion object {
         private const val APPLICATION_ID = 0x46455749
-        private const val SCHEMA_VERSION = 13
+        private const val SCHEMA_VERSION = 14
         private val SUPPORT_BONUS_COLUMNS = listOf(
             "physical_attack", "magic_attack", "physical_defense", "magic_defense", "hit", "avoid",
             "critical", "critical_avoid", "attack_speed",
@@ -1254,14 +1333,14 @@ class WikiDatabaseRepository private constructor(
                             }
                         }
                         check(sha256(staged) == expectedHash) { "资料库校验失败" }
-                        openRepository(staged).close()
+                        openRepository(context, staged).close()
                         Files.move(staged.toPath(), installed.toPath(), StandardCopyOption.ATOMIC_MOVE,
                             StandardCopyOption.REPLACE_EXISTING)
                     } finally {
                         staged.delete()
                     }
                 }
-                val repository = openRepository(installed)
+                val repository = openRepository(context, installed)
                 try {
                     val stream = active.startWrite()
                     try {
@@ -1281,7 +1360,7 @@ class WikiDatabaseRepository private constructor(
                     val previous = File(directory, "content-$previousHash.db")
                     val fallback = runCatching {
                         check(previous.isFile && sha256(previous) == previousHash)
-                        openRepository(previous, "未能更新离线资料，正在使用上次可用版本。")
+                        openRepository(context, previous, "未能更新离线资料，正在使用上次可用版本。")
                     }.getOrNull()
                     if (fallback != null) return@synchronized fallback
                 }
@@ -1289,10 +1368,10 @@ class WikiDatabaseRepository private constructor(
             }
         }
 
-        private fun openRepository(file: File, updateNotice: String? = null): WikiDatabaseRepository {
+        private fun openRepository(context: Context, file: File, updateNotice: String? = null): WikiDatabaseRepository {
             val database = openValidated(file)
             return try {
-                WikiDatabaseRepository(database, updateNotice)
+                WikiDatabaseRepository(context.applicationContext, database, updateNotice)
             } catch (error: Exception) {
                 database.close()
                 throw error

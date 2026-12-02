@@ -804,7 +804,7 @@ def _ingest_three_houses_manifest_assets(
         if not src_file.is_file():
             continue
         is_sprite = asset.get("local_category") == "sprites"
-        max_dim = 128 if is_sprite else 256
+        max_dim = 128 if is_sprite else 512
         out_name = f"{hashlib.sha256(asset_id.encode('utf-8')).hexdigest()[:32]}.webp"
         dst_file = dest_app_dir / out_name
         app_rel = f"assets/app/{out_name}"
@@ -5868,7 +5868,7 @@ def _enrich_three_houses_academy_and_tea(
                 dst_file = dest_app_dir / out_name
                 app_rel = f"assets/app/{out_name}"
                 w, h, app_b, app_sha = _convert_image_to_webp(
-                    rhea_src, dst_file, max_dim=max_image_dim, lossless_small=False,
+                    rhea_src, dst_file, max_dim=512, lossless_small=False,
                 )
                 _upsert_content_asset_row(
                     conn,
@@ -5944,6 +5944,19 @@ def _refresh_game_pack_content_version(conn: sqlite3.Connection, game_id: str) -
             "SELECT kind,artwork_id,app_file,source_url,source_page,source_sha256,usage,rights_status "
             "FROM preference_artwork ORDER BY kind,artwork_id"
         ).fetchall()
+    actor_portrait_rows: list[tuple[Any, ...]] = []
+    actor_quote_rows: list[tuple[Any, ...]] = []
+    if _has_table(conn, "actor_portraits"):
+        actor_portrait_rows = conn.execute(
+            "SELECT actor_key,speaker_name,display_name,entry_id,variant,app_file,width,height "
+            "FROM actor_portraits ORDER BY actor_key"
+        ).fetchall()
+    if _has_table(conn, "actor_quotes"):
+        actor_quote_rows = conn.execute(
+            "SELECT quote_id,entry_id,actor_name,partner_entry_id,partner_name,kind,reaction_key,"
+            "label,language_tag,lines_json,source_title,source_url,source_revision,position "
+            "FROM actor_quotes ORDER BY quote_id"
+        ).fetchall()
     if _has_table(conn, "content_assets"):
         columns = {row[1] for row in conn.execute("PRAGMA table_info(content_assets)")}
         if "classification" in columns:
@@ -5953,7 +5966,8 @@ def _refresh_game_pack_content_version(conn: sqlite3.Connection, game_id: str) -
                 "WHERE ea.role='skill_icon_candidate' AND a.classification='engage_native_skill_icon' "
                 "ORDER BY ea.entry_id,a.app_file"
             ).fetchall()
-    if not transcript_rows and not transcript_translation_rows and not artwork_rows and not skill_artwork_rows:
+    if (not transcript_rows and not transcript_translation_rows and not artwork_rows
+            and not skill_artwork_rows and not actor_portrait_rows and not actor_quote_rows):
         return
     version_payload = json.dumps(
         {
@@ -5963,6 +5977,8 @@ def _refresh_game_pack_content_version(conn: sqlite3.Connection, game_id: str) -
             "support_transcript_translations": transcript_translation_rows,
             "preference_artwork": artwork_rows,
             "native_skill_artwork": skill_artwork_rows,
+            "actor_portraits": actor_portrait_rows,
+            "actor_quotes": actor_quote_rows,
         },
         ensure_ascii=False,
         sort_keys=True,
@@ -6000,6 +6016,302 @@ def _copy_or_optimize_asset(src: Path, dst: Path, max_dim: int = 192) -> int:
     except Exception:
         shutil.copy2(src, dst)
     return dst.stat().st_size
+
+
+def _ensure_v035_actor_tables(conn: sqlite3.Connection) -> None:
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS actor_portraits(
+            actor_key TEXT PRIMARY KEY,
+            speaker_name TEXT NOT NULL,
+            display_name TEXT NOT NULL,
+            entry_id TEXT,
+            variant TEXT NOT NULL DEFAULT '',
+            app_file TEXT NOT NULL,
+            width INTEGER NOT NULL,
+            height INTEGER NOT NULL
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS actor_quotes(
+            quote_id TEXT PRIMARY KEY,
+            entry_id TEXT,
+            actor_name TEXT NOT NULL,
+            partner_entry_id TEXT,
+            partner_name TEXT,
+            kind TEXT NOT NULL,
+            reaction_key TEXT NOT NULL,
+            label TEXT NOT NULL,
+            language_tag TEXT NOT NULL,
+            lines_json TEXT NOT NULL,
+            source_title TEXT NOT NULL,
+            source_url TEXT NOT NULL,
+            source_revision TEXT NOT NULL,
+            position INTEGER NOT NULL DEFAULT 0
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS actor_quotes_entry ON actor_quotes(entry_id, kind, position)")
+    conn.execute("CREATE INDEX IF NOT EXISTS actor_quotes_kind ON actor_quotes(kind, reaction_key, actor_name)")
+
+
+def _ingest_v035_actor_portraits_and_quotes(
+    conn: sqlite3.Connection,
+    game_id: str,
+    game_root: Path,
+    staging_dir: Path,
+) -> list[tuple[Path, str]]:
+    """Populate `actor_portraits` & `actor_quotes`, upgrade missing DLC / non-playable portraits,
+    preserve crisp Engage portrait/emblem dimensions, and bind speaker IDs in TH support transcripts."""
+    _ensure_v035_actor_tables(conn)
+    extra_files: list[tuple[Path, str]] = []
+    asset_cols = {row[1] for row in conn.execute("PRAGMA table_info(content_assets)")}
+
+    # 1. Preserve >=200px Engage character & emblem portraits (512px) and bond rings (256px) from original PNGs
+    if game_id == "engage":
+        native_portrait_manifest = game_root / "sources" / "extracts" / "native-portrait-art.json"
+        if native_portrait_manifest.is_file():
+            manifest = json.loads(native_portrait_manifest.read_text(encoding="utf-8"))
+            for item in manifest.get("artwork", []):
+                orig_rel = item.get("original_file", "")
+                src_file = (game_root / orig_rel).resolve()
+                if not src_file.is_file():
+                    continue
+                if hashlib.sha256(src_file.read_bytes()).hexdigest() != item.get("sha256"):
+                    raise ValueError(f"Engage DLC 原版立绘校验失败：{item.get('name_zh')}")
+                slug = re.sub(r"[^a-z0-9]+", "_", (item.get("name_en") or "").lower()).strip("_")
+                app_rel = f"assets/app/native-portraits/{slug}.webp"
+                staged_file = staging_dir / app_rel
+                w, h, app_b, app_sha = _convert_image_to_webp(src_file, staged_file, max_dim=512)
+                aid = f"fe17_native_portrait:{item['entry_id']}"
+                _upsert_content_asset_row(
+                    conn, asset_cols, aid, orig_rel, app_rel, src_file,
+                    "engage_native_character_portrait", item, w=w, h=h, app_bytes=app_b, app_sha=app_sha,
+                )
+                extra_files.append((staged_file, app_rel))
+                conn.execute(
+                    "INSERT OR REPLACE INTO entry_assets(entry_id, asset_id, role, locator) VALUES(?,?,?,?)",
+                    (item["entry_id"], aid, "character_portrait_primary", "v035_wiki_portrait"),
+                )
+                # Propagate higher-res portrait to related DLC/gift/support entries matching this name
+                related_rows = conn.execute(
+                    "SELECT id FROM content_entries WHERE title=? AND category_id IN ('dlc-characters','supports','gifts','meals')",
+                    (item["name_zh"],),
+                ).fetchall()
+                for (rel_eid,) in related_rows:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO entry_assets(entry_id, asset_id, role, locator) VALUES(?,?,?,?)",
+                        (rel_eid, aid, "character_portrait_primary", "v035_wiki_portrait"),
+                    )
+
+        # Ensure >=200px original portraits/emblems/bond-rings are not crushed down to 192px by _copy_or_optimize_asset
+        hi_rows = conn.execute("""
+            SELECT ca.asset_id, ca.original_file, ca.app_file, ca.width,
+                   MAX(CASE WHEN ea.role IN ('character_portrait_primary','character_portrait_candidate','emblem_illustration_or_icon_candidate') THEN 512
+                            WHEN ea.role='bond_ring_portrait_candidate' THEN 256 ELSE 0 END) AS target_dim
+            FROM content_assets ca
+            JOIN entry_assets ea ON ea.asset_id = ca.asset_id
+            WHERE ca.app_file IS NOT NULL AND ca.original_file IS NOT NULL
+              AND COALESCE(ca.width, 0) >= 200
+              AND ea.role IN ('character_portrait_primary','character_portrait_candidate','emblem_illustration_or_icon_candidate','bond_ring_portrait_candidate')
+            GROUP BY ca.asset_id
+        """).fetchall()
+        for aid, orig_rel, app_rel, _, target_dim in hi_rows:
+            if not target_dim or app_rel.startswith("assets/app/native-portraits/"):
+                continue
+            src_orig = (game_root / orig_rel)
+            if not src_orig.is_file():
+                continue
+            staged_file = staging_dir / app_rel
+            w, h, app_b, app_sha = _convert_image_to_webp(src_orig, staged_file, max_dim=target_dim)
+            conn.execute(
+                "UPDATE content_assets SET width=?, height=?, app_bytes=?, app_sha256=? WHERE asset_id=?",
+                (w, h, app_b, app_sha, aid),
+            )
+            extra_files.append((staged_file, app_rel))
+
+    # 2. Three Houses non-playable & Byleth-M/F actor portraits + support/speaker linking
+    if game_id == "three-houses":
+        np_manifest = game_root / "sources" / "extracts" / "non-playable-portraits.json"
+        if np_manifest.is_file():
+            manifest = json.loads(np_manifest.read_text(encoding="utf-8"))
+            for actor in manifest.get("actors", []):
+                orig_rel = actor.get("original_file", "")
+                src_file = (game_root / orig_rel).resolve()
+                if not src_file.is_file():
+                    continue
+                if hashlib.sha256(src_file.read_bytes()).hexdigest() != actor.get("sha256"):
+                    raise ValueError(f"Three Houses 立绘校验失败：{actor.get('actor_key')}")
+                slug = actor["actor_key"].replace(":", "_").replace("-", "_")
+                app_rel = f"assets/app/{slug}.webp"
+                staged_file = staging_dir / app_rel
+                w, h, app_b, app_sha = _convert_image_to_webp(src_file, staged_file, max_dim=512)
+                aid = f"asset:{actor['actor_key']}"
+                _upsert_content_asset_row(
+                    conn, asset_cols, aid, orig_rel, app_rel, src_file,
+                    "character_portrait", actor, w=w, h=h, app_bytes=app_b, app_sha=app_sha,
+                )
+                extra_files.append((staged_file, app_rel))
+                conn.execute(
+                    "INSERT OR REPLACE INTO actor_portraits VALUES(?,?,?,?,?,?,?,?)",
+                    (
+                        actor["actor_key"], actor["speaker_name"], actor["display_name"],
+                        actor.get("entry_id"), actor.get("variant") or "",
+                        app_rel, w, h,
+                    ),
+                )
+                # Ensure TH Tea / Support entries referencing Rhea also carry her portrait in entry_assets
+                if actor["actor_key"] == "actor:th:rhea":
+                    rhea_sups = conn.execute(
+                        "SELECT id FROM content_entries WHERE category_id='supports' AND title LIKE '%蕾雅%'"
+                    ).fetchall()
+                    for (sup_id,) in rhea_sups:
+                        conn.execute(
+                            "INSERT OR IGNORE INTO entry_assets(entry_id, asset_id, role, locator) VALUES(?,?,?,?)",
+                            (sup_id, aid, "support_character_portrait", "rhea_portrait"),
+                        )
+
+    # 3. Populate `actor_portraits` index for all characters (primary portrait, matching short name & entry_id)
+    char_rows = conn.execute("""
+        SELECT ce.id, ce.title,
+               (SELECT ca.app_file FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id
+                WHERE ea.entry_id=ce.id AND ca.app_file IS NOT NULL
+                ORDER BY CASE ea.role WHEN 'character_portrait_primary' THEN 0 WHEN 'character_portrait_candidate' THEN 1 ELSE 2 END,
+                         COALESCE(ca.width, 0) DESC, ea.role LIMIT 1) AS app_file,
+               (SELECT ca.width FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id
+                WHERE ea.entry_id=ce.id AND ca.app_file IS NOT NULL
+                ORDER BY CASE ea.role WHEN 'character_portrait_primary' THEN 0 WHEN 'character_portrait_candidate' THEN 1 ELSE 2 END,
+                         COALESCE(ca.width, 0) DESC, ea.role LIMIT 1) AS width,
+               (SELECT ca.height FROM entry_assets ea JOIN content_assets ca ON ca.asset_id=ea.asset_id
+                WHERE ea.entry_id=ce.id AND ca.app_file IS NOT NULL
+                ORDER BY CASE ea.role WHEN 'character_portrait_primary' THEN 0 WHEN 'character_portrait_candidate' THEN 1 ELSE 2 END,
+                         COALESCE(ca.width, 0) DESC, ea.role LIMIT 1) AS height
+        FROM content_entries ce WHERE ce.category_id='characters'
+    """).fetchall()
+    short_to_eid: dict[str, str] = {}
+    for eid, title, app_file, w, h in char_rows:
+        short = title.split("·")[0].strip()
+        if game_id == "three-houses":
+            if short not in {"贝雷特 / 贝雷丝"}:
+                short_to_eid[short] = eid
+        else:
+            if title != "琉尔":
+                short_to_eid[title] = eid
+        short_to_eid[title] = eid
+        if app_file:
+            conn.execute(
+                "INSERT OR REPLACE INTO actor_portraits VALUES(?,?,?,?,?,?,?,?)",
+                (eid, short, title, eid, "", app_file, int(w or 0), int(h or 0)),
+            )
+
+    # Map Three Houses support_details speaker names to exact IDs / actor_keys & classify choices
+    if game_id == "three-houses" and _has_table(conn, "support_details"):
+        short_actor_key = {
+            **{k: v for k, v in short_to_eid.items() if k != "贝雷特 / 贝雷丝"},
+            "伊艾里扎": short_to_eid.get("伊艾里扎·冯·弗琉慕", ""),
+            "蕾雅": "actor:th:rhea",
+            "苏谛斯": "actor:th:sothis",
+            "死神骑士": "actor:th:death-knight",
+            "炎帝": "actor:th:flame-emperor",
+            "门卫": "actor:th:gatekeeper",
+        }
+        for eid, title, ds in conn.execute(
+            "SELECT e.id, e.title, s.dialogue_summary FROM content_entries e JOIN support_details s ON s.entry_id=e.id "
+            "WHERE s.dialogue_summary IS NOT NULL"
+        ).fetchall():
+            if not ds.strip().startswith("{"):
+                continue
+            obj = json.loads(ds)
+            convs = obj.get("conversations")
+            if not isinstance(convs, list):
+                continue
+            byleth_key = "actor:th:byleth-f" if "贝雷丝" in title else "actor:th:byleth-m"
+            changed = False
+            for conv in convs:
+                for ln in conv.get("lines", []):
+                    spk = (ln.get("s") or "").strip()
+                    if spk == "选项":
+                        if ln.get("kind") != "choice":
+                            ln["kind"] = "choice"
+                            changed = True
+                    elif spk == "贝雷特":
+                        if ln.get("aid") != byleth_key:
+                            ln["aid"] = byleth_key
+                            changed = True
+                    elif spk in short_actor_key and short_actor_key[spk]:
+                        aid_val = short_actor_key[spk]
+                        if ln.get("aid") != aid_val:
+                            ln["aid"] = aid_val
+                            changed = True
+            if changed:
+                conn.execute(
+                    "UPDATE support_details SET dialogue_summary=? WHERE entry_id=?",
+                    (json.dumps(obj, ensure_ascii=False, separators=(",", ":")), eid),
+                )
+
+    # 4. Ingest verified Dining & Gift reaction quotes into `actor_quotes`
+    quotes_path = game_root / "sources" / "extracts" / (
+        "three-houses-dining-gift-quotes-zh.json" if game_id == "three-houses" else "engage-dining-gift-quotes-zh.json"
+    )
+    if quotes_path.is_file():
+        qdata = json.loads(quotes_path.read_text(encoding="utf-8"))
+        src_title = qdata.get("source_title", "")
+        src_url = qdata.get("source_url", "")
+        src_rev = qdata.get("source_revision", "")
+        conn.execute("DELETE FROM actor_quotes")
+        if game_id == "three-houses":
+            th_name_to_aid = {
+                **short_to_eid,
+                "蕾雅": "actor:th:rhea",
+                "苏谛斯": "actor:th:sothis",
+                "死神骑士": "actor:th:death-knight",
+                "炎帝": "actor:th:flame-emperor",
+                "门卫": "actor:th:gatekeeper",
+            }
+            pos = 0
+            for ch in qdata.get("characters", []):
+                short = ch.get("short_name_zh", "")
+                eid = short_to_eid.get(ch.get("db_title", "")) or th_name_to_aid.get(short)
+                for q in ch.get("dining_quotes", []) + ch.get("gift_quotes", []):
+                    line = {"s": q.get("speaker", short), "t": q.get("text", ""), **({"aid": eid} if eid else {})}
+                    qid = f"th:{ch['cid']}:{q['kind']}:{q['reaction_key']}:{pos}"
+                    conn.execute(
+                        "INSERT OR REPLACE INTO actor_quotes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (qid, eid, short, None, None, q["kind"], q["reaction_key"], q["label"],
+                         "zh-CN", json.dumps([line], ensure_ascii=False, separators=(",", ":")),
+                         src_title, src_url, src_rev or "fedatamine-zh-cn", pos),
+                    )
+                    pos += 1
+                for pd in ch.get("dining_pair_dialogues", []):
+                    p_name = pd.get("partner_name", "")
+                    p_eid = th_name_to_aid.get(p_name)
+                    enriched_lines = []
+                    for ln in pd.get("lines", []):
+                        spk = ln.get("s", "")
+                        l_aid = th_name_to_aid.get(spk)
+                        enriched_lines.append({"s": spk, "t": ln.get("t", ""), **({"aid": l_aid} if l_aid else {})})
+                    qid = f"th:{ch['cid']}:pair:{pd['reaction_key']}:{pos}"
+                    conn.execute(
+                        "INSERT OR REPLACE INTO actor_quotes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (qid, eid, short, p_eid, p_name, "dining_pair", pd["reaction_key"], pd["label"],
+                         "zh-CN", json.dumps(enriched_lines, ensure_ascii=False, separators=(",", ":")),
+                         src_title, src_url, src_rev or "fedatamine-zh-cn", pos),
+                    )
+                    pos += 1
+        elif game_id == "engage":
+            pos = 0
+            for ch in qdata.get("characters", []):
+                zh = ch.get("name_zh", "")
+                eid = short_to_eid.get(zh)
+                for q in ch.get("dining_quotes", []) + ch.get("gift_quotes", []):
+                    line = {"s": zh, "t": q.get("text", ""), **({"aid": eid} if eid else {})}
+                    qid = f"eg:{ch['code']}:{q.get('source_key') or pos}"
+                    conn.execute(
+                        "INSERT OR REPLACE INTO actor_quotes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (qid, eid, zh, None, None, q["kind"], q["reaction_key"], q["label"],
+                         "zh-CN", json.dumps([line], ensure_ascii=False, separators=(",", ":")),
+                         src_title, src_url, src_rev, pos),
+                    )
+                    pos += 1
+    return extra_files
 
 
 def prepare_single_game_pack(
@@ -6043,6 +6355,8 @@ def prepare_single_game_pack(
     engage_support_summary: dict[str, int] = {"transcripts": 0, "rank_conversations": 0, "utterances": 0}
     native_preference_files: list[tuple[Path, str]] = []
     native_skill_files: list[tuple[Path, str]] = []
+    v035_extra_files: list[tuple[Path, str]] = []
+    v035_staging_dir = Path(tempfile.mkdtemp(prefix=f".{game_id}-v035-assets-", dir=output_game_dir))
     preference_artwork_count = 0
     try:
         shutil.copy2(source_db, tmp_db)
@@ -6121,6 +6435,9 @@ def prepare_single_game_pack(
                     preference_artwork_count = conn.execute(
                         "SELECT COUNT(*) FROM preference_artwork"
                     ).fetchone()[0]
+                    v035_extra_files = _ingest_v035_actor_portraits_and_quotes(
+                        conn, game_id, source_game_root, v035_staging_dir,
+                    )
                 if source_game_root is not None:
                     _refresh_game_pack_content_version(conn, game_id)
                 for stmt in INDEX_STATEMENTS:
@@ -6171,15 +6488,21 @@ def prepare_single_game_pack(
             rel_count = conn.execute("SELECT COUNT(*) FROM content_relations").fetchone()[0]
             asset_rows = conn.execute("SELECT DISTINCT app_file FROM content_assets WHERE app_file IS NOT NULL").fetchall()
         os.replace(tmp_db, pack_db)
+    except Exception:
+        shutil.rmtree(v035_staging_dir, ignore_errors=True)
+        raise
     finally:
         tmp_db.unlink(missing_ok=True)
 
+    overridden_apps = {app_file for _, app_file in v035_extra_files}
     if manifest_file is None and source_assets_root and (source_assets_root / "assets").is_dir():
         dest_assets = output_game_dir / "assets"
         if dest_assets.exists():
             shutil.rmtree(dest_assets)
         referenced = {row[0] for row in asset_rows if row[0]}
         for rel_path in sorted(referenced):
+            if rel_path in overridden_apps:
+                continue
             src_file = source_assets_root / rel_path
             if src_file.is_file():
                 asset_total_bytes += _copy_or_optimize_asset(src_file, output_game_dir / rel_path, max_dim=max_image_dim)
@@ -6208,12 +6531,13 @@ def prepare_single_game_pack(
             asset_total_bytes += b
             asset_files_copied += 1
 
-    for source_file, app_file in [*native_preference_files, *native_skill_files]:
+    for source_file, app_file in [*native_preference_files, *native_skill_files, *v035_extra_files]:
         destination_file = output_game_dir / app_file
         destination_file.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source_file, destination_file)
         asset_total_bytes += destination_file.stat().st_size
         asset_files_copied += 1
+    shutil.rmtree(v035_staging_dir, ignore_errors=True)
 
     db_sha = _sha256(pack_db)
     (output_game_dir / "pack.sha256").write_text(db_sha + "\n", encoding="ascii")

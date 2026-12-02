@@ -93,6 +93,9 @@ interface WikiRepository : AutoCloseable {
     fun growthSimulatorCatalog(): GrowthSimulatorCatalog? = null
     fun suggest(query: String, categoryId: String? = null, limit: Int = 8): List<FuzzySuggestion> = emptyList()
     fun affiliationPortraits(): Map<String, String> = emptyMap()
+    fun resolveActors(refs: Collection<ActorRef>): Map<String, ActorPresentation> = emptyMap()
+    fun reactionQuotesForCharacter(characterId: String): List<CharacterReactionQuote> = emptyList()
+    fun reactionQuotesForPair(firstCharacterId: String, secondCharacterId: String): List<CharacterReactionQuote> = emptyList()
 }
 
 data class WikiFieldOptions(val key: String, val label: String, val numeric: Boolean, val values: List<String>)
