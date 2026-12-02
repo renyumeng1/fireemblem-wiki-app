@@ -1,5 +1,86 @@
 # 更新日志（Changelog）
 
+## [0.3.5] - 2026-12-02
+
+### 全应用角色头像统一与主角双头像
+- 全应用人物相关卡片统一升级为头部优先裁切的 `ActorAvatar` 四档组件（`XS / SM / MD / Stage`），低分辨率立绘自动保留清晰边框不强行放大。
+- 修复「我的」页面中《万缕千丝》四线融合记录、种子工作台、升级记录、养成计划与个人收藏梯度榜的头像匹配逻辑，支持按角色记录与别名匹配还原对应头像，个人梯度榜支持至多 3 枚错位头像簇 + `+N` 溢出标识。
+- 全面补全三作非可操控与支援对话人物头像：接入《风花雪月》47 份、`《Engage》` 42 份人物头像，并以《万缕千丝》独立男/女伊修玛尔单人头像替换双人合照裁切。
+- 玩家选择统一引入**主角男 + 女错位双头像**（`贝雷特 · 贝雷丝` / `琉尔（男 · 女）` / `伊修玛尔（男 · 女）`），在三作支援对话分歧、逐句演播选项舞台、《风花雪月》课堂问答/烦恼信箱建议，以及《万缕千丝》逗鸟问答最优反应中清晰区分「玩家回应」与 NPC 发言。
+
+### 游戏式对话阅读器与三作餐桌/赠礼台词中文化
+- 全新 `UnifiedDialogueReader` 支持**逐句演播**（高分辨率立绘舞台、倾听搭档锚点、风格化对话框与点按继续）与**图文全文**（头像分级边框、同角色连续发言归并、防误触 `从此句演播 ▶` 跳转）双模式切换，并在设备本地持久化阅读进度与语言偏好；显式点击「剧场演播」或「图文全文」时优先按所选模式打开。
+- 为《万缕千丝》866 条食堂料理（482 条）与赠礼反应（384 条）实录台词补齐本地简体中文翻译，默认优先展示中文并保留中 / 日 / 英一键对照切换；同步清理《Engage》餐桌与赠礼台词中的 146 处 `[角色] Emotion` 元数据标签。
+- 为《风花雪月》与《Engage》角色详情页统一补齐独立卡片折叠、`全部展开 / 收起长项` 一键控制栏，以及茶会终轮台词与三作餐桌/赠礼台词的前 4 条默认折叠预览（并在食堂与礼物图鉴内默认折叠台词以免遮挡偏好列表）。
+
+### 应用内安全更新与传输校验
+- 内置 GitHub Releases 应用内安全更新系统：「我的」导航红点提示、可忽略版本的首页/个人页更新卡片、清理构建标记后的 Markdown 更新日志、可展开「版本与安全校验信息」（预期 SHA-256、GitHub Asset Digest 与同证书同包名双重核验），以及 `3×` 包体可用空间与计费网络确认。
+- 支持**自动（直连优先，失败走代理）** / **仅官方直连** / **版本直连 · 代理下载 APK** / **优先使用代理** 与自定义 HTTPS 代理前缀，提供「测试连通性」独立诊断版本接口与 APK 代理通道，并通过显式 JSON 模型替代反射序列化保障持久化稳定。
+
+### 实机界面预览
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/37_v035_fw_chinese_quotes_tablet.png" alt="万缕千丝中文食堂台词、前4条预览折叠与一键展开栏" width="360" /><br />
+      <b>《万缕千丝》简体中文餐桌台词与长项折叠</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/38_v035_fw_support_stage_tablet.png" alt="万缕千丝支援逐句演播舞台模式" width="360" /><br />
+      <b>《万缕千丝》逐句演播双立绘舞台与中/英/日切换</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/39_v035_fw_fulltext_protagonist_duo_tablet.png" alt="万缕千丝图文全文与男女伊修玛尔独立双头像选项" width="360" /><br />
+      <b>《万缕千丝》图文全文与男/女主伊修玛尔选项</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/40_v035_fw_bird_protagonist_duo_tablet.png" alt="万缕千丝逗鸟问答与主角男女双头像最优反应" width="360" /><br />
+      <b>《万缕千丝》逗鸟问答 × 主角双头像最优反应</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/41_v035_th_folding_and_quotes_tablet.png" alt="风花雪月角色页一键展开收起长项与食堂台词" width="360" /><br />
+      <b>《风花雪月》分栏独立折叠与长项控制栏</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/42_v035_th_lecture_protagonist_duo_tablet.png" alt="风花雪月课堂问答贝雷特贝雷丝双头像选择" width="360" /><br />
+      <b>《风花雪月》课堂问答 · 贝雷特/贝雷丝双头像</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/43_v035_th_rhea_choice_stage_tablet.png" alt="风花雪月蕾雅支援逐句演播双主角选项舞台" width="360" /><br />
+      <b>逐句演播舞台 · 主角回应（贝雷特·贝雷丝）</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/44_v035_engage_quotes_cleaned_tablet.png" alt="Engage清理元数据后的中文食堂台词与一键收起" width="360" /><br />
+      <b>《Engage》净版中文餐桌台词与折叠预览</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/45_v035_engage_support_stage_tablet.png" alt="Engage逐句演播双角色立绘与风格化对话窗" width="360" /><br />
+      <b>《Engage》逐句演播舞台与风格化对话框架</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/46_v035_personal_avatars_updater_tablet.png" alt="我的页面四线融合亚历珊德拉头像与梯度榜头像簇" width="360" /><br />
+      <b>「我的」四线融合角色头像、梯度榜头像簇与收藏</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/47_v035_updater_proxy_integrity_tablet.png" alt="应用内更新双链路连通性诊断与SHA-256安全校验" width="360" /><br />
+      <b>应用更新 · SHA-256 校验与双链路代理预览</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/48_v035_narrow_dark_reader_phone.png" alt="360dp 1.3x大字深色模式阅读器" width="360" /><br />
+      <b>360dp / 1.3× 大字深色图文阅读与双头像选项</b>
+    </td>
+  </tr>
+</table>
+
 ## [0.3.4] - 2026-12-01
 
 ### 三作角色并排对比

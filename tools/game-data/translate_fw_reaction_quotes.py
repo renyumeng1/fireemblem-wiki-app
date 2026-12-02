@@ -74,6 +74,14 @@ def render_reaction_quotes_zh(
     glossary: dict[str, Any],
 ) -> dict[str, Any]:
     terminology_path = Path(__file__).with_name("support_translation_terms.json")
+    corrections_path = Path(__file__).with_name("support_translation_corrections.json")
+    corrections_bytes = corrections_path.read_bytes() if corrections_path.is_file() else b""
+    reviewed_ids = {
+        entry["source_line_id"]
+        for entry in json.loads(corrections_bytes).get("corrections", [])
+        if entry["game_id"] == "fortunes-weave"
+        and entry["source_line_id"].startswith("fortunes-weave\x1freaction\x1f")
+    } if corrections_bytes else set()
     terminology = json.loads(terminology_path.read_text(encoding="utf-8"))
     translations = dict(translations)
     normalized_terms = 0
@@ -113,6 +121,8 @@ def render_reaction_quotes_zh(
         "terminology_sha256": tsd.digest(terminology_path.read_bytes()),
         "cache_sha256": tsd.digest(tsd.canonical(cache_records)),
         "translated_lines": len(out_quotes),
+        "reviewed_corrections": sum(row.line_id in reviewed_ids for row in rows),
+        "corrections_sha256": tsd.digest(corrections_bytes),
         "term_normalizations": normalized_terms,
     }
     return {
@@ -157,7 +167,8 @@ def main() -> None:
         translator = None
     else:
         translator = tsd.LocalHunyuanTranslator(args.local_endpoint, args.hy_model_manifest)
-    translations = tsd.translate_corpus(rows, glossary, args.cache, args.workers, args.batch_chars, translator)
+    translations = tsd.translate_corpus(rows, glossary, args.cache, args.workers, args.batch_chars, translator,
+                                        cache_only=args.cache_only)
     result = render_reaction_quotes_zh(source_bytes, source, rows, aligned_meta, translations, glossary)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

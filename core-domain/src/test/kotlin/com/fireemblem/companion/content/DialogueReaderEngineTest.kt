@@ -85,43 +85,164 @@ class DialogueReaderEngineTest {
     }
 
     @Test
-    fun atomicJumpFromFullTextAdoptsTargetBranchOrClearsStaleSelection() {
+    fun verifiedChoicePausesPlaybackRoutesOnlySelectedReplyAndAllowsReselection() {
         val turns = DialogueReaderEngine.projectSupportDialogueTurns(
             gameId = "fortunes-weave",
             lines = listOf(
                 SupportDialogueLine("凯伊", "开场", speakerActorId = "c001"),
-                SupportDialogueLine("凯伊", "分支A台词", speakerActorId = "c001", branchTag = "q1", branchOption = "选A"),
-                SupportDialogueLine("凯伊", "分支B台词", speakerActorId = "c001", branchTag = "q1", branchOption = "选B"),
-                SupportDialogueLine("迪托利希", "汇合台词", speakerActorId = "c002", branchTag = "q1", branchPhase = "merge"),
+                SupportDialogueLine("选项", "询问未来", kind = "choice", branchTag = "NCA", branchOption = "A", branchPhase = "PROMPT"),
+                SupportDialogueLine("选项", "表达惋惜", kind = "choice", branchTag = "NCB", branchOption = "B", branchPhase = "PROMPT"),
+                SupportDialogueLine("凯伊", "分支A第一句", speakerActorId = "c001", branchTag = "ACA", branchOption = "A", branchPhase = "REPLY"),
+                SupportDialogueLine("凯伊", "分支A第二句", speakerActorId = "c001", branchTag = "ACA", branchOption = "A", branchPhase = "REPLY"),
+                SupportDialogueLine("迪托利希", "分支B回应", speakerActorId = "c002", branchTag = "ACB", branchOption = "B", branchPhase = "REPLY"),
+                SupportDialogueLine("迪托利希", "共同汇合", speakerActorId = "c002", branchPhase = "MERGE"),
                 SupportDialogueLine("凯伊", "收尾", speakerActorId = "c001"),
+                SupportDialogueLine("选项", "继续追问", kind = "choice", branchTag = "NCA", branchOption = "A", branchPhase = "PROMPT"),
+                SupportDialogueLine("选项", "转而道歉", kind = "choice", branchTag = "NCB", branchOption = "B", branchPhase = "PROMPT"),
+                SupportDialogueLine("凯伊", "第二组选A", speakerActorId = "c001", branchTag = "ACA", branchOption = "A", branchPhase = "REPLY"),
+                SupportDialogueLine("凯伊", "第二组选B", speakerActorId = "c001", branchTag = "ACB", branchOption = "B", branchPhase = "REPLY"),
+                SupportDialogueLine("凯伊", "第二组汇合", speakerActorId = "c001"),
             ),
         )
         var state = DialogueReaderEngine.openConversation(key(), turns)
-        assertEquals(5, state.activePathIndices.size)
-
-        // Select Branch A first
-        state = DialogueReaderEngine.selectVerifiedBranch(state, VerifiedBranchSelection("q1", "选A"))
-        assertEquals(listOf(0, 1, 3, 4), state.activePathIndices)
-
-        // Switch to full-text and scroll to Branch B without mutating active branch
-        state = DialogueReaderEngine.switchMode(state, DialogueMode.ILLUSTRATED_FULL_TEXT)
-        state = DialogueReaderEngine.updateTranscriptScrollAnchor(state, 2)
-        assertEquals("选A", state.verifiedBranchSelection?.branchOption)
-
-        // Explicitly jump from Branch B turn -> atomically adopts Branch B
-        state = DialogueReaderEngine.jumpToSequential(state, 2)
-        assertEquals(DialogueMode.SEQUENTIAL, state.mode)
-        assertEquals("选B", state.verifiedBranchSelection?.branchOption)
-        assertEquals(2, state.currentTurnIndex)
-        assertEquals(listOf(0, 2, 3, 4), state.activePathIndices)
-
-        // Step next reaches merge turn 3 -> then jump from trunk turn 4 clears branch filter cleanly
+        assertEquals(2, state.verifiedBranches.size)
+        assertEquals(listOf(0, 1), state.activePathIndices)
         state = DialogueReaderEngine.stepNext(state)
+        assertEquals(1, state.currentTurnIndex)
+        assertFalse(state.canGoNext)
+        assertFalse(state.isAtFinalTurn)
+
+        state = DialogueReaderEngine.selectVerifiedBranch(state, VerifiedBranchSelection(1, "A"))
         assertEquals(3, state.currentTurnIndex)
+        assertEquals(listOf(0, 1, 3, 4, 6, 7, 8), state.activePathIndices)
+
+        // A full-text switch leaves the chosen route intact; an explicit alternate handoff changes it.
         state = DialogueReaderEngine.switchMode(state, DialogueMode.ILLUSTRATED_FULL_TEXT)
-        state = DialogueReaderEngine.jumpToSequential(state, 4)
-        assertNull(state.verifiedBranchSelection)
-        assertEquals(4, state.currentTurnIndex)
+        assertEquals("A", state.verifiedBranchSelections[1])
+        state = DialogueReaderEngine.jumpToSequential(state, 5)
+        assertEquals(DialogueMode.SEQUENTIAL, state.mode)
+        assertEquals("B", state.verifiedBranchSelections[1])
+        assertEquals(5, state.currentTurnIndex)
+        assertEquals(listOf(0, 1, 5, 6, 7, 8), state.activePathIndices)
+
+        // Return to the second choice and make a separate selection.
+        state = DialogueReaderEngine.stepNext(state)
+        assertEquals(6, state.currentTurnIndex)
+        state = DialogueReaderEngine.stepNext(state)
+        assertEquals(7, state.currentTurnIndex)
+        state = DialogueReaderEngine.stepNext(state)
+        assertEquals(8, state.currentTurnIndex)
+        assertFalse(state.canGoNext)
+        state = DialogueReaderEngine.selectVerifiedBranch(state, VerifiedBranchSelection(8, "B"))
+        assertEquals(11, state.currentTurnIndex)
+        assertEquals("B", state.verifiedBranchSelections[8])
+        assertTrue(10 !in state.activePathIndices)
+        assertTrue(11 in state.activePathIndices)
+        state = DialogueReaderEngine.stepNext(state)
+        assertEquals(12, state.currentTurnIndex)
+        assertTrue(state.isAtFinalTurn)
+    }
+
+    @Test
+    fun fullTextUsesOneDefaultRouteAndIncompleteChoiceMetadataRemainsSourceOrdered() {
+        val turns = DialogueReaderEngine.projectSupportDialogueTurns(
+            "fortunes-weave",
+            listOf(
+                SupportDialogueLine("选项", "选A", kind = "choice", branchTag = "NCA", branchOption = "A", branchPhase = "PROMPT"),
+                SupportDialogueLine("选项", "选B", kind = "choice", branchTag = "NCB", branchOption = "B", branchPhase = "PROMPT"),
+                SupportDialogueLine("凯伊", "A回应", branchTag = "ACA", branchOption = "A", branchPhase = "REPLY"),
+                SupportDialogueLine("凯伊", "B回应", branchTag = "ACB", branchOption = "B", branchPhase = "REPLY"),
+                SupportDialogueLine("凯伊", "共同后续"),
+            ),
+        )
+        val state = DialogueReaderEngine.openConversation(key(gameId = "fortunes-weave"), turns)
+        assertEquals(listOf(0), state.activePathIndices)
+        assertEquals(listOf(0, 2, 4), DialogueReaderEngine.defaultFullTextPath(state))
+
+        val incomplete = turns.dropLast(2)
+        val incompleteState = DialogueReaderEngine.openConversation(
+            key(gameId = "fortunes-weave"),
+            incomplete,
+        )
+        assertTrue(incompleteState.verifiedBranches.isEmpty())
+        assertEquals(incomplete.indices.toList(), incompleteState.activePathIndices)
+    }
+
+    @Test
+    fun fullTextHandoffToSharedContinuationKeepsCursorOnReachableRoute() {
+        val turns = DialogueReaderEngine.projectSupportDialogueTurns(
+            "fortunes-weave",
+            listOf(
+                SupportDialogueLine("选项", "询问", kind = "choice", branchOption = "A", branchPhase = "PROMPT"),
+                SupportDialogueLine("选项", "道歉", kind = "choice", branchOption = "B", branchPhase = "PROMPT"),
+                SupportDialogueLine("丹提", "A 回应", branchOption = "A", branchPhase = "REPLY"),
+                SupportDialogueLine("丹提", "B 回应", branchOption = "B", branchPhase = "REPLY"),
+                SupportDialogueLine("伊修玛尔", "共同后续", branchPhase = "MERGE"),
+                SupportDialogueLine("丹提", "结尾"),
+            ),
+        )
+        val fullText = DialogueReaderEngine.switchMode(
+            DialogueReaderEngine.openConversation(key(gameId = "fortunes-weave"), turns),
+            DialogueMode.ILLUSTRATED_FULL_TEXT,
+        )
+        val resumed = DialogueReaderEngine.jumpToSequential(fullText, 4)
+        assertEquals(4, resumed.currentTurnIndex)
+        assertEquals("A", resumed.verifiedBranchSelections[0])
+        assertEquals(listOf(0, 2, 4, 5), resumed.activePathIndices)
+        assertTrue(resumed.canGoNext)
+        assertEquals(5, DialogueReaderEngine.stepNext(resumed).currentTurnIndex)
+    }
+
+    @Test
+    fun incompletePromptOrExtraReplyNeverHidesRecordedSourceTurns() {
+        val base = listOf(
+            SupportDialogueLine("选项", "选 A", kind = "choice", branchOption = "A", branchPhase = "PROMPT"),
+            SupportDialogueLine("选项", "选 B", kind = "choice", branchOption = "B", branchPhase = "PROMPT"),
+            SupportDialogueLine("丹提", "A 回应", branchOption = "A", branchPhase = "REPLY"),
+            SupportDialogueLine("丹提", "B 回应", branchOption = "B", branchPhase = "REPLY"),
+            SupportDialogueLine("伊修玛尔", "共同后续", branchPhase = "MERGE"),
+        )
+        val withUnlabelledChoice = base.toMutableList().apply {
+            add(2, SupportDialogueLine("选项", "资料缺失的选项", kind = "choice"))
+        }
+        val withExtraReply = base.toMutableList().apply {
+            add(4, SupportDialogueLine("丹提", "无法归入单一分支的回应", branchOption = "A", branchPhase = "REPLY"))
+        }
+        for (lines in listOf(withUnlabelledChoice, withExtraReply)) {
+            val turns = DialogueReaderEngine.projectSupportDialogueTurns("fortunes-weave", lines)
+            val state = DialogueReaderEngine.openConversation(key(gameId = "fortunes-weave"), turns)
+            assertTrue(state.verifiedBranches.isEmpty())
+            assertEquals(turns.indices.toList(), state.activePathIndices)
+        }
+    }
+
+    @Test
+    fun languageSwitchPastChoiceRetainsReachableSharedContinuation() {
+        fun lines(prefix: String) = listOf(
+            SupportDialogueLine("选项", "$prefix A", kind = "choice", branchOption = "A", branchPhase = "PROMPT", sourceLineId = "L0"),
+            SupportDialogueLine("选项", "$prefix B", kind = "choice", branchOption = "B", branchPhase = "PROMPT", sourceLineId = "L1"),
+            SupportDialogueLine("丹提", "$prefix A 回应", branchOption = "A", branchPhase = "REPLY", sourceLineId = "L2"),
+            SupportDialogueLine("丹提", "$prefix B 回应", branchOption = "B", branchPhase = "REPLY", sourceLineId = "L3"),
+            SupportDialogueLine("伊修玛尔", "$prefix 汇合", branchPhase = "MERGE", sourceLineId = "L4"),
+            SupportDialogueLine("丹提", "$prefix 结尾", sourceLineId = "L5"),
+        )
+        val zh = DialogueReaderEngine.projectSupportDialogueTurns("fortunes-weave", lines("中"))
+        val en = DialogueReaderEngine.projectSupportDialogueTurns("fortunes-weave", lines("英"))
+        val selected = DialogueReaderEngine.selectVerifiedBranch(
+            DialogueReaderEngine.openConversation(key(gameId = "fortunes-weave", group = "zh"), zh),
+            VerifiedBranchSelection(0, "B"),
+        )
+        val atMerge = DialogueReaderEngine.stepNext(selected)
+        assertEquals(4, atMerge.currentTurnIndex)
+        val switched = DialogueReaderEngine.switchLanguage(
+            atMerge,
+            key(gameId = "fortunes-weave", group = "en"),
+            en,
+        )
+        assertEquals(4, switched.currentTurnIndex)
+        assertEquals("B", switched.verifiedBranchSelections[0])
+        assertEquals(listOf(0, 3, 4, 5), switched.activePathIndices)
+        assertTrue(switched.canGoNext)
     }
 
     @Test

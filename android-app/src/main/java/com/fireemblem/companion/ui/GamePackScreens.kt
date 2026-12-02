@@ -3193,8 +3193,8 @@ private fun GamePackSupportDialogueCard(
     participantActors: List<ActorRef> = emptyList(),
 ) {
     var selectedRank by rememberSaveable(entryId) { mutableStateOf(conversations.first().rank) }
-    var textExpanded by rememberSaveable(entryId, selectedRank) { mutableStateOf(false) }
-    var openModeName by rememberSaveable(entryId) { mutableStateOf(DialogueMode.SEQUENTIAL.name) }
+    var textExpanded by rememberSaveable(entryId, selectedRank) { mutableStateOf(true) }
+    var openModeName by rememberSaveable(entryId, selectedRank) { mutableStateOf(DialogueMode.SEQUENTIAL.name) }
     val openMode = runCatching { DialogueMode.valueOf(openModeName) }.getOrDefault(DialogueMode.SEQUENTIAL)
     val active = conversations.firstOrNull { it.rank == selectedRank } ?: conversations.first()
 

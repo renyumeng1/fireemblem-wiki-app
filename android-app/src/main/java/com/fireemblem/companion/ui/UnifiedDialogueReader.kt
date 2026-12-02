@@ -63,6 +63,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import com.fireemblem.companion.content.ActorArtResolutionStatus
 import com.fireemblem.companion.content.ActorPresentation
 import com.fireemblem.companion.content.ActorRef
@@ -91,7 +94,7 @@ internal data class DialogueEditionOption(
 )
 
 internal object DialogueReaderPositionStore {
-    private const val PREF_NAME = "dialogue_reader_positions_v1"
+    private const val PREF_NAME = "dialogue_reader_positions_v2"
     private const val MAX_ENTRIES = 160
 
     fun read(context: Context, key: ConversationKey): SavedReaderPosition? {
@@ -102,18 +105,17 @@ internal object DialogueReaderPositionStore {
         val rev = parts[0]
         val mode = runCatching { DialogueMode.valueOf(parts[1]) }.getOrNull() ?: DialogueMode.SEQUENTIAL
         val turn = parts[2].toIntOrNull() ?: 0
-        val branchTag = parts.getOrNull(3)?.takeIf { it.isNotBlank() }
-        val branchOpt = parts.getOrNull(4)?.takeIf { it.isNotBlank() }
-        val branch = if (branchTag != null && branchOpt != null) {
-            VerifiedBranchSelection(branchTag, branchOpt)
-        } else {
-            null
-        }
+        val branches = parts.getOrNull(3).orEmpty().split(';').mapNotNull { encoded ->
+            val pair = encoded.split('=', limit = 2)
+            val choiceIndex = pair.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+            val option = pair.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            choiceIndex to runCatching { URLDecoder.decode(option, StandardCharsets.UTF_8.name()) }.getOrDefault(option)
+        }.toMap()
         return SavedReaderPosition(
             conversationKey = key.copy(sourceRevision = rev),
             mode = mode,
             turnIndex = turn,
-            verifiedBranch = branch,
+            verifiedBranches = branches,
         )
     }
 
@@ -123,8 +125,9 @@ internal object DialogueReaderPositionStore {
             state.conversationKey.sourceRevision.replace("\t", " "),
             state.mode.name,
             state.currentTurnIndex.toString(),
-            state.verifiedBranchSelection?.branchTag?.replace("\t", " ") ?: "",
-            state.verifiedBranchSelection?.branchOption?.replace("\t", " ") ?: "",
+            state.verifiedBranchSelections.entries.joinToString(";") { (index, option) ->
+                "$index=${URLEncoder.encode(option, StandardCharsets.UTF_8.name())}"
+            },
         ).joinToString("\t")
         val key = slotKey(state.conversationKey)
         val editor = prefs.edit().putString(key, encoded)
@@ -452,17 +455,6 @@ internal fun UnifiedDialogueReader(
             }
         }
 
-        // Verified branch selector strip (when distinct verified options exist)
-        if (readerState.verifiedBranchOptionsByTag.isNotEmpty()) {
-            VerifiedBranchBar(
-                branchOptionsByTag = readerState.verifiedBranchOptionsByTag,
-                activeSelection = readerState.verifiedBranchSelection,
-                onSelect = { sel ->
-                    readerState = DialogueReaderEngine.selectVerifiedBranch(readerState, sel)
-                },
-            )
-        }
-
         // 3. Body: Sequential Stage OR Illustrated Full-Text
         val nextRankTransition = remember(availableRanks, selectedRank) {
             DialogueReaderEngine.findNextSupportRank(availableRanks, selectedRank)
@@ -483,6 +475,12 @@ internal fun UnifiedDialogueReader(
                     branchBadgeTagPrefix = branchBadgeTagPrefix,
                     onPrevious = { readerState = DialogueReaderEngine.stepPrevious(readerState) },
                     onNext = { readerState = DialogueReaderEngine.stepNext(readerState) },
+                    onSelectBranch = { choiceIndex, option ->
+                        readerState = DialogueReaderEngine.selectVerifiedBranch(
+                            readerState,
+                            VerifiedBranchSelection(choiceIndex, option),
+                        )
+                    },
                     onJumpNextRank = {
                         nextRankTransition?.let { trans ->
                             selectedRank = trans.nextRank
@@ -602,48 +600,6 @@ private fun DialogueModeTogglePill(
 }
 
 @Composable
-private fun VerifiedBranchBar(
-    branchOptionsByTag: Map<String, List<String>>,
-    activeSelection: VerifiedBranchSelection?,
-    onSelect: (VerifiedBranchSelection?) -> Unit,
-) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().testTag("dialogue-branch-bar"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        val allSelected = activeSelection == null
-        Surface(
-            onClick = { onSelect(null) },
-            modifier = Modifier.heightIn(min = 40.dp).semantics { selected = allSelected },
-            shape = RoundedCornerShape(100.dp),
-            color = if (allSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Box(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-                Text("全部路线", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        branchOptionsByTag.forEach { (tag, options) ->
-            options.forEach { opt ->
-                val sel = activeSelection?.branchTag == tag && activeSelection.branchOption == opt
-                Surface(
-                    onClick = { onSelect(VerifiedBranchSelection(tag, opt)) },
-                    modifier = Modifier.heightIn(min = 40.dp).semantics { selected = sel }.testTag("dialogue-branch-option:$opt"),
-                    shape = RoundedCornerShape(100.dp),
-                    color = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Box(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-                        Text(opt, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun SequentialDialogueStage(
     gameId: String,
     palette: GameDialoguePalette,
@@ -657,6 +613,7 @@ private fun SequentialDialogueStage(
     branchBadgeTagPrefix: String?,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onSelectBranch: (choiceTurnIndex: Int, option: String) -> Unit,
     onJumpNextRank: () -> Unit,
     onOpenFullText: () -> Unit,
     onCollapse: (() -> Unit)?,
@@ -907,6 +864,35 @@ private fun SequentialDialogueStage(
             }
         }
 
+        state.verifiedBranches.firstOrNull { it.choiceTurnIndex == turn.turnIndex }?.let { branch ->
+            Column(
+                modifier = Modifier.fillMaxWidth().testTag("dialogue-choice-options:${branch.choiceTurnIndex}"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "请选择后续回应",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.choiceText,
+                )
+                branch.options.forEach { option ->
+                    val prompt = state.turns.getOrNull(option.choiceTurnIndex)?.text.orEmpty()
+                    val selected = state.verifiedBranchSelections[branch.choiceTurnIndex] == option.option
+                    OutlinedButton(
+                        onClick = { onSelectBranch(branch.choiceTurnIndex, option.option) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                            .testTag("dialogue-choice-option:${branch.choiceTurnIndex}:${option.option}"),
+                        border = BorderStroke(
+                            if (selected) 2.dp else 1.dp,
+                            if (selected) palette.choiceAccent else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                    ) {
+                        Text(prompt, modifier = Modifier.fillMaxWidth(), color = palette.choiceText)
+                    }
+                }
+            }
+        }
+
         // Bottom Controls Row (always >= 48.dp touch targets, wraps smoothly at 360dp / 1.3x font)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -978,8 +964,16 @@ private fun IllustratedFullTextColumn(
         Text("暂无可显示的对白文本。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
+    var expandedBranches by rememberSaveable(state.conversationKey.stableId) { mutableStateOf(emptyList<Int>()) }
     val bringIntoViewRequesters = remember(state.conversationKey.stableId, state.groups.size) {
-        List(state.groups.size) { BringIntoViewRequester() }
+        List(state.groups.size + state.verifiedBranches.size) { BringIntoViewRequester() }
+    }
+    val fullTextPath = remember(state.verifiedBranches, state.verifiedBranchSelections, state.turns) {
+        DialogueReaderEngine.defaultFullTextPath(state).toSet()
+    }
+    val branchByChoice = remember(state.verifiedBranches) { state.verifiedBranches.associateBy { it.choiceTurnIndex } }
+    val allBranchChoiceTurns = remember(state.verifiedBranches) {
+        state.verifiedBranches.flatMap { it.choiceTurnIndices }.toSet()
     }
 
     LaunchedEffect(state.conversationKey.stableId, state.mode) {
@@ -995,18 +989,156 @@ private fun IllustratedFullTextColumn(
     ) {
         state.groups.forEach { group ->
             val requester = bringIntoViewRequesters.getOrNull(group.groupIndex)
-            IllustratedGroupRow(
-                gameId = gameId,
-                palette = palette,
-                group = group,
-                activeTurnIndex = state.currentTurnIndex,
-                resolvedActors = resolvedActors,
-                turnTagPrefix = turnTagPrefix,
-                choiceBadgeTagPrefix = choiceBadgeTagPrefix,
-                branchBadgeTagPrefix = branchBadgeTagPrefix,
-                modifier = if (requester != null) Modifier.bringIntoViewRequester(requester) else Modifier,
-                onJumpToSequential = onJumpToSequential,
-            )
+            val branch = branchByChoice[group.firstTurnIndex]
+            if (branch != null) {
+                val chosenOption = state.verifiedBranchSelections[branch.choiceTurnIndex]
+                    ?: branch.options.firstOrNull()?.option
+                val expanded = branch.choiceTurnIndex in expandedBranches
+                VerifiedBranchFullTextCard(
+                    gameId = gameId,
+                    palette = palette,
+                    state = state,
+                    branch = branch,
+                    chosenOption = chosenOption,
+                    expanded = expanded,
+                    resolvedActors = resolvedActors,
+                    turnTagPrefix = turnTagPrefix,
+                    choiceBadgeTagPrefix = choiceBadgeTagPrefix,
+                    branchBadgeTagPrefix = branchBadgeTagPrefix,
+                    modifier = if (requester != null) Modifier.bringIntoViewRequester(requester) else Modifier,
+                    onToggleExpanded = {
+                        expandedBranches = if (expanded) expandedBranches - branch.choiceTurnIndex
+                        else expandedBranches + branch.choiceTurnIndex
+                    },
+                    onJumpToSequential = onJumpToSequential,
+                )
+            } else if (
+                group.kind != DialogueTurnKind.CHOICE &&
+                group.turns.all { it.turnIndex in fullTextPath }
+            ) {
+                IllustratedGroupRow(
+                    gameId = gameId,
+                    palette = palette,
+                    group = group,
+                    activeTurnIndex = state.currentTurnIndex,
+                    resolvedActors = resolvedActors,
+                    turnTagPrefix = turnTagPrefix,
+                    choiceBadgeTagPrefix = choiceBadgeTagPrefix,
+                    branchBadgeTagPrefix = branchBadgeTagPrefix,
+                    modifier = if (requester != null) Modifier.bringIntoViewRequester(requester) else Modifier,
+                    onJumpToSequential = onJumpToSequential,
+                )
+            } else if (
+                group.kind == DialogueTurnKind.CHOICE &&
+                group.firstTurnIndex !in allBranchChoiceTurns && group.firstTurnIndex in fullTextPath
+            ) {
+                IllustratedGroupRow(
+                    gameId = gameId,
+                    palette = palette,
+                    group = group,
+                    activeTurnIndex = state.currentTurnIndex,
+                    resolvedActors = resolvedActors,
+                    turnTagPrefix = turnTagPrefix,
+                    choiceBadgeTagPrefix = choiceBadgeTagPrefix,
+                    branchBadgeTagPrefix = branchBadgeTagPrefix,
+                    modifier = if (requester != null) Modifier.bringIntoViewRequester(requester) else Modifier,
+                    onJumpToSequential = onJumpToSequential,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerifiedBranchFullTextCard(
+    gameId: String,
+    palette: GameDialoguePalette,
+    state: DialogueReaderState,
+    branch: com.fireemblem.companion.content.VerifiedDialogueBranch,
+    chosenOption: String?,
+    expanded: Boolean,
+    resolvedActors: Map<String, ActorPresentation>,
+    turnTagPrefix: String,
+    choiceBadgeTagPrefix: String?,
+    branchBadgeTagPrefix: String?,
+    modifier: Modifier,
+    onToggleExpanded: () -> Unit,
+    onJumpToSequential: (Int) -> Unit,
+) {
+    val selected = branch.options.firstOrNull { it.option == chosenOption } ?: branch.options.first()
+    val selectedPrompt = state.turns.getOrNull(selected.choiceTurnIndex)
+    val alternatives = branch.options.filterNot { it.option == selected.option }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GameStyleDialogueFrame(
+            palette = palette,
+            speakerLabel = "分支选择",
+            speakerSlot = -1,
+            isChoice = true,
+            isNarration = false,
+            badges = listOf("当前阅读路线"),
+            modifier = Modifier.testTag("dialogue-fulltext-branch:${branch.choiceTurnIndex}"),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    selectedPrompt?.text.orEmpty(),
+                    style = gameDialogueBodyStyle(MaterialTheme.typography.bodyMedium),
+                    color = palette.choiceText,
+                )
+                Text(
+                    "以下正文按此选项展开。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textSecondary,
+                )
+            }
+        }
+        if (alternatives.isNotEmpty()) {
+            OutlinedButton(
+                onClick = onToggleExpanded,
+                modifier = Modifier.heightIn(min = 48.dp)
+                    .testTag("dialogue-alternate-branches:${branch.choiceTurnIndex}"),
+            ) {
+                Text(if (expanded) "收起其他回应" else "查看其他回应（${alternatives.size}）")
+            }
+            if (expanded) {
+                alternatives.forEach { alternative ->
+                    val prompt = state.turns.getOrNull(alternative.choiceTurnIndex)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("其他选择 · ${prompt?.text.orEmpty()}", style = MaterialTheme.typography.labelLarge,
+                                color = palette.choiceText, fontWeight = FontWeight.SemiBold)
+                            state.groups.filter { group -> group.turns.any { it.turnIndex in alternative.replyTurnIndices } }
+                                .forEach { replyGroup ->
+                                    IllustratedGroupRow(
+                                        gameId = gameId,
+                                        palette = palette,
+                                        group = replyGroup,
+                                        activeTurnIndex = state.currentTurnIndex,
+                                        resolvedActors = resolvedActors,
+                                        turnTagPrefix = turnTagPrefix,
+                                        choiceBadgeTagPrefix = choiceBadgeTagPrefix,
+                                        branchBadgeTagPrefix = branchBadgeTagPrefix,
+                                        onJumpToSequential = onJumpToSequential,
+                                    )
+                                }
+                            val firstReply = alternative.replyTurnIndices.firstOrNull()
+                            if (firstReply != null) {
+                                TextButton(
+                                    onClick = { onJumpToSequential(firstReply) },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                        .testTag("dialogue-play-alternate:${branch.choiceTurnIndex}:${alternative.option}"),
+                                ) { Text("从此回应演播 ▶") }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

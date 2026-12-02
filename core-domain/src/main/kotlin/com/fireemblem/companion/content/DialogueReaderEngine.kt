@@ -66,10 +66,23 @@ data class DialogueTurn(
 }
 
 data class VerifiedBranchSelection(
-    val branchTag: String,
+    val choiceTurnIndex: Int,
     val branchOption: String,
+)
+
+data class VerifiedDialogueBranchOption(
+    val option: String,
+    val choiceTurnIndex: Int,
+    val replyTurnIndices: List<Int>,
+)
+
+/** A source-backed choice whose options each have a contiguous, identifiable reply range. */
+data class VerifiedDialogueBranch(
+    val choiceTurnIndex: Int,
+    val choiceTurnIndices: List<Int>,
+    val options: List<VerifiedDialogueBranchOption>,
 ) {
-    val pathId: String get() = "$branchTag::$branchOption"
+    val optionNames: List<String> get() = options.map { it.option }
 }
 
 /**
@@ -102,7 +115,7 @@ data class SavedReaderPosition(
     val conversationKey: ConversationKey,
     val mode: DialogueMode,
     val turnIndex: Int,
-    val verifiedBranch: VerifiedBranchSelection? = null,
+    val verifiedBranches: Map<Int, String> = emptyMap(),
 )
 
 data class DialogueReaderState(
@@ -110,17 +123,17 @@ data class DialogueReaderState(
     val turns: List<DialogueTurn>,
     val groups: List<IllustratedTurnGroup>,
     val sourceTurnToGroupIndex: Map<Int, Int>,
-    val verifiedBranchOptionsByTag: Map<String, List<String>>,
+    val verifiedBranches: List<VerifiedDialogueBranch>,
     val mode: DialogueMode = DialogueMode.SEQUENTIAL,
     val currentTurnIndex: Int = 0,
-    val verifiedBranchSelection: VerifiedBranchSelection? = null,
+    val verifiedBranchSelections: Map<Int, String> = emptyMap(),
     val transcriptAnchorTurnIndex: Int = 0,
     val statusNotice: String? = null,
 ) {
     val activePathIndices: List<Int> = DialogueReaderEngine.computeActivePathIndices(
         turns = turns,
-        verifiedBranchOptionsByTag = verifiedBranchOptionsByTag,
-        selection = verifiedBranchSelection,
+        verifiedBranches = verifiedBranches,
+        selections = verifiedBranchSelections,
     )
 
     val currentTurn: DialogueTurn?
@@ -144,10 +157,16 @@ data class DialogueReaderState(
         get() = activePathIndices.isNotEmpty() && activePathPositionZeroBased < activePathIndices.lastIndex
 
     val isAtFinalTurn: Boolean
-        get() = activePathIndices.isNotEmpty() && activePathPositionZeroBased == activePathIndices.lastIndex
+        get() = activePathIndices.isNotEmpty() &&
+            activePathPositionZeroBased == activePathIndices.lastIndex &&
+            verifiedBranches.none { it.choiceTurnIndex == currentTurnIndex && verifiedBranchSelections[it.choiceTurnIndex] == null }
 
     val currentGroupIndex: Int
         get() = sourceTurnToGroupIndex[currentTurnIndex] ?: 0
+
+    val verifiedBranchSelection: VerifiedBranchSelection?
+        get() = verifiedBranches.firstOrNull { it.choiceTurnIndex == currentTurnIndex }
+            ?.let { branch -> verifiedBranchSelections[branch.choiceTurnIndex]?.let { VerifiedBranchSelection(branch.choiceTurnIndex, it) } }
 }
 
 object DialogueReaderEngine {
@@ -227,45 +246,128 @@ object DialogueReaderEngine {
     }
 
     /**
-     * Identifies only verified multi-option branch tags present cleanly in the source sequence.
-     * Single-option or unlabeled tags stay linear without invented control flow.
+     * Connects a consecutive source choice block to reply blocks only when every option has
+     * exactly one contiguous, explicitly tagged reply range before the next choice. Tags identify
+     * source phases (for example NCA/NCB prompts and ACA/ACB replies), so matching is based on the
+     * source option label and position rather than assuming those phase tags are identical.
      */
-    fun extractVerifiedBranchOptions(turns: List<DialogueTurn>): Map<String, List<String>> {
-        val optionsByTag = linkedMapOf<String, LinkedHashSet<String>>()
-        turns.forEach { turn ->
-            val tag = turn.branchTag ?: return@forEach
-            val opt = turn.branchOption ?: return@forEach
-            if (turn.branchPhase.equals("merge", ignoreCase = true)) return@forEach
-            optionsByTag.getOrPut(tag) { linkedSetOf() }.add(opt)
+    fun extractVerifiedBranches(turns: List<DialogueTurn>): List<VerifiedDialogueBranch> {
+        val result = mutableListOf<VerifiedDialogueBranch>()
+        var index = 0
+        while (index < turns.size) {
+            if (turns[index].kind != DialogueTurnKind.CHOICE) {
+                index++
+                continue
+            }
+            val choiceStart = index
+            val choiceIndices = mutableListOf<Int>()
+            while (index < turns.size && turns[index].kind == DialogueTurnKind.CHOICE) {
+                choiceIndices += index++
+            }
+            if (choiceIndices.any { idx ->
+                    turns[idx].branchOption.isNullOrBlank() ||
+                        !turns[idx].branchPhase.equals("prompt", ignoreCase = true)
+                }) continue
+            val choicesByOption = choiceIndices
+                .map { idx -> turns[idx].branchOption!! to idx }
+                .groupBy({ it.first }, { it.second })
+            if (choicesByOption.size < 2 || choicesByOption.values.any { it.size != 1 }) continue
+
+            val nextChoice = (index until turns.size).firstOrNull { turns[it].kind == DialogueTurnKind.CHOICE } ?: turns.size
+            val replyRuns = mutableListOf<Pair<String, MutableList<Int>>>()
+            var cursor = index
+            while (cursor < nextChoice && replyRuns.map { it.first }.toSet() != choicesByOption.keys) {
+                val turn = turns[cursor]
+                if (!turn.branchPhase.equals("reply", ignoreCase = true) || turn.branchOption.isNullOrBlank()) {
+                    break
+                }
+                val option = turn.branchOption
+                val run = mutableListOf<Int>()
+                while (cursor < nextChoice && turns[cursor].branchPhase.equals("reply", ignoreCase = true) && turns[cursor].branchOption == option) {
+                    run += cursor++
+                }
+                replyRuns += option to run
+            }
+            val requestedOptions = choicesByOption.keys
+            val replyOptions = replyRuns.map { it.first }
+            if (replyOptions.distinct().size != replyOptions.size || replyOptions.toSet() != requestedOptions) continue
+            if ((cursor until nextChoice).any { turns[it].branchPhase.equals("reply", ignoreCase = true) }) continue
+
+            result += VerifiedDialogueBranch(
+                choiceTurnIndex = choiceStart,
+                choiceTurnIndices = choiceIndices,
+                options = choicesByOption.map { (option, promptIndices) ->
+                    VerifiedDialogueBranchOption(
+                        option = option,
+                        choiceTurnIndex = promptIndices.single(),
+                        replyTurnIndices = replyRuns.single { it.first == option }.second.toList(),
+                    )
+                },
+            )
         }
-        return optionsByTag
-            .filterValues { it.size >= 2 }
-            .mapValues { (_, set) -> set.toList() }
+        return result
     }
 
     fun computeActivePathIndices(
         turns: List<DialogueTurn>,
-        verifiedBranchOptionsByTag: Map<String, List<String>>,
-        selection: VerifiedBranchSelection?,
+        verifiedBranches: List<VerifiedDialogueBranch>,
+        selections: Map<Int, String>,
     ): List<Int> {
         if (turns.isEmpty()) return emptyList()
-        if (selection == null) return turns.indices.toList()
-        val knownOptions = verifiedBranchOptionsByTag[selection.branchTag].orEmpty()
-        if (selection.branchOption !in knownOptions) {
-            return turns.indices.toList()
+        if (verifiedBranches.isEmpty()) return turns.indices.toList()
+        val path = mutableListOf<Int>()
+        var sourceCursor = 0
+        for (branch in verifiedBranches.sortedBy { it.choiceTurnIndex }) {
+            if (branch.choiceTurnIndex < sourceCursor) continue
+            path.addAll(sourceCursor until branch.choiceTurnIndex)
+            path += branch.choiceTurnIndex
+            val selectedOption = selections[branch.choiceTurnIndex]
+            if (selectedOption == null) return path
+            val option = branch.options.firstOrNull { it.option == selectedOption } ?: return path
+            path.addAll(option.replyTurnIndices)
+            val lastReply = branch.options.maxOf { it.replyTurnIndices.lastOrNull() ?: return path }
+            val nextBranch = verifiedBranches.firstOrNull { it.choiceTurnIndex > branch.choiceTurnIndex }
+            val nextChoice = nextBranch?.choiceTurnIndex ?: turns.size
+            path.addAll((lastReply + 1) until nextChoice)
+            sourceCursor = nextChoice
         }
-        val filtered = turns.mapIndexedNotNull { idx, turn ->
-            val tag = turn.branchTag
-            val opt = turn.branchOption
-            when {
-                tag == null || tag != selection.branchTag -> idx
-                turn.branchPhase.equals("merge", ignoreCase = true) -> idx
-                opt == null || opt == selection.branchOption -> idx
-                else -> null
-            }
-        }
-        return filtered.ifEmpty { turns.indices.toList() }
+        path.addAll(sourceCursor until turns.size)
+        return path
     }
+
+    fun defaultFullTextPath(state: DialogueReaderState): List<Int> {
+        val defaults = state.verifiedBranches.associate { branch ->
+            branch.choiceTurnIndex to (state.verifiedBranchSelections[branch.choiceTurnIndex] ?: branch.options.first().option)
+        }
+        return computeActivePathIndices(state.turns, state.verifiedBranches, defaults)
+    }
+
+    /** Makes a visible full-text turn reachable by resolving only the choices before it. */
+    private fun selectionsToReachTurn(
+        branches: List<VerifiedDialogueBranch>,
+        existing: Map<Int, String>,
+        turnIndex: Int,
+    ): Map<Int, String> = buildMap {
+        branches.filter { it.choiceTurnIndex < turnIndex }.forEach { branch ->
+            val containingOption = branch.options.firstOrNull { turnIndex in it.replyTurnIndices }
+            val selected = containingOption?.option
+                ?: existing[branch.choiceTurnIndex]?.takeIf { it in branch.optionNames }
+                ?: branch.options.first().option
+            put(branch.choiceTurnIndex, selected)
+        }
+    }
+
+    private fun safeSelections(
+        branches: List<VerifiedDialogueBranch>,
+        selections: Map<Int, String>,
+    ): Map<Int, String> = selections.filter { (choiceIndex, option) ->
+        branches.firstOrNull { it.choiceTurnIndex == choiceIndex }?.options?.any { it.option == option } == true
+    }
+
+    private fun safeBranchSelections(
+        branches: List<VerifiedDialogueBranch>,
+        saved: Map<Int, String>,
+    ): Map<Int, String> = safeSelections(branches, saved)
 
     fun computeIllustratedTurnGroups(turns: List<DialogueTurn>): List<IllustratedTurnGroup> {
         if (turns.isEmpty()) return emptyList()
@@ -281,14 +383,13 @@ object DialogueReaderEngine {
         }
 
         fun branchBadgeFor(turn: DialogueTurn): String? {
-            val tag = turn.branchTag?.takeIf { it.isNotBlank() }
             val opt = turn.branchOption?.takeIf { it.isNotBlank() }
             val phase = turn.branchPhase?.takeIf { it.isNotBlank() }
             return when {
-                phase.equals("merge", ignoreCase = true) -> "汇合"
-                tag != null && opt != null -> "$tag · $opt"
-                opt != null -> opt
-                tag != null -> tag
+                phase.equals("merge", ignoreCase = true) -> "共同回应"
+                phase.equals("reply", ignoreCase = true) && opt != null -> "选项 $opt 的回应"
+                phase.equals("prompt", ignoreCase = true) && opt != null -> "选项 $opt"
+                opt != null -> "分支回应"
                 else -> null
             }
         }
@@ -347,7 +448,7 @@ object DialogueReaderEngine {
                 group.turns.forEach { turn -> put(turn.turnIndex, group.groupIndex) }
             }
         }
-        val branchOptions = extractVerifiedBranchOptions(turns)
+        val branches = extractVerifiedBranches(turns)
 
         if (turns.isEmpty()) {
             return DialogueReaderState(
@@ -355,25 +456,23 @@ object DialogueReaderEngine {
                 turns = emptyList(),
                 groups = emptyList(),
                 sourceTurnToGroupIndex = emptyMap(),
-                verifiedBranchOptionsByTag = emptyMap(),
+                verifiedBranches = emptyList(),
                 mode = initialMode,
             )
         }
 
         if (savedPosition != null && savedPosition.conversationKey.matchesRevision(key)) {
             val safeIndex = savedPosition.turnIndex.coerceIn(turns.indices)
-            val savedBranch = savedPosition.verifiedBranch?.takeIf { sel ->
-                sel.branchOption in branchOptions[sel.branchTag].orEmpty()
-            }
+            val savedBranches = safeBranchSelections(branches, savedPosition.verifiedBranches)
             val candidate = DialogueReaderState(
                 conversationKey = key,
                 turns = turns,
                 groups = groups,
                 sourceTurnToGroupIndex = turnToGroup,
-                verifiedBranchOptionsByTag = branchOptions,
+                verifiedBranches = branches,
                 mode = if (forceInitialMode) initialMode else savedPosition.mode,
                 currentTurnIndex = safeIndex,
-                verifiedBranchSelection = savedBranch,
+                verifiedBranchSelections = savedBranches,
                 transcriptAnchorTurnIndex = safeIndex,
             )
             val safePathIndex = if (safeIndex in candidate.activePathIndices) {
@@ -402,10 +501,10 @@ object DialogueReaderEngine {
             turns = turns,
             groups = groups,
             sourceTurnToGroupIndex = turnToGroup,
-            verifiedBranchOptionsByTag = branchOptions,
+            verifiedBranches = branches,
             mode = initialMode,
             currentTurnIndex = 0,
-            verifiedBranchSelection = null,
+            verifiedBranchSelections = emptyMap(),
             transcriptAnchorTurnIndex = 0,
             statusNotice = resetNotice,
         )
@@ -437,7 +536,7 @@ object DialogueReaderEngine {
 
     fun switchMode(state: DialogueReaderState, targetMode: DialogueMode): DialogueReaderState {
         if (state.mode == targetMode) return state
-        // Preserves verifiedBranchSelection and currentTurnIndex; merely entering full-text never mutates branches.
+        // Preserve every verified choice and the logical source cursor across reading modes.
         return state.copy(
             mode = targetMode,
             transcriptAnchorTurnIndex = state.currentTurnIndex,
@@ -456,50 +555,42 @@ object DialogueReaderEngine {
     /**
      * Atomically jumps from full-text (or any turn) into sequential reading at [turnIndex].
      * If the target belongs to a unique verified branch option, adopts that branch path atomically.
-     * If it has no unique verified branch (trunk/merge/unverified), clears stale branch filters and resumes source-order reading.
+     * A shared continuation follows the currently displayed full-text route; a choice prompt
+     * returns to its first option's choice point so the user can make a fresh selection.
      */
     fun jumpToSequential(state: DialogueReaderState, turnIndex: Int): DialogueReaderState {
         if (state.turns.isEmpty()) return state
         val safeIndex = turnIndex.coerceIn(state.turns.indices)
-        val turn = state.turns[safeIndex]
-        val tag = turn.branchTag
-        val opt = turn.branchOption
-        val nextBranch = if (
-            tag != null &&
-            opt != null &&
-            !turn.branchPhase.equals("merge", ignoreCase = true) &&
-            opt in state.verifiedBranchOptionsByTag[tag].orEmpty()
-        ) {
-            VerifiedBranchSelection(branchTag = tag, branchOption = opt)
-        } else {
-            null
-        }
+        val targetIndex = state.verifiedBranches.firstOrNull { safeIndex in it.choiceTurnIndices }
+            ?.choiceTurnIndex ?: safeIndex
+        val nextSelections = selectionsToReachTurn(
+            state.verifiedBranches,
+            state.verifiedBranchSelections,
+            targetIndex,
+        )
         return state.copy(
             mode = DialogueMode.SEQUENTIAL,
-            verifiedBranchSelection = nextBranch,
-            currentTurnIndex = safeIndex,
-            transcriptAnchorTurnIndex = safeIndex,
+            verifiedBranchSelections = nextSelections,
+            currentTurnIndex = targetIndex,
+            transcriptAnchorTurnIndex = targetIndex,
             statusNotice = null,
         )
     }
 
     fun selectVerifiedBranch(state: DialogueReaderState, selection: VerifiedBranchSelection?): DialogueReaderState {
         if (selection == null) {
-            return state.copy(verifiedBranchSelection = null, statusNotice = null)
+            val remaining = state.verifiedBranchSelections.filterKeys { it != state.currentTurnIndex }
+            val cursor = state.verifiedBranches.firstOrNull { it.choiceTurnIndex == state.currentTurnIndex }
+                ?.choiceTurnIndex ?: state.currentTurnIndex
+            return state.copy(verifiedBranchSelections = remaining, currentTurnIndex = cursor, statusNotice = null)
         }
-        val valid = selection.branchOption in state.verifiedBranchOptionsByTag[selection.branchTag].orEmpty()
-        if (!valid) return state
-        val nextPath = computeActivePathIndices(state.turns, state.verifiedBranchOptionsByTag, selection)
-        val nextCursor = if (state.currentTurnIndex in nextPath) {
-            state.currentTurnIndex
-        } else {
-            nextPath.firstOrNull { idx ->
-                state.turns[idx].branchTag == selection.branchTag &&
-                    state.turns[idx].branchOption == selection.branchOption
-            } ?: nextPath.firstOrNull() ?: 0
-        }
+        val branch = state.verifiedBranches.firstOrNull { it.choiceTurnIndex == selection.choiceTurnIndex } ?: return state
+        val option = branch.options.firstOrNull { it.option == selection.branchOption } ?: return state
+        val nextSelections = state.verifiedBranchSelections.filterKeys { it < branch.choiceTurnIndex } +
+            (branch.choiceTurnIndex to selection.branchOption)
+        val nextCursor = option.replyTurnIndices.firstOrNull() ?: return state
         return state.copy(
-            verifiedBranchSelection = selection,
+            verifiedBranchSelections = nextSelections,
             currentTurnIndex = nextCursor,
             transcriptAnchorTurnIndex = nextCursor,
             statusNotice = null,
@@ -523,7 +614,7 @@ object DialogueReaderEngine {
         val targetTurnToGroup = buildMap {
             targetGroups.forEach { g -> g.turns.forEach { t -> put(t.turnIndex, g.groupIndex) } }
         }
-        val targetBranches = extractVerifiedBranchOptions(targetTurns)
+        val targetBranches = extractVerifiedBranches(targetTurns)
 
         val currentLineId = currentTurn?.sourceLineId
         val byLineId = if (!currentLineId.isNullOrBlank()) {
@@ -544,28 +635,32 @@ object DialogueReaderEngine {
             else -> 0 to "已切换语言版本（与原版分句结构不同，已从第 1 句开始）"
         }
 
-        val alignedTurn = targetTurns[alignedIndex]
-        val alignedBranch = if (
-            alignedTurn.branchTag != null &&
-            alignedTurn.branchOption != null &&
-            !alignedTurn.branchPhase.equals("merge", ignoreCase = true) &&
-            alignedTurn.branchOption in targetBranches[alignedTurn.branchTag].orEmpty()
-        ) {
-            VerifiedBranchSelection(alignedTurn.branchTag, alignedTurn.branchOption)
-        } else {
-            null
-        }
+        val targetIndex = targetBranches.firstOrNull { alignedIndex in it.choiceTurnIndices }
+            ?.choiceTurnIndex ?: alignedIndex
+        val mappedSelections = targetBranches.mapNotNull { targetBranch ->
+            val sourceId = targetTurns[targetBranch.choiceTurnIndex].sourceLineId
+            val currentBranch = currentState.verifiedBranches.firstOrNull { currentBranch ->
+                if (!sourceId.isNullOrBlank()) {
+                    currentState.turns[currentBranch.choiceTurnIndex].sourceLineId == sourceId
+                } else {
+                    structurallyAligned && currentBranch.choiceTurnIndex == targetBranch.choiceTurnIndex
+                }
+            } ?: return@mapNotNull null
+            currentState.verifiedBranchSelections[currentBranch.choiceTurnIndex]
+                ?.let { targetBranch.choiceTurnIndex to it }
+        }.toMap()
+        val alignedSelections = selectionsToReachTurn(targetBranches, mappedSelections, targetIndex)
 
         return DialogueReaderState(
             conversationKey = targetKey,
             turns = targetTurns,
             groups = targetGroups,
             sourceTurnToGroupIndex = targetTurnToGroup,
-            verifiedBranchOptionsByTag = targetBranches,
+            verifiedBranches = targetBranches,
             mode = currentState.mode,
-            currentTurnIndex = alignedIndex,
-            verifiedBranchSelection = alignedBranch,
-            transcriptAnchorTurnIndex = alignedIndex,
+            currentTurnIndex = targetIndex,
+            verifiedBranchSelections = alignedSelections,
+            transcriptAnchorTurnIndex = targetIndex,
             statusNotice = notice,
         )
     }

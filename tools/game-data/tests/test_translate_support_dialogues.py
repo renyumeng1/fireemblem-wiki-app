@@ -171,6 +171,16 @@ class ChineseSupportTranslationTests(unittest.TestCase):
             self.assertEqual("two", json.loads(cache.with_suffix(".failed.json").read_text(encoding="utf-8"))["failed_lines"][0]["source_line_id"])
             cache.unlink()  # Windows catches leaked SQLite handles here.
 
+    def test_cache_only_rejects_missing_rows_without_contacting_provider(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            cache = Path(temporary) / "translations.db"
+            row = SourceLine("uncached-line", "Original line")
+            with patch("translate_support_dialogues.translate_batch") as provider:
+                with self.assertRaisesRegex(RuntimeError, "Cache-only translation has 1 missing source lines"):
+                    translate_corpus([row], {"sha256": "a" * 64, "entries": {}}, cache,
+                                     workers=1, batch_chars=100, cache_only=True)
+            provider.assert_not_called()
+
     def test_foreign_fragment_from_any_provider_never_enters_translation_cache(self):
         with tempfile.TemporaryDirectory() as temporary:
             cache = Path(temporary) / "translations.db"

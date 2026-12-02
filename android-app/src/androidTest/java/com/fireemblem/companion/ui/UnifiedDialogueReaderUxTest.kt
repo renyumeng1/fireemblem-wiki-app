@@ -118,10 +118,10 @@ class UnifiedDialogueReaderUxTest {
                         rank = "C",
                         lines = listOf(
                             SupportDialogueLine("贝雷特", "第一句开场白。", speakerActorId = "char:byleth", speakerVariant = "male"),
-                            SupportDialogueLine("选项", "选择回答A", kind = "choice", branchTag = "b1", branchOption = "A"),
-                            SupportDialogueLine("艾黛尔贾特", "分支A回复。", speakerActorId = "char:edelgard", branchTag = "b1", branchOption = "A"),
-                            SupportDialogueLine("选项", "选择回答B", kind = "choice", branchTag = "b1", branchOption = "B"),
-                            SupportDialogueLine("艾黛尔贾特", "分支B回复。", speakerActorId = "char:edelgard", branchTag = "b1", branchOption = "B"),
+                            SupportDialogueLine("选项", "选择回答A", kind = "choice", branchTag = "NCA", branchOption = "A", branchPhase = "PROMPT"),
+                            SupportDialogueLine("选项", "选择回答B", kind = "choice", branchTag = "NCB", branchOption = "B", branchPhase = "PROMPT"),
+                            SupportDialogueLine("艾黛尔贾特", "分支A回复。", speakerActorId = "char:edelgard", branchTag = "ACA", branchOption = "A", branchPhase = "REPLY"),
+                            SupportDialogueLine("艾黛尔贾特", "分支B回复。", speakerActorId = "char:edelgard", branchTag = "ACB", branchOption = "B", branchPhase = "REPLY"),
                             SupportDialogueLine("帝国兵", "通用士兵台词。", isGenericSpeaker = true),
                         ),
                     ),
@@ -163,21 +163,22 @@ class UnifiedDialogueReaderUxTest {
         compose.onNodeWithTag("dialogue-next-btn").assertIsEnabled()
         compose.onNodeWithText("第一句开场白。").assertIsDisplayed()
 
-        // Step next to turn 1
+        // Step next to the verified choice point. Playback waits for an explicit option.
         compose.onNodeWithTag("dialogue-next-btn").performClick()
-        compose.onNodeWithText("选择回答A").assertIsDisplayed()
-        compose.onNodeWithTag("dialogue-prev-btn").assertIsEnabled()
+        compose.onNodeWithTag("dialogue-next-btn").assertIsNotEnabled()
+        compose.onNodeWithTag("dialogue-choice-option:1:A").assertIsDisplayed()
 
-        // Switch to Illustrated Full-Text -> every turn is rendered with "从此句演播" action
+        // Full-text keeps one readable route and folds alternatives at the choice point.
         compose.onNodeWithTag("dialogue-mode:fulltext").performClick()
         compose.onNodeWithTag("dialogue-fulltext-list").assertIsDisplayed()
-        compose.onNodeWithTag("dialogue-jump-turn:4").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("查看其他回应（1）").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogue-play-alternate:1:B").performScrollTo().assertIsDisplayed()
 
-        // Explicitly jump to turn 4 (Branch B) -> returns cleanly to Sequential at turn 4 and adopts Branch B
-        compose.onNodeWithTag("dialogue-jump-turn:4").performClick()
+        // Explicitly play the alternative -> sequential mode adopts only that branch.
+        compose.onNodeWithTag("dialogue-play-alternate:1:B").performClick()
         compose.onNodeWithText("分支B回复。").assertIsDisplayed()
 
-        // Next moves to turn 5 (generic speaker) -> final turn exposes B-rank CTA
+        // Next reaches the shared continuation, then offers the B-rank continuation.
         compose.onNodeWithTag("dialogue-next-btn").performClick()
         compose.onNodeWithText("通用士兵台词。").assertIsDisplayed()
         compose.onNodeWithTag("dialogue-next-rank-btn").performScrollTo().assertIsDisplayed()

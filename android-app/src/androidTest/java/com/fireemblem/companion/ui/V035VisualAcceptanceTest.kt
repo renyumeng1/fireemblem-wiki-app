@@ -396,7 +396,6 @@ class V035VisualAcceptanceTest {
                 compose.onNodeWithTag("game-pack-support-partner:${thPartner.name}").performScrollTo().performClick()
                 compose.waitUntil(15_000) { thSelected.value == thPartner.supportEntryId }
                 waitForTag("support-dialogue-card")
-                compose.onNodeWithTag("support-dialogue-toggle").performScrollTo().performClick()
                 waitForTag("dialogue-advance-surface")
                 compose.onNodeWithTag("dialogue-advance-surface").performScrollTo()
                 capture("06_th_support_sequential_stage_tablet.png")
@@ -419,7 +418,6 @@ class V035VisualAcceptanceTest {
                     compose.onAllNodesWithText("蕾雅", substring = true).fetchSemanticsNodes().isNotEmpty()
                 }
                 waitForTag("support-dialogue-card")
-                compose.onNodeWithTag("support-dialogue-toggle").performScrollTo().performClick()
                 waitForTag("dialogue-advance-surface")
                 compose.onNodeWithTag("dialogue-advance-surface").performScrollTo()
                 capture("10_th_rhea_portrait_grid_tablet.png")

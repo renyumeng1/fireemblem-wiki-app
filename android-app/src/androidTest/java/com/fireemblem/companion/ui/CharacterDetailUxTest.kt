@@ -397,13 +397,12 @@ class CharacterDetailUxTest {
                 compose.onNodeWithTag("support-participants-card").assertIsDisplayed()
                 compose.onNodeWithTag("game-pack-entry-detail").performScrollToNode(hasTestTag("support-dialogue-card"))
                 compose.onNodeWithTag("support-dialogue-card").assertIsDisplayed()
-                assertTrue("Three Houses support starts collapsed",
-                    compose.onAllNodesWithTag("support-dialogue-turn:0").fetchSemanticsNodes().isEmpty())
-                clickTag("support-dialogue-toggle", scroll = true)
-                waitForTag("support-dialogue-turn:0")
                 compose.onNodeWithTag("support-dialogue-turn:0").performScrollTo().assertIsDisplayed()
                 clickTag("support-dialogue-toggle", scroll = true)
-                assertTrue(compose.onAllNodesWithTag("support-dialogue-turn:0").fetchSemanticsNodes().isEmpty())
+                assertTrue("The short Three Houses text can be collapsed manually",
+                    compose.onAllNodesWithTag("support-dialogue-turn:0").fetchSemanticsNodes().isEmpty())
+                clickTag("support-dialogue-toggle", scroll = true)
+                compose.onNodeWithTag("support-dialogue-turn:0").performScrollTo().assertIsDisplayed()
                 val supportDetail = requireNotNull(repository.entry(requireNotNull(partner.supportEntryId)))
                 val gameplayInfo = supportDetail.sections.single { it.title == "支援信息" }
                 val rank = gameplayInfo.fields.single { it.label == "支援等级" }
@@ -445,8 +444,7 @@ class CharacterDetailUxTest {
                     compose.runOnIdle { selectedEntry.value = supportDetail.summary.id }
                     waitForTag("game-pack-entry-detail")
                     compose.onNodeWithTag("game-pack-entry-detail").performScrollToNode(hasTestTag("support-dialogue-card"))
-                    assertTrue("Returning from a related entry must keep the support body collapsed",
-                        compose.onAllNodesWithTag("support-dialogue-turn:0").fetchSemanticsNodes().isEmpty())
+                    compose.onNodeWithTag("support-dialogue-turn:0").performScrollTo().assertIsDisplayed()
                     compose.onNodeWithTag("game-pack-entry-detail").performScrollToNode(hasTestTag("game-pack-relations"))
                 }
             } else {
@@ -454,13 +452,12 @@ class CharacterDetailUxTest {
                 waitForTag("support-transcript-card")
                 waitForTag("support-dialog-open-partner")
                 compose.runOnIdle { assertEquals(character.id, selectedEntry.value) }
-                assertTrue("Engage support starts collapsed",
-                    compose.onAllNodesWithTag("support-transcript-turn:0").fetchSemanticsNodes().isEmpty())
-                clickTag("support-transcript-toggle", scroll = true)
-                waitForTag("support-transcript-turn:0")
                 compose.onNodeWithTag("support-transcript-turn:0").performScrollTo().assertIsDisplayed()
                 clickTag("support-transcript-toggle", scroll = true)
-                assertTrue(compose.onAllNodesWithTag("support-transcript-turn:0").fetchSemanticsNodes().isEmpty())
+                assertTrue("Long Engage text remains manually collapsible",
+                    compose.onAllNodesWithTag("support-transcript-turn:0").fetchSemanticsNodes().isEmpty())
+                clickTag("support-transcript-toggle", scroll = true)
+                compose.onNodeWithTag("support-transcript-turn:0").performScrollTo().assertIsDisplayed()
             }
             capture("${pairShot}_${game.id.replace('-', '_')}_support_pair")
             if (game == CompanionGame.ENGAGE) {
@@ -573,15 +570,12 @@ class CharacterDetailUxTest {
             }
             waitForTag("support-transcript-card")
             compose.onNodeWithTag("support-transcript-language:" + chinese.languageTag).assertIsSelected()
-            assertTrue("Opening support must not compose the long body",
-                compose.onAllNodesWithTag("support-transcript-turn:0").fetchSemanticsNodes().isEmpty())
-            capture("14_fortunes_zh_dialogue_collapsed")
+            compose.onNodeWithTag("support-transcript-turn:0").performScrollTo().assertIsDisplayed()
+            capture("14_fortunes_zh_dialogue_expanded")
             chinese.conversations.forEachIndexed { index, conversation ->
                 clickTag("support-transcript-rank:$index", scroll = true)
                 compose.onNodeWithTag("support-transcript-rank:$index").assertIsSelected()
-                assertTrue("A newly selected rank starts collapsed",
-                    compose.onAllNodesWithTag("support-transcript-turn:0").fetchSemanticsNodes().isEmpty())
-                clickTag("support-transcript-toggle", scroll = true)
+                compose.onNodeWithTag("support-transcript-turn:0").performScrollTo().assertIsDisplayed()
                 val choiceIndex = conversation.lines.indexOfFirst { it.kind == "choice" }
                 val choice = conversation.lines[choiceIndex]
                 compose.onNodeWithTag("support-transcript-turn:$choiceIndex").performScrollTo().assertIsDisplayed()
@@ -1052,20 +1046,17 @@ class CharacterDetailUxTest {
             compose.onNodeWithTag("support-transcript-language:zh-Hans").performScrollTo().assertIsSelected()
             compose.onNodeWithText("对话语言：${chinese.languageLabel}（${translation.providerName}）", useUnmergedTree = true)
                 .performScrollTo().assertIsDisplayed()
-            assertTrue("DLC dialogue must initially be collapsed",
-                compose.onAllNodesWithTag("support-transcript-turn:0").fetchSemanticsNodes().isEmpty())
-            compose.onNodeWithTag("support-transcript-toggle").assert(SemanticsMatcher("Collapsed dialogue") {
-                it.config.getOrNull(SemanticsProperties.StateDescription) == "已收起"
+            compose.onNodeWithTag("support-transcript-turn:0").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("support-transcript-toggle").assert(SemanticsMatcher("Expanded dialogue") {
+                it.config.getOrNull(SemanticsProperties.StateDescription) == "已展开"
             })
             compose.onNodeWithText("文本来源：${chinese.sourceTitle}", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-            capture("27_engage_alear_gregory_chinese_dlc_collapsed")
-            clickTag("support-transcript-toggle", scroll = true)
+            capture("27_engage_alear_gregory_chinese_dlc_expanded_first_turn")
             val turnTag = "support-transcript-turn:${chineseLine.index}"
-            waitForTag(turnTag)
             compose.onNodeWithTag(turnTag).performScrollTo().assertIsDisplayed()
             compose.onNode(hasText(chineseLine.value.text) and hasAnyAncestor(hasTestTag(turnTag)), useUnmergedTree = true)
                 .assertIsDisplayed()
-            capture("28_engage_alear_gregory_chinese_dlc_expanded")
+            capture("28_engage_alear_gregory_chinese_dlc_source_turn")
         }
     }
 

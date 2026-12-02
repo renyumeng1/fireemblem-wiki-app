@@ -126,10 +126,10 @@ private fun SupportTranscriptPanel(
     val activeIndex = conversations.indices.firstOrNull { conversationKey(it) == selectedConversation } ?: 0
     val active = conversations[activeIndex]
     var textExpanded by rememberSaveable(requestKey, transcript.languageTag) {
-        mutableStateOf(false)
+        mutableStateOf(true)
     }
     var openModeName by rememberSaveable(requestKey) {
-        mutableStateOf(DialogueMode.ILLUSTRATED_FULL_TEXT.name)
+        mutableStateOf(DialogueMode.SEQUENTIAL.name)
     }
     val openMode = runCatching { DialogueMode.valueOf(openModeName) }
         .getOrDefault(DialogueMode.ILLUSTRATED_FULL_TEXT)
@@ -196,7 +196,8 @@ private fun SupportTranscriptPanel(
                     selected = index == activeIndex,
                     onClick = {
                         selectedConversation = conversationKey(index)
-                        textExpanded = false
+                        openModeName = DialogueMode.SEQUENTIAL.name
+                        textExpanded = true
                     },
                     label = { Text(conversation.rank + (variant?.let { " · " + it } ?: "级")) },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("support-transcript-rank:" + index),

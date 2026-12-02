@@ -476,7 +476,8 @@ def cached_translation(connection: sqlite3.Connection, row: SourceLine, glossary
 
 
 def translate_corpus(rows: list[SourceLine], glossary: dict[str, Any], cache: Path, workers: int, batch_chars: int,
-                     local_translator: LocalNllbTranslator | LocalHunyuanTranslator | None = None) -> dict[str, str]:
+                     local_translator: LocalNllbTranslator | LocalHunyuanTranslator | None = None,
+                     cache_only: bool = False) -> dict[str, str]:
     cache.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(cache)) as connection:
         connection.execute("""CREATE TABLE IF NOT EXISTS translations(
@@ -505,6 +506,8 @@ def translate_corpus(rows: list[SourceLine], glossary: dict[str, Any], cache: Pa
             else:
                 result[row.line_id] = previous
         print(f"Chinese translation checkpoint: {len(result)} cached or source-reviewed, {len(missing)} pending", flush=True)
+        if cache_only and missing:
+            raise RuntimeError(f"Cache-only translation has {len(missing)} missing source lines; no provider was contacted")
         batches: list[list[SourceLine]] = []
         batch: list[SourceLine] = []
         size = 0
@@ -674,6 +677,7 @@ def main() -> None:
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--local-endpoint", help="Local llama.cpp server endpoint for pinned Hunyuan translation")
     parser.add_argument("--hy-model-manifest", type=Path, help="Pinned Hunyuan model/runtime provenance manifest")
+    parser.add_argument("--cache-only", action="store_true", help="Regenerate from verified cached translations and reviewed corrections without a model server")
     args = parser.parse_args()
     source_bytes = args.source.read_bytes()
     source = json.loads(source_bytes)
@@ -690,14 +694,25 @@ def main() -> None:
         else:
             source["pairs"][0]["ranks"] = source["pairs"][0]["ranks"][:args.sample_conversations]
     rows = corpus_lines(source, args.game)
-    if args.local_endpoint:
+    if args.cache_only:
+        if args.local_endpoint or args.local_model:
+            parser.error("--cache-only cannot start a translation model")
+        previous = json.loads(args.output.read_text(encoding="utf-8"))
+        provenance = previous["translation"]
+        global PROVIDER_NAME, PROVIDER_URL, PROVIDER_REVISION
+        PROVIDER_NAME = provenance["provider_name"]
+        PROVIDER_URL = provenance["provider_url"]
+        PROVIDER_REVISION = provenance["provider_revision"]
+        local_translator = None
+    elif args.local_endpoint:
         if args.hy_model_manifest is None:
             parser.error("--local-endpoint requires --hy-model-manifest")
         local_translator = LocalHunyuanTranslator(args.local_endpoint, args.hy_model_manifest)
     else:
         local_translator = LocalNllbTranslator(args.local_model, args.device) if args.local_model else None
     worker_count = 1 if isinstance(local_translator, LocalNllbTranslator) else args.workers
-    translations = translate_corpus(rows, glossary, args.cache, worker_count, args.batch_chars, local_translator)
+    translations = translate_corpus(rows, glossary, args.cache, worker_count, args.batch_chars, local_translator,
+                                    cache_only=args.cache_only)
     result = render_translated_corpus(source, args.game, rows, translations, digest(source_bytes), glossary)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
