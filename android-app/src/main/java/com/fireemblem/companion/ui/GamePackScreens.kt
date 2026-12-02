@@ -141,6 +141,7 @@ internal fun GamePackHomeScreen(
     onSearch: (String) -> Unit,
     onOpenEntry: ((String) -> Unit)? = null,
     onOpenAgent: (() -> Unit)? = null,
+    topBanner: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val packRepo = (packState as? GamePackLibraryState.Ready)?.repository
@@ -155,6 +156,9 @@ internal fun GamePackHomeScreen(
         ) {
             item { Spacer(Modifier.height(6.dp)) }
             item { GameSwitcherBar(activeGame = game, onSelectGame = onSelectGame) }
+            if (topBanner != null) {
+                item { topBanner() }
+            }
             item { GamePackHero(game = game, packState = packState, onOpenAtlas = onOpenAtlas) }
             item {
                 FuzzySearchBox(
