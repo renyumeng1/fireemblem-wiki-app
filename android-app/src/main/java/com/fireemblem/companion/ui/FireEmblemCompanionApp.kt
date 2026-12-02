@@ -105,6 +105,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -439,12 +440,18 @@ private fun FireEmblemCompanionContent(openUpdaterNonce: Int = 0) {
                 if (!expanded) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         AppDestination.entries.forEach { destination ->
+                            val hasBadge = destination == AppDestination.Personal && updaterState.showNavBadge
                             NavigationBarItem(
                                 selected = selectedDestination == destination,
                                 onClick = {
                                     selectedDestination = destination
                                     wikiReturnDestination = null
                                     gamePackReturnDestination = null
+                                },
+                                modifier = if (hasBadge) {
+                                    Modifier.semantics { stateDescription = "有新版本可用" }
+                                } else {
+                                    Modifier
                                 },
                                 icon = {
                                     NavigationDestinationIcon(
@@ -464,12 +471,18 @@ private fun FireEmblemCompanionContent(openUpdaterNonce: Int = 0) {
                     NavigationRail(containerColor = MaterialTheme.colorScheme.background) {
                         Spacer(Modifier.height(16.dp))
                         AppDestination.entries.forEach { destination ->
+                            val hasBadge = destination == AppDestination.Personal && updaterState.showNavBadge
                             NavigationRailItem(
                                 selected = selectedDestination == destination,
                                 onClick = {
                                     selectedDestination = destination
                                     wikiReturnDestination = null
                                     gamePackReturnDestination = null
+                                },
+                                modifier = if (hasBadge) {
+                                    Modifier.semantics { stateDescription = "有新版本可用" }
+                                } else {
+                                    Modifier
                                 },
                                 icon = {
                                     NavigationDestinationIcon(

@@ -1,6 +1,7 @@
 package com.fireemblem.companion.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -300,7 +302,6 @@ internal fun AppUpdateSettingsCardContent(
     val isIgnored = candidate != null && state.settings.ignoredVersionName == candidate.version.versionName
 
     Card(
-        onClick = { expanded = !expanded },
         modifier = modifier
             .fillMaxWidth()
             .bringIntoViewRequester(bringIntoViewRequester)
@@ -322,7 +323,13 @@ internal fun AppUpdateSettingsCardContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(onClickLabel = if (expanded) "收起应用更新" else "展开应用更新") {
+                        expanded = !expanded
+                    }
+                    .testTag("updater-settings-header"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -613,18 +620,23 @@ internal fun AppUpdateSettingsCardContent(
                             }
 
                             Surface(
-                                onClick = { integrityExpanded = !integrityExpanded },
                                 color = MaterialTheme.colorScheme.surface,
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.fillMaxWidth().testTag("updater-integrity-toggle"),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
                                     Modifier.fillMaxWidth().padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     Row(
-                                        Modifier.fillMaxWidth(),
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .clickable(
+                                                onClickLabel = if (integrityExpanded) "收起校验信息" else "查看校验信息",
+                                            ) { integrityExpanded = !integrityExpanded }
+                                            .testTag("updater-integrity-toggle"),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {

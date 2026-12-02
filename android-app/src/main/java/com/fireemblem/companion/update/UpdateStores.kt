@@ -7,11 +7,32 @@ import android.os.Environment
 import android.os.StatFs
 import java.io.File
 import java.security.MessageDigest
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 
-@Serializable
+private fun JsonObject.str(key: String): String? =
+    (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private fun JsonObject.lng(key: String): Long? =
+    (this[key] as? JsonPrimitive)?.longOrNull
+
+private fun JsonObject.intVal(key: String): Int? =
+    (this[key] as? JsonPrimitive)?.intOrNull
+
+private fun JsonObject.boolVal(key: String): Boolean? =
+    (this[key] as? JsonPrimitive)?.booleanOrNull
+
 internal data class CachedCandidatePayload(
     val repository: String,
     val versionName: String,
@@ -54,6 +75,25 @@ internal data class CachedCandidatePayload(
         )
     }
 
+    fun toJsonObject(): JsonObject = buildJsonObject {
+        put("repository", repository)
+        put("versionName", versionName)
+        put("releaseId", releaseId)
+        put("assetId", assetId)
+        put("assetName", assetName)
+        put("expectedSizeBytes", expectedSizeBytes)
+        put("expectedSha256", expectedSha256)
+        assetDigestSha256?.let { put("assetDigestSha256", it) }
+        put("officialApkUrl", officialApkUrl)
+        officialChecksumUrl?.let { put("officialChecksumUrl", it) }
+        put("htmlUrl", htmlUrl)
+        put("cleanReleaseNotesMarkdown", cleanReleaseNotesMarkdown)
+        put("rawReleaseNotes", rawReleaseNotes)
+        put("provenanceName", provenanceName)
+        put("fetchedAtMs", fetchedAtMs)
+        publishedAtIso?.let { put("publishedAtIso", it) }
+    }
+
     companion object {
         fun fromDomain(candidate: UpdateCandidate): CachedCandidatePayload = CachedCandidatePayload(
             repository = candidate.repository,
@@ -73,6 +113,32 @@ internal data class CachedCandidatePayload(
             fetchedAtMs = candidate.fetchedAtMs,
             publishedAtIso = candidate.publishedAtIso,
         )
+
+        fun fromJsonObject(obj: JsonObject): CachedCandidatePayload? {
+            val repo = obj.str("repository") ?: return null
+            val versionName = obj.str("versionName") ?: return null
+            val assetName = obj.str("assetName") ?: return null
+            val expectedSha256 = obj.str("expectedSha256") ?: return null
+            val officialApkUrl = obj.str("officialApkUrl") ?: return null
+            return CachedCandidatePayload(
+                repository = repo,
+                versionName = versionName,
+                releaseId = obj.lng("releaseId") ?: 0L,
+                assetId = obj.lng("assetId") ?: 0L,
+                assetName = assetName,
+                expectedSizeBytes = obj.lng("expectedSizeBytes") ?: 0L,
+                expectedSha256 = expectedSha256,
+                assetDigestSha256 = obj.str("assetDigestSha256"),
+                officialApkUrl = officialApkUrl,
+                officialChecksumUrl = obj.str("officialChecksumUrl"),
+                htmlUrl = obj.str("htmlUrl").orEmpty(),
+                cleanReleaseNotesMarkdown = obj.str("cleanReleaseNotesMarkdown").orEmpty(),
+                rawReleaseNotes = obj.str("rawReleaseNotes").orEmpty(),
+                provenanceName = obj.str("provenanceName") ?: MetadataProvenance.CACHED_OFFICIAL.name,
+                fetchedAtMs = obj.lng("fetchedAtMs") ?: 0L,
+                publishedAtIso = obj.str("publishedAtIso"),
+            )
+        }
     }
 }
 
@@ -91,13 +157,15 @@ internal data class AppUpdateSettings(
 internal class UpdateSettingsStore(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private val json = Json { ignoreUnknownKeys = true }
 
     @Synchronized
     fun read(): AppUpdateSettings {
         val rawCandidate = prefs.getString(KEY_CACHED_CANDIDATE, null)
-        val cached = rawCandidate?.let {
-            runCatching { json.decodeFromString<CachedCandidatePayload>(it).toDomain() }.getOrNull()
+        val cached = rawCandidate?.let { raw ->
+            runCatching {
+                val obj = Json.parseToJsonElement(raw).jsonObject
+                CachedCandidatePayload.fromJsonObject(obj)?.toDomain()
+            }.getOrNull()
         }
         return AppUpdateSettings(
             autoCheckEnabled = prefs.getBoolean(KEY_AUTO_CHECK, true),
@@ -128,7 +196,7 @@ internal class UpdateSettingsStore(context: Context) {
         if (next.cachedCandidate != null) {
             editor.putString(
                 KEY_CACHED_CANDIDATE,
-                json.encodeToString(CachedCandidatePayload.fromDomain(next.cachedCandidate)),
+                CachedCandidatePayload.fromDomain(next.cachedCandidate).toJsonObject().toString(),
             )
         } else {
             editor.remove(KEY_CACHED_CANDIDATE)
@@ -151,7 +219,6 @@ internal class UpdateSettingsStore(context: Context) {
     }
 }
 
-@Serializable
 internal data class PersistedUpdateJob(
     val jobId: String,
     val releaseId: Long,
@@ -181,26 +248,95 @@ internal data class PersistedUpdateJob(
 ) {
     val stage: AppUpdateStage
         get() = runCatching { AppUpdateStage.valueOf(stageName) }.getOrDefault(AppUpdateStage.IDLE)
+
+    fun toJsonObject(): JsonObject = buildJsonObject {
+        put("jobId", jobId)
+        put("releaseId", releaseId)
+        put("assetId", assetId)
+        put("versionName", versionName)
+        put("assetName", assetName)
+        put("expectedSizeBytes", expectedSizeBytes)
+        put("expectedSha256", expectedSha256)
+        assetDigestSha256?.let { put("assetDigestSha256", it) }
+        put("provenanceName", provenanceName)
+        put("officialApkUrl", officialApkUrl)
+        put("downloadManagerId", downloadManagerId)
+        put("sourceSequence", buildJsonArray { sourceSequence.forEach { add(JsonPrimitive(it)) } })
+        put("attemptIndex", attemptIndex)
+        put("activeSourceLabel", activeSourceLabel)
+        put("allowMetered", allowMetered)
+        externalSubPath?.let { put("externalSubPath", it) }
+        stagedApkPath?.let { put("stagedApkPath", it) }
+        put("stagedVersionCode", stagedVersionCode)
+        put("installerSessionId", installerSessionId)
+        put("stageName", stageName)
+        put("downloadedBytes", downloadedBytes)
+        put("totalBytes", totalBytes)
+        verificationSummary?.let { put("verificationSummary", it) }
+        errorMessage?.let { put("errorMessage", it) }
+        put("updatedAtMs", updatedAtMs)
+    }
+
+    companion object {
+        fun fromJsonObject(obj: JsonObject): PersistedUpdateJob? {
+            val jobId = obj.str("jobId") ?: return null
+            val versionName = obj.str("versionName") ?: return null
+            val assetName = obj.str("assetName") ?: return null
+            val expectedSha256 = obj.str("expectedSha256") ?: return null
+            val officialApkUrl = obj.str("officialApkUrl") ?: return null
+            val seq = (obj["sourceSequence"] as? JsonArray)
+                ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+                .orEmpty()
+            return PersistedUpdateJob(
+                jobId = jobId,
+                releaseId = obj.lng("releaseId") ?: 0L,
+                assetId = obj.lng("assetId") ?: 0L,
+                versionName = versionName,
+                assetName = assetName,
+                expectedSizeBytes = obj.lng("expectedSizeBytes") ?: 0L,
+                expectedSha256 = expectedSha256,
+                assetDigestSha256 = obj.str("assetDigestSha256"),
+                provenanceName = obj.str("provenanceName") ?: MetadataProvenance.CACHED_OFFICIAL.name,
+                officialApkUrl = officialApkUrl,
+                downloadManagerId = obj.lng("downloadManagerId") ?: -1L,
+                sourceSequence = seq,
+                attemptIndex = obj.intVal("attemptIndex") ?: 0,
+                activeSourceLabel = obj.str("activeSourceLabel").orEmpty(),
+                allowMetered = obj.boolVal("allowMetered") ?: false,
+                externalSubPath = obj.str("externalSubPath"),
+                stagedApkPath = obj.str("stagedApkPath"),
+                stagedVersionCode = obj.lng("stagedVersionCode") ?: 0L,
+                installerSessionId = obj.intVal("installerSessionId") ?: -1,
+                stageName = obj.str("stageName") ?: AppUpdateStage.IDLE.name,
+                downloadedBytes = obj.lng("downloadedBytes") ?: 0L,
+                totalBytes = obj.lng("totalBytes") ?: 0L,
+                verificationSummary = obj.str("verificationSummary"),
+                errorMessage = obj.str("errorMessage"),
+                updatedAtMs = obj.lng("updatedAtMs") ?: System.currentTimeMillis(),
+            )
+        }
+    }
 }
 
 internal class UpdateJobStore(context: Context) {
     private val baseDir: File = File(context.applicationContext.noBackupFilesDir, "updater").apply { mkdirs() }
     private val jobFile: File = File(baseDir, "active_job.json")
-    private val json = Json { ignoreUnknownKeys = true }
 
     @Synchronized
     fun read(): PersistedUpdateJob? {
         if (!jobFile.isFile) return null
         return runCatching {
-            json.decodeFromString<PersistedUpdateJob>(jobFile.readText(Charsets.UTF_8))
+            val obj = Json.parseToJsonElement(jobFile.readText(Charsets.UTF_8)).jsonObject
+            PersistedUpdateJob.fromJsonObject(obj)
         }.getOrNull()
     }
 
     @Synchronized
     fun write(job: PersistedUpdateJob) {
         baseDir.mkdirs()
+        val stamped = job.copy(updatedAtMs = System.currentTimeMillis())
         val tmp = File(baseDir, "active_job.json.tmp")
-        tmp.writeText(json.encodeToString(job.copy(updatedAtMs = System.currentTimeMillis())), Charsets.UTF_8)
+        tmp.writeText(stamped.toJsonObject().toString(), Charsets.UTF_8)
         if (!tmp.renameTo(jobFile)) {
             jobFile.writeText(tmp.readText(Charsets.UTF_8), Charsets.UTF_8)
             tmp.delete()
