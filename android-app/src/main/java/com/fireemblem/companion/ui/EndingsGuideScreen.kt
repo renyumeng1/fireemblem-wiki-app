@@ -260,8 +260,10 @@ internal fun EndingsGuideScreen(
                                     onClick = { selectedCharacter = if (selectedCharacter == name) null else name },
                                     label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     leadingIcon = {
-                                        val image = portraits[name]
-                                        if (image != null) WikiImage(image, "${name}头像", Modifier.size(24.dp), crop = true)
+                                        val image = resolveComparisonAssetPath(portraits[name], com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE)
+                                        if (image != null) {
+                                            ActorAvatar(fullAssetPath = image, displayName = name, tier = ActorAvatarTier.XS, sizeOverride = 24.dp)
+                                        }
                                     },
                                     modifier = Modifier.heightIn(min = 48.dp),
                                 )
@@ -360,7 +362,12 @@ private fun EndingCard(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ending.characterNames.forEach { name ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WikiImage(portraits[name], "${name}头像", Modifier.size(48.dp), crop = true)
+                        ActorAvatar(
+                            fullAssetPath = resolveComparisonAssetPath(portraits[name], com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                            displayName = name,
+                            tier = ActorAvatarTier.MD,
+                            sizeOverride = 48.dp,
+                        )
                         Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -415,7 +422,12 @@ private fun EndingContentDialog(
                             enabled = target != null,
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
-                            WikiImage(portraits[character.name], "${character.name}头像", Modifier.size(28.dp), crop = true)
+                            ActorAvatar(
+                                fullAssetPath = resolveComparisonAssetPath(portraits[character.name], com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                                displayName = character.name,
+                                tier = ActorAvatarTier.XS,
+                                sizeOverride = 28.dp,
+                            )
                             Spacer(Modifier.width(8.dp))
                             Text(character.name + character.epithet?.let { " · $it" }.orEmpty())
                         }

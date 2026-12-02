@@ -235,7 +235,12 @@ internal fun TheaterGuideScreen(repository: WikiRepository?, onBack: () -> Unit,
                         if (characterError != null) TextButton(onClick = { retry++ }) { Text("重试") }
                     }
                 } else Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("theater-character-detail")) {
-                    WikiImage(character?.imageAsset, "${character?.title}头像", Modifier.size(104.dp), crop = true)
+                    ActorAvatar(
+                        fullAssetPath = resolveComparisonAssetPath(character?.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                        displayName = character?.title ?: "角色",
+                        tier = ActorAvatarTier.MD,
+                        sizeOverride = 104.dp,
+                    )
                     val preferences = TheaterGuideQuery.preferences(current.guide, characterId = selectedCharacterId)
                     if (preferences.isEmpty()) Text("暂未收录该角色的剧场偏好与擅长剧目，不代表没有偏好。")
                     preferences.forEach { preference ->
@@ -314,7 +319,12 @@ internal fun TheaterGuideScreen(repository: WikiRepository?, onBack: () -> Unit,
                     items(characterPage!!.entries, key = { it.id }) { entry ->
                         Card(onClick = { focusManager.clearFocus(); selectedCharacterId = entry.id }, modifier = Modifier.fillMaxWidth().testTag("theater-character:${entry.id}")) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                WikiImage(entry.imageAsset, "${entry.title}头像", Modifier.size(84.dp), crop = true)
+                                ActorAvatar(
+                                    fullAssetPath = resolveComparisonAssetPath(entry.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                                    displayName = entry.title,
+                                    tier = ActorAvatarTier.MD,
+                                    sizeOverride = 84.dp,
+                                )
                                 Text(entry.title, style = MaterialTheme.typography.titleMedium)
                                 val preferenceCount = TheaterGuideQuery.preferences(current.guide, characterId = entry.id).size
                                 Text(if (preferenceCount == 0) "偏好未收录" else "$preferenceCount 部已录偏好", style = MaterialTheme.typography.bodySmall)

@@ -337,6 +337,7 @@ internal fun DiningGuideScreen(repository: WikiRepository?, onBack: () -> Unit) 
                                         resolveActors = { refs -> withContext(Dispatchers.IO) { repository.resolveActors(refs) } },
                                         title = "共餐台词实录",
                                         testTagPrefix = "dining-character-quotes",
+                                        defaultExpanded = false,
                                     )
                                 }
                             }
@@ -951,7 +952,12 @@ private fun DiningRecommendationCard(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        WikiImage(member?.imageAsset, member?.title ?: "角色", Modifier.size(38.dp), crop = true)
+                        ActorAvatar(
+                            fullAssetPath = resolveComparisonAssetPath(member?.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                            displayName = member?.title ?: "角色",
+                            tier = ActorAvatarTier.SM,
+                            sizeOverride = 38.dp,
+                        )
                         Text(member?.title.orEmpty(), style = MaterialTheme.typography.labelSmall,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (level == null) MealNotRecordedBadge() else MealPreferenceBadge(level)

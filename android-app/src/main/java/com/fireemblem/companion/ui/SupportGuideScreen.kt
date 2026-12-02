@@ -480,7 +480,12 @@ private fun SupportPersonPortrait(person: SupportPersonSummary, modifier: Modifi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        WikiImage(person.imageAsset, "${person.displayName}头像", Modifier.size(54.dp), crop = true)
+        ActorAvatar(
+            fullAssetPath = resolveComparisonAssetPath(person.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+            displayName = person.displayName,
+            tier = ActorAvatarTier.MD,
+            sizeOverride = 54.dp,
+        )
         Text(
             person.displayName,
             style = MaterialTheme.typography.labelLarge,
@@ -811,7 +816,12 @@ private fun SupportCharacterPickerDialog(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                                 .testTag("support-character-option-${person.sourceName}"),
                         ) {
-                            WikiImage(person.imageAsset, "${person.displayName}头像", Modifier.size(38.dp), crop = true)
+                            ActorAvatar(
+                                fullAssetPath = resolveComparisonAssetPath(person.imageAsset, com.fireemblem.companion.content.ComparisonAssetOrigin.WIKI_RELATIVE),
+                                displayName = person.displayName,
+                                tier = ActorAvatarTier.SM,
+                                sizeOverride = 38.dp,
+                            )
                             Text(person.displayName, Modifier.weight(1f).padding(start = 10.dp))
                         }
                     }

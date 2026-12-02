@@ -229,6 +229,7 @@ internal fun GiftGuideScreen(repository: WikiRepository?, onBack: () -> Unit) {
                                         resolveActors = { refs -> withContext(Dispatchers.IO) { repository.resolveActors(refs) } },
                                         title = "赠礼反应台词实录",
                                         testTagPrefix = "gift-character-quotes",
+                                        defaultExpanded = false,
                                     )
                                 }
                             }

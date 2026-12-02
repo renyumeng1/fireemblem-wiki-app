@@ -150,23 +150,8 @@ internal fun PersonalManager(
         value = withContext(Dispatchers.IO) {
             val refs = linkedMapOf<String, ActorRef>()
             snap.heads().values.flatten().forEach { rev ->
-                rev.payload["wikiId"]?.jsonPrimitive?.content?.takeIf { it.startsWith("characters:") }?.let { wid ->
-                    val ref = ActorRef(
-                        gameId = "fortunes-weave",
-                        canonicalId = wid,
-                        displayName = rev.payload["name"]?.jsonPrimitive?.content.orEmpty(),
-                    )
+                personalRecordActorRefs(rev, buddyNames).forEach { ref ->
                     refs.putIfAbsent(ref.stableCacheKey, ref)
-                }
-                if (rev.kind == PersonalTierList.KIND) {
-                    runCatching { PersonalTierList.decode(rev.payload) }.getOrNull()?.entries?.forEach { entry ->
-                        val ref = ActorRef(
-                            gameId = "fortunes-weave",
-                            canonicalId = entry.characterId,
-                            displayName = entry.characterId,
-                        )
-                        refs.putIfAbsent(ref.stableCacheKey, ref)
-                    }
                 }
             }
             if (refs.isEmpty()) {
@@ -1009,6 +994,43 @@ private fun PersonalRevisionSummary(
     if (states.isNotEmpty()) Text(states.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
 }
 
+private fun personalRecordActorRefs(
+    revision: PersonalRevision,
+    buddyNames: Map<String, String>,
+): List<ActorRef> {
+    if (revision.kind == PersonalTierList.KIND) {
+        val tierList = runCatching { PersonalTierList.decode(revision.payload) }.getOrNull() ?: return emptyList()
+        return tierList.entries.map { entry ->
+            val resolvedName = buddyNames[entry.characterId] ?: entry.characterId
+            ActorRef(
+                gameId = "fortunes-weave",
+                canonicalId = entry.characterId.takeIf { it.startsWith("characters:") },
+                displayName = resolvedName,
+            )
+        }
+    }
+    val wikiId = revision.payload["wikiId"]?.jsonPrimitive?.content?.takeIf { it.startsWith("characters:") }
+    val rawCharId = when (revision.kind) {
+        RouteMergeCharacter.KIND -> revision.payload["characterId"]?.jsonPrimitive?.content
+        SeedWorkbenchRecord.KIND -> runCatching { SeedWorkbenchRecord.decode(revision.payload).characterId }.getOrNull()
+        LevelJournal.KIND -> runCatching { LevelJournal.decode(revision.payload).characterId }.getOrNull()
+        else -> revision.payload["characterId"]?.jsonPrimitive?.content
+    }?.takeIf { it.isNotBlank() }
+    val canonicalCharId = wikiId ?: rawCharId?.takeIf { it.startsWith("characters:") }
+    val explicitName = revision.payload["characterName"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+        ?: revision.payload["name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() && (canonicalCharId != null || it in buddyNames.values) }
+    val buddyName = rawCharId?.let { buddyNames[it] }
+    val displayName = explicitName ?: buddyName.orEmpty()
+    if (canonicalCharId == null && displayName.isBlank()) return emptyList()
+    return listOf(
+        ActorRef(
+            gameId = "fortunes-weave",
+            canonicalId = canonicalCharId,
+            displayName = displayName.ifBlank { canonicalCharId.orEmpty() },
+        ),
+    )
+}
+
 @Composable
 private fun PersonalRecordLeadingAvatar(
     revision: PersonalRevision,
@@ -1016,16 +1038,9 @@ private fun PersonalRecordLeadingAvatar(
     buddyVisuals: BuddyVisuals,
     wikiActors: Map<String, ActorPresentation>,
 ) {
+    val refs = personalRecordActorRefs(revision, buddyNames)
     if (revision.kind == PersonalTierList.KIND) {
-        val tierList = runCatching { PersonalTierList.decode(revision.payload) }.getOrNull()
-        val participants = tierList?.entries?.mapNotNull { entry ->
-            val key = ActorRef(
-                gameId = "fortunes-weave",
-                canonicalId = entry.characterId,
-                displayName = entry.characterId,
-            ).stableCacheKey
-            wikiActors[key]
-        }.orEmpty()
+        val participants = refs.mapNotNull { wikiActors[it.stableCacheKey] }
         MultiActorAvatarCluster(
             participants = participants,
             fallbackIcon = Icons.Outlined.Leaderboard,
@@ -1035,16 +1050,8 @@ private fun PersonalRecordLeadingAvatar(
         return
     }
 
-    val wikiId = revision.payload["wikiId"]?.jsonPrimitive?.content?.takeIf { it.startsWith("characters:") }
-    val wikiPres = wikiId?.let { wid ->
-        val key = ActorRef(
-            gameId = "fortunes-weave",
-            canonicalId = wid,
-            displayName = revision.payload["name"]?.jsonPrimitive?.content.orEmpty(),
-        ).stableCacheKey
-        wikiActors[key]
-    }
-    if (wikiPres != null) {
+    val wikiPres = refs.firstOrNull()?.let { wikiActors[it.stableCacheKey] }
+    if (wikiPres != null && wikiPres.fullAssetPath != null) {
         ActorAvatar(
             presentation = wikiPres,
             tier = ActorAvatarTier.MD,
@@ -1058,13 +1065,15 @@ private fun PersonalRecordLeadingAvatar(
         RouteMergeCharacter.KIND -> revision.payload["characterId"]?.jsonPrimitive?.content
         SeedWorkbenchRecord.KIND -> runCatching { SeedWorkbenchRecord.decode(revision.payload).characterId }.getOrNull()
         LevelJournal.KIND -> runCatching { LevelJournal.decode(revision.payload).characterId }.getOrNull()
-        else -> null
+        else -> revision.payload["characterId"]?.jsonPrimitive?.content
     }
-    val buddyRawAsset = charId?.let { buddyVisuals.image("characters", it) }
+    val buddyLookupId = charId?.takeIf { buddyVisuals.image("characters", it) != null }
+        ?: refs.firstOrNull()?.displayName?.let { name -> buddyNames.entries.firstOrNull { it.value == name }?.key }
+    val buddyRawAsset = buddyLookupId?.let { buddyVisuals.image("characters", it) }
     val buddyFullAsset = buddyRawAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
     if (buddyFullAsset != null) {
-        val label = charId.let { buddyNames[it] }
-            ?: revision.payload["characterName"]?.jsonPrimitive?.content
+        val label = buddyLookupId.let { buddyNames[it] }
+            ?: refs.firstOrNull()?.displayName
             ?: "角色"
         ActorAvatar(
             fullAssetPath = buddyFullAsset,
