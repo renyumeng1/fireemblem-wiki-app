@@ -57,7 +57,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fireemblem.companion.content.CharacterMealGuideData
+import com.fireemblem.companion.content.CharacterReactionQuote
 import com.fireemblem.companion.content.DiningTrioRecord
+import com.fireemblem.companion.content.ReactionQuoteKind
 import com.fireemblem.companion.content.MealPreferenceLevel
 import com.fireemblem.companion.content.MealPreferenceRecord
 import com.fireemblem.companion.content.MealRecommendation
@@ -77,7 +79,11 @@ private enum class DiningMode(val label: String, val categoryId: String) {
 }
 
 private sealed interface DiningDetail {
-    data class Character(val entry: WikiEntry, val data: CharacterMealGuideData) : DiningDetail
+    data class Character(
+        val entry: WikiEntry,
+        val data: CharacterMealGuideData,
+        val reactionQuotes: List<CharacterReactionQuote> = emptyList(),
+    ) : DiningDetail
     data class Meal(val entry: WikiEntry, val preferences: List<MealPreferenceRecord>) : DiningDetail
 }
 
@@ -183,7 +189,11 @@ internal fun DiningGuideScreen(repository: WikiRepository?, onBack: () -> Unit) 
                             ?: return@withContext DiningLoadState.Failed("该角色已不在当前资料版本中，请返回重新选择。")
                         val data = repository.mealPreferencesForCharacter(requestedCharacterId)
                             ?: return@withContext DiningLoadState.Unavailable
-                        DiningLoadState.Ready(detail = DiningDetail.Character(entry, data))
+                        val quotes = runCatching {
+                            repository.reactionQuotesForCharacter(requestedCharacterId)
+                                .filter { it.kind == ReactionQuoteKind.DINING || it.kind == ReactionQuoteKind.DINING_PAIR || it.kind == ReactionQuoteKind.COOKING }
+                        }.getOrDefault(emptyList())
+                        DiningLoadState.Ready(detail = DiningDetail.Character(entry, data, quotes))
                     }
                 } else if (mode == DiningMode.TRIO && requestedCharacters.size == 3) {
                     val loaded = withContext(Dispatchers.IO) {
@@ -319,6 +329,17 @@ internal fun DiningGuideScreen(repository: WikiRepository?, onBack: () -> Unit) 
                     when (val detail = current.detail) {
                         is DiningDetail.Character -> {
                             item(span = { GridItemSpan(maxLineSpan) }) { CharacterMealSummary(detail.entry, detail.data) }
+                            if (detail.reactionQuotes.isNotEmpty() && repository != null) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    ActorQuoteShowcaseCard(
+                                        gameId = "fortunes-weave",
+                                        quotes = detail.reactionQuotes,
+                                        resolveActors = { refs -> withContext(Dispatchers.IO) { repository.resolveActors(refs) } },
+                                        title = "共餐台词实录",
+                                        testTagPrefix = "dining-character-quotes",
+                                    )
+                                }
+                            }
                             if (!detail.data.hasSourceData) {
                                 item(span = { GridItemSpan(maxLineSpan) }) {
                                     DiningMessage(
@@ -629,7 +650,12 @@ private fun DiningEntityCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WikiImage(entry.imageAsset, entry.title, Modifier.size(60.dp), crop = isCharacter)
+            if (isCharacter && entry.imageAsset != null) {
+                val assetPath = if (entry.imageAsset!!.startsWith("wiki/")) entry.imageAsset!! else "wiki/${entry.imageAsset}"
+                ActorAvatar(fullAssetPath = assetPath, displayName = entry.title, tier = ActorAvatarTier.MD, sizeOverride = 60.dp)
+            } else {
+                WikiImage(entry.imageAsset, entry.title, Modifier.size(60.dp), crop = isCharacter)
+            }
             Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             when {
@@ -728,7 +754,8 @@ private fun DiningCharacterSlot(
                     tint = MaterialTheme.colorScheme.primary)
                 Text("选择角色", style = MaterialTheme.typography.labelMedium, maxLines = 1)
             } else {
-                WikiImage(entry.imageAsset, entry.title, Modifier.size(48.dp), crop = true)
+                val slotPath = entry.imageAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
+                ActorAvatar(fullAssetPath = slotPath, displayName = entry.title, tier = ActorAvatarTier.MD, sizeOverride = 48.dp)
                 Text(entry.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -741,7 +768,8 @@ private fun CharacterMealSummary(entry: WikiEntry, data: CharacterMealGuideData)
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                WikiImage(entry.imageAsset, entry.title, Modifier.size(68.dp), crop = true)
+                val assetPath = entry.imageAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
+                ActorAvatar(fullAssetPath = assetPath, displayName = entry.title, tier = ActorAvatarTier.MD, sizeOverride = 68.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(entry.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("${data.preferences.size} 项明确记录", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -783,7 +811,12 @@ private fun MealPreferenceCard(preference: MealPreferenceRecord, showingCharacte
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WikiImage(image, title, Modifier.size(56.dp), crop = showingCharacter)
+            if (showingCharacter && image != null) {
+                val assetPath = if (image.startsWith("wiki/")) image else "wiki/$image"
+                ActorAvatar(fullAssetPath = assetPath, displayName = title, tier = ActorAvatarTier.MD, sizeOverride = 56.dp)
+            } else {
+                WikiImage(image, title, Modifier.size(56.dp), crop = showingCharacter)
+            }
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             MealPreferenceBadge(preference.level)

@@ -50,8 +50,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fireemblem.companion.content.CharacterGiftGuideData
+import com.fireemblem.companion.content.CharacterReactionQuote
 import com.fireemblem.companion.content.GiftPreferenceLevel
 import com.fireemblem.companion.content.GiftPreferenceRecord
+import com.fireemblem.companion.content.ReactionQuoteKind
 import com.fireemblem.companion.content.WikiEntry
 import com.fireemblem.companion.content.WikiEntryPage
 import com.fireemblem.companion.content.WikiPageRequest
@@ -66,7 +68,11 @@ private enum class GiftLookupMode(val label: String, val categoryId: String) {
 }
 
 private sealed interface GiftGuideDetail {
-    data class Character(val entry: WikiEntry, val data: CharacterGiftGuideData) : GiftGuideDetail
+    data class Character(
+        val entry: WikiEntry,
+        val data: CharacterGiftGuideData,
+        val reactionQuotes: List<CharacterReactionQuote> = emptyList(),
+    ) : GiftGuideDetail
     data class Gift(val entry: WikiEntry, val preferences: List<GiftPreferenceRecord>) : GiftGuideDetail
 }
 
@@ -139,7 +145,11 @@ internal fun GiftGuideScreen(repository: WikiRepository?, onBack: () -> Unit) {
                             ?: return@withContext GiftGuideLoadState.Failed("该角色已不在当前资料版本中，请返回重新选择。")
                         val data = repository.giftPreferencesForCharacter(requestedCharacterId)
                             ?: return@withContext GiftGuideLoadState.Unavailable
-                        GiftGuideLoadState.Ready(detail = GiftGuideDetail.Character(entry, data))
+                        val quotes = runCatching {
+                            repository.reactionQuotesForCharacter(requestedCharacterId)
+                                .filter { it.kind == ReactionQuoteKind.GIFT || it.kind == ReactionQuoteKind.LOST_ITEM }
+                        }.getOrDefault(emptyList())
+                        GiftGuideLoadState.Ready(detail = GiftGuideDetail.Character(entry, data, quotes))
                     } else {
                         val page = repository.page(
                             WikiPageRequest(
@@ -210,6 +220,17 @@ internal fun GiftGuideScreen(repository: WikiRepository?, onBack: () -> Unit) {
                         is GiftGuideDetail.Character -> {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 CharacterGiftSummary(detail.entry, detail.data)
+                            }
+                            if (detail.reactionQuotes.isNotEmpty() && repository != null) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    ActorQuoteShowcaseCard(
+                                        gameId = "fortunes-weave",
+                                        quotes = detail.reactionQuotes,
+                                        resolveActors = { refs -> withContext(Dispatchers.IO) { repository.resolveActors(refs) } },
+                                        title = "赠礼反应台词实录",
+                                        testTagPrefix = "gift-character-quotes",
+                                    )
+                                }
                             }
                             if (!detail.data.hasSourceData) {
                                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -407,7 +428,12 @@ private fun GiftEntityCard(entry: WikiEntry, mode: GiftLookupMode, onClick: () -
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WikiImage(entry.imageAsset, entry.title, Modifier.size(58.dp), crop = mode == GiftLookupMode.CHARACTER)
+            if (mode == GiftLookupMode.CHARACTER && entry.imageAsset != null) {
+                val assetPath = if (entry.imageAsset!!.startsWith("wiki/")) entry.imageAsset!! else "wiki/${entry.imageAsset}"
+                ActorAvatar(fullAssetPath = assetPath, displayName = entry.title, tier = ActorAvatarTier.MD, sizeOverride = 58.dp)
+            } else {
+                WikiImage(entry.imageAsset, entry.title, Modifier.size(58.dp), crop = mode == GiftLookupMode.CHARACTER)
+            }
             Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (entry.subtitle.isNotBlank()) {
@@ -423,7 +449,8 @@ private fun CharacterGiftSummary(entry: WikiEntry, data: CharacterGiftGuideData)
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                WikiImage(entry.imageAsset, entry.title, Modifier.size(68.dp), crop = true)
+                val assetPath = entry.imageAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
+                ActorAvatar(fullAssetPath = assetPath, displayName = entry.title, tier = ActorAvatarTier.MD, sizeOverride = 68.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(entry.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("角色礼物偏好", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -480,7 +507,12 @@ private fun GiftPreferenceCard(preference: GiftPreferenceRecord, showingCharacte
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WikiImage(image, title, Modifier.size(52.dp), crop = showingCharacter)
+            if (showingCharacter && image != null) {
+                val assetPath = if (image.startsWith("wiki/")) image else "wiki/$image"
+                ActorAvatar(fullAssetPath = assetPath, displayName = title, tier = ActorAvatarTier.MD, sizeOverride = 52.dp)
+            } else {
+                WikiImage(image, title, Modifier.size(52.dp), crop = showingCharacter)
+            }
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             GiftLevelBadge(preference.level)

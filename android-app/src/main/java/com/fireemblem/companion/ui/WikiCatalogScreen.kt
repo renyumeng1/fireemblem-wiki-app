@@ -93,11 +93,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fireemblem.companion.content.ActorPresentation
+import com.fireemblem.companion.content.ActorRef
 import com.fireemblem.companion.content.BirdDialogueRecord
 import com.fireemblem.companion.content.BirdDialogueRequest
 import com.fireemblem.companion.content.CharacterDetailLayoutEngine
 import com.fireemblem.companion.content.CharacterGiftGuideData
 import com.fireemblem.companion.content.CharacterMealGuideData
+import com.fireemblem.companion.content.CharacterReactionQuote
 import com.fireemblem.companion.content.CharacterRouteSummary
 import com.fireemblem.companion.content.CompanionGame
 import com.fireemblem.companion.content.GiftPreferenceLevel
@@ -207,6 +210,7 @@ private data class WikiCharacterExtras(
     val supports: List<SupportPairSummary> = emptyList(),
     val birds: List<BirdDialogueRecord> = emptyList(),
     val routeSummaries: List<CharacterRouteSummary> = emptyList(),
+    val reactionQuotes: List<CharacterReactionQuote> = emptyList(),
 )
 
 private sealed interface WikiQueryState {
@@ -312,6 +316,9 @@ internal fun WikiCatalogPane(
                             }.getOrDefault(emptyList()),
                             routeSummaries = runCatching {
                                 request.repository.characterRoutes(request.entryId)
+                            }.getOrDefault(emptyList()),
+                            reactionQuotes = runCatching {
+                                request.repository.reactionQuotesForCharacter(request.entryId)
                             }.getOrDefault(emptyList()),
                         )
                     } else WikiCharacterExtras()
@@ -620,7 +627,15 @@ private fun WikiEntryCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (entry.imageAsset != null) {
+            if (entry.imageAsset != null && catId == "characters") {
+                val assetPath = if (entry.imageAsset!!.startsWith("wiki/")) entry.imageAsset!! else "wiki/${entry.imageAsset}"
+                ActorAvatar(
+                    fullAssetPath = assetPath,
+                    displayName = entry.title,
+                    tier = ActorAvatarTier.MD,
+                    sizeOverride = 60.dp,
+                )
+            } else if (entry.imageAsset != null) {
                 WikiImage(entry.imageAsset, entry.title, Modifier.size(width = 62.dp, height = 74.dp), crop = false)
             } else {
                 WikiSemanticCategoryTile(catId, catLabel, Modifier.size(56.dp))
@@ -835,7 +850,8 @@ private fun WikiEntryDetail(
     val hasSocialExtras = categoryId == "characters" && (
         characterExtras.supports.isNotEmpty() ||
             characterExtras.gifts?.preferences?.isNotEmpty() == true ||
-            characterExtras.meals?.preferences?.isNotEmpty() == true
+            characterExtras.meals?.preferences?.isNotEmpty() == true ||
+            characterExtras.reactionQuotes.isNotEmpty()
         )
     val hasBirdOrEndingExtras = categoryId == "characters" && (characterExtras.birds.isNotEmpty() || endingLinks.isNotEmpty())
     val layoutSettings = rememberCharacterDetailLayoutSettings(CompanionGame.FORTUNES_WEAVE.id)
@@ -1003,7 +1019,7 @@ private fun WikiEntryDetail(
         }
         val socialCardOrder = CharacterDetailLayoutEngine.resolveSectionKeys(
             tabKey = "social",
-            availableKeys = listOf("gifts", "meals", "supports"),
+            availableKeys = listOf("gifts", "meals", "quotes", "supports"),
             config = layoutSettings.config,
         )
         val storiesCardOrder = CharacterDetailLayoutEngine.resolveSectionKeys(
@@ -1160,7 +1176,8 @@ private fun WikiEntryDetail(
                 "social" -> if (showSocial) {
                     val socialCount = characterExtras.supports.size +
                         (characterExtras.gifts?.preferences?.size ?: 0) +
-                        (characterExtras.meals?.preferences?.size ?: 0)
+                        (characterExtras.meals?.preferences?.size ?: 0) +
+                        characterExtras.reactionQuotes.size
                     CollapsibleEditorialCard(
                         title = "好感与支援（礼物·餐饮·支援）",
                         expanded = socialExpanded,
@@ -1179,6 +1196,7 @@ private fun WikiEntryDetail(
                             supportsExpanded = supportsExpanded,
                             onToggleSupports = { supportsExpanded = !supportsExpanded },
                             orderFocusRequester = socialOrderFocus,
+                            resolveActors = { refs -> withContext(Dispatchers.IO) { repository.resolveActors(refs) } },
                             onOpenEntry = onOpenEntry,
                             onOpenSupportPair = { activeSupportPair = it },
                         )
@@ -1194,6 +1212,8 @@ private fun WikiEntryDetail(
                         headerTag = "wiki-collapse-stories",
                     ) {
                         WikiCharacterBirdAndEndingsSection(
+                            actorName = entry.title,
+                            actorImageAsset = entry.imageAsset,
                             birds = characterExtras.birds,
                             endings = endingLinks,
                             sectionOrder = storiesCardOrder,
@@ -2237,6 +2257,7 @@ private fun WikiCharacterSocialSection(
     supportsExpanded: Boolean,
     onToggleSupports: () -> Unit,
     orderFocusRequester: BringIntoViewRequester,
+    resolveActors: suspend (List<ActorRef>) -> Map<String, ActorPresentation>,
     onOpenEntry: (String) -> Unit,
     onOpenSupportPair: (SupportPairSummary) -> Unit,
 ) {
@@ -2249,6 +2270,7 @@ private fun WikiCharacterSocialSection(
         when (cardKey) {
             "gifts" -> giftPrefs.isNotEmpty()
             "meals" -> mealPrefs.isNotEmpty()
+            "quotes" -> extras.reactionQuotes.isNotEmpty()
             "supports" -> extras.supports.isNotEmpty()
             else -> false
         }
@@ -2313,6 +2335,16 @@ private fun WikiCharacterSocialSection(
                         }
                     }
                 }
+                "quotes" -> if (extras.reactionQuotes.isNotEmpty()) {
+                    ActorQuoteShowcaseCard(
+                        gameId = "fortunes-weave",
+                        quotes = extras.reactionQuotes,
+                        resolveActors = resolveActors,
+                        title = "料理与赠礼实录台词",
+                        modifier = orderFocusModifier,
+                        testTagPrefix = "wiki-character-actor-quotes",
+                    )
+                }
                 "supports" -> if (extras.supports.isNotEmpty()) {
                     WikiCharacterSocialCard(
                         title = "支援对象",
@@ -2351,7 +2383,15 @@ private fun WikiCharacterSocialSection(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 ) {
-                                                    WikiImage(partner.imageAsset, partner.displayName, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)), crop = true)
+                                                    val partnerImgPath = partner.imageAsset?.let { p ->
+                                                        if (p.startsWith("wiki/")) p else "wiki/$p"
+                                                    }
+                                                    ActorAvatar(
+                                                        fullAssetPath = partnerImgPath,
+                                                        displayName = partner.displayName,
+                                                        tier = ActorAvatarTier.SM,
+                                                        sizeOverride = 40.dp,
+                                                    )
                                                     Column(Modifier.weight(1f)) {
                                                         Text(partner.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                         val meta = buildList {
@@ -2399,11 +2439,15 @@ private fun WikiCharacterSocialCard(
 
 @Composable
 private fun WikiCharacterBirdAndEndingsSection(
+    actorName: String,
+    actorImageAsset: String?,
     birds: List<BirdDialogueRecord>,
     endings: List<WikiLink>,
     sectionOrder: List<String>,
     onOpenEntry: (String) -> Unit,
 ) {
+    val birdPalette = rememberGameDialoguePalette("fortunes-weave")
+    val actorAssetPath = actorImageAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         sectionOrder.forEach { cardKey ->
             when (cardKey) {
@@ -2416,14 +2460,32 @@ private fun WikiCharacterBirdAndEndingsSection(
                                 Text("逗鸟问答", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                                 EditorialBadge(text = "${birds.size} 条")
                             }
-                            shown.forEach { b ->
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth(),
+                            shown.forEachIndexed { idx, b ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.Top,
                                 ) {
-                                    Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Text(b.translatedPrompt, style = MaterialTheme.typography.bodyMedium)
+                                    ActorAvatar(
+                                        fullAssetPath = b.characterImageAsset?.let { if (it.startsWith("wiki/")) it else "wiki/$it" } ?: actorAssetPath,
+                                        displayName = b.characterName.ifBlank { actorName },
+                                        tier = ActorAvatarTier.SM,
+                                    )
+                                    GameStyleDialogueFrame(
+                                        palette = birdPalette,
+                                        speakerLabel = b.characterName.ifBlank { actorName },
+                                        useAltSurface = idx % 2 == 1,
+                                        badges = listOfNotNull(
+                                            b.characterGroup?.takeIf { it.isNotBlank() },
+                                            if (b.markedCorrected) "已校订" else null,
+                                        ),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text(
+                                            b.translatedPrompt,
+                                            style = gameDialogueBodyStyle(MaterialTheme.typography.bodyMedium),
+                                            color = birdPalette.textPrimary,
+                                        )
                                         EditorialBadge(
                                             text = "推荐反应：${b.recommendedReaction}",
                                             containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -2501,8 +2563,13 @@ internal fun WikiImage(path: String?, description: String, modifier: Modifier, c
     val currentState = imageState.takeIf { it.path == path }
     val bitmap = currentState?.bitmap
     if (bitmap != null) {
-        Image(bitmap = bitmap, contentDescription = description, modifier = modifier,
-            contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
+        Image(
+            bitmap = bitmap,
+            contentDescription = description,
+            modifier = modifier,
+            contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
+            alignment = if (crop) ActorHeadBiasedAlignment else Alignment.Center,
+        )
     } else {
         val fallbackLabel = when {
             path == null -> "暂无图片"

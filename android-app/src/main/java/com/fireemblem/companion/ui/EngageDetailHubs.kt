@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fireemblem.companion.content.CharacterReactionQuote
 import com.fireemblem.companion.content.CompanionGame
 import com.fireemblem.companion.content.GamePackBondRingData
 import com.fireemblem.companion.content.GamePackChapterGuideData
@@ -57,9 +59,13 @@ import com.fireemblem.companion.content.GamePackEntryDetail
 import com.fireemblem.companion.content.GamePackInvestmentData
 import com.fireemblem.companion.content.GamePackMealData
 import com.fireemblem.companion.content.GamePackProficiencyData
+import com.fireemblem.companion.content.GamePackRepository
 import com.fireemblem.companion.content.GamePackSocialMatrixData
+import com.fireemblem.companion.content.ReactionQuoteKind
 import com.fireemblem.companion.content.StatRatingTier
 import com.fireemblem.companion.ui.theme.tabularNumbers
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun GamePackEmblemWikiHub(
@@ -1008,6 +1014,7 @@ internal fun GamePackChapterGuideHub(
 internal fun GamePackMealHub(
     detail: GamePackEntryDetail,
     meal: GamePackMealData,
+    repository: GamePackRepository? = null,
     onOpenEntry: (String) -> Unit,
     onCloseEntry: () -> Unit,
     backLabel: String,
@@ -1018,6 +1025,22 @@ internal fun GamePackMealHub(
     val lowPal = statTierPalette(StatRatingTier.LOW)
     var dishQuery by rememberSaveable(detail.summary.id) { mutableStateOf("") }
     var showAllLiked by rememberSaveable(detail.summary.id) { mutableStateOf(false) }
+    val chefQuotes by produceState<List<CharacterReactionQuote>>(
+        initialValue = emptyList(),
+        repository,
+        meal.characterEntryId,
+    ) {
+        val cid = meal.characterEntryId
+        value = if (repository != null && cid != null) {
+            withContext(Dispatchers.IO) {
+                repository.reactionQuotesForCharacter(cid).filter {
+                    it.kind == ReactionQuoteKind.DINING || it.kind == ReactionQuoteKind.COOKING
+                }
+            }
+        } else {
+            emptyList()
+        }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxHeight().padding(horizontal = 16.dp).testTag("meal-guide-hub"),
@@ -1092,7 +1115,12 @@ internal fun GamePackMealHub(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            chef.imageAsset?.let { p -> GamePackAssetImage(p, chef.name, Modifier.size(26.dp)) }
+                                            ActorAvatar(
+                                                fullAssetPath = chef.imageAsset,
+                                                displayName = chef.name,
+                                                tier = ActorAvatarTier.XS,
+                                                sizeOverride = 28.dp,
+                                            )
                                             Text(chef.name, style = MaterialTheme.typography.labelLarge)
                                         }
                                     }
@@ -1112,7 +1140,7 @@ internal fun GamePackMealHub(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val imgPath = meal.characterImageAsset ?: detail.summary.imageAsset
-                        imgPath?.let { FramedGamePackImage(it, meal.name, size = 84.dp) }
+                        ActorAvatar(fullAssetPath = imgPath, displayName = meal.name, tier = ActorAvatarTier.MD, sizeOverride = 84.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(meal.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                             Text("第 3 章解锁索拉涅尔咖啡厅后可担任当值主厨。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1260,6 +1288,18 @@ internal fun GamePackMealHub(
                             }
                         }
                     }
+                }
+            }
+
+            if (chefQuotes.isNotEmpty() && repository != null) {
+                item {
+                    ActorQuoteShowcaseCard(
+                        gameId = "engage",
+                        quotes = chefQuotes,
+                        resolveActors = { refs -> withContext(Dispatchers.IO) { repository.resolveActors(refs) } },
+                        title = "料理与咖啡厅台词实录",
+                        testTagPrefix = "engage-chef-quotes",
+                    )
                 }
             }
         }
@@ -1505,6 +1545,7 @@ internal fun GamePackProficiencyCard(
 internal fun GamePackSocialMatrixHub(
     detail: GamePackEntryDetail,
     social: GamePackSocialMatrixData,
+    repository: GamePackRepository? = null,
     onOpenEntry: (String) -> Unit,
     onCloseEntry: () -> Unit,
     backLabel: String,
@@ -1512,6 +1553,21 @@ internal fun GamePackSocialMatrixHub(
 ) {
     val highPal = statTierPalette(StatRatingTier.HIGH)
     val lowPal = statTierPalette(StatRatingTier.LOW)
+    val socialQuotes by produceState<List<CharacterReactionQuote>>(
+        initialValue = emptyList(),
+        repository,
+        social.characterEntryId,
+        social.kind,
+    ) {
+        val cid = social.characterEntryId
+        value = if (repository != null && cid != null && social.kind == "gifts") {
+            withContext(Dispatchers.IO) {
+                repository.reactionQuotesForCharacter(cid).filter { it.kind == ReactionQuoteKind.GIFT }
+            }
+        } else {
+            emptyList()
+        }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxHeight().padding(horizontal = 16.dp).testTag("social-matrix-hub"),
@@ -1531,7 +1587,12 @@ internal fun GamePackSocialMatrixHub(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    detail.summary.imageAsset?.let { FramedGamePackImage(it, social.characterName, size = 84.dp) }
+                    ActorAvatar(
+                        fullAssetPath = detail.summary.imageAsset,
+                        displayName = social.characterName,
+                        tier = ActorAvatarTier.MD,
+                        sizeOverride = 84.dp,
+                    )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             "${social.characterName} · ${if (social.kind == "gifts") "索拉涅尔赠礼偏好" else "支援补正与对象"}",
@@ -1581,6 +1642,17 @@ internal fun GamePackSocialMatrixHub(
                     }
                 }
             }
+            if (socialQuotes.isNotEmpty() && repository != null) {
+                item {
+                    ActorQuoteShowcaseCard(
+                        gameId = "engage",
+                        quotes = socialQuotes,
+                        resolveActors = { refs -> withContext(Dispatchers.IO) { repository.resolveActors(refs) } },
+                        title = "赠礼台词实录",
+                        testTagPrefix = "engage-gift-quotes",
+                    )
+                }
+            }
         } else {
             if (social.supportTiers.isNotEmpty()) {
                 item {
@@ -1617,7 +1689,12 @@ internal fun GamePackSocialMatrixHub(
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     ) {
                                         Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            p.imageAsset?.let { path -> GamePackAssetImage(path, p.name, Modifier.size(26.dp)) }
+                                            ActorAvatar(
+                                                fullAssetPath = p.imageAsset,
+                                                displayName = p.name,
+                                                tier = ActorAvatarTier.XS,
+                                                sizeOverride = 28.dp,
+                                            )
                                             Text(p.name, style = MaterialTheme.typography.labelLarge)
                                         }
                                     }

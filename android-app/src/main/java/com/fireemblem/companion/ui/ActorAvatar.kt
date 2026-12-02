@@ -29,7 +29,9 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -340,5 +342,72 @@ internal fun resolveComparisonAssetPath(rawPath: String?, origin: ComparisonAsse
     return when (origin) {
         ComparisonAssetOrigin.WIKI_RELATIVE -> if (clean.startsWith("wiki/")) clean else "wiki/$clean"
         ComparisonAssetOrigin.FULL_ASSET_PATH -> clean
+    }
+}
+
+/**
+ * Uniform multi-actor badge for collections such as personal tier lists:
+ * renders up to 3 overlapping XS participant avatars plus an explicit +N badge,
+ * or falls back cleanly to a record-type icon when no participants exist.
+ */
+@Composable
+internal fun MultiActorAvatarCluster(
+    participants: List<ActorPresentation>,
+    fallbackIcon: ImageVector,
+    modifier: Modifier = Modifier,
+    fallbackDescription: String = "多角色列表",
+    testTag: String? = null,
+) {
+    val taggedModifier = modifier.let { m -> if (testTag != null) m.testTag(testTag) else m }
+    if (participants.isEmpty()) {
+        Surface(
+            modifier = taggedModifier.size(34.dp),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = fallbackIcon,
+                    contentDescription = fallbackDescription,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        return
+    }
+    val preview = participants.take(3)
+    val overflow = (participants.size - preview.size).coerceAtLeast(0)
+    Row(
+        modifier = taggedModifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy((-6).dp),
+    ) {
+        preview.forEachIndexed { idx, actor ->
+            ActorAvatar(
+                presentation = actor,
+                tier = ActorAvatarTier.XS,
+                borderColor = MaterialTheme.colorScheme.surface,
+                borderWidth = 1.5.dp,
+                modifier = Modifier.zIndex((preview.size - idx).toFloat()),
+            )
+        }
+        if (overflow > 0) {
+            Surface(
+                modifier = Modifier.zIndex(0f).padding(start = 8.dp),
+                shape = RoundedCornerShape(100.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface),
+            ) {
+                Text(
+                    text = "+$overflow",
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
     }
 }
