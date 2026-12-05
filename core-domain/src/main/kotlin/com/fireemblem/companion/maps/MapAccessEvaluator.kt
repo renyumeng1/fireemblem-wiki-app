@@ -34,6 +34,9 @@ data class MapStationEdge(
     val fare: Int,
     val fromTitle: String,
     val toTitle: String,
+    val cycle: Int = 1,
+    val advisoryNote: String? = null,
+    val isConfirmed: Boolean = true,
 )
 
 data class MapStationAvailability(
@@ -57,6 +60,7 @@ data class MapAccessResult(
     val reasonsByPinId: Map<String, List<String>>,
     val stationAvailability: List<MapStationAvailability>,
     val usableStationEdges: List<MapStationEdge>,
+    val expressStationEdges: List<MapStationEdge> = usableStationEdges,
 )
 
 object MapAccessEvaluator {
@@ -161,10 +165,19 @@ object MapAccessEvaluator {
         val directBlockedPins = blockedPins.toSet()
         val stationAvailability = mutableListOf<MapStationAvailability>()
         val usableStations = mutableListOf<MapStationEdge>()
+        val expressStations = mutableListOf<MapStationEdge>()
         for (st in input.stations) {
             val fromPt = (st.fromPointId?.let { id -> input.points.firstOrNull { it.id == id } }) ?: pointsByPlace[st.fromPlace]
             val toPt = (st.toPointId?.let { id -> input.points.firstOrNull { it.id == id } }) ?: pointsByPlace[st.toPlace]
             if (fromPt == null || toPt == null) continue
+            val hardBlocked = fromPt.id in directBlockedPins ||
+                toPt.id in directBlockedPins ||
+                (input.chapter.id == "kai" && st.kaiForbidden)
+            val questIncomplete = input.chapter.id == "kai" &&
+                !st.questId.isNullOrBlank() &&
+                st.questId !in input.journey.completedQuestIds
+            val stationConfirmed = st.id in input.journey.confirmedStationIds
+
             val stReasons = mutableListOf<String>()
             if (fromPt.id in directBlockedPins || toPt.id in directBlockedPins) {
                 stReasons.add("起讫站受当前通行条件限制")
@@ -172,19 +185,42 @@ object MapAccessEvaluator {
             if (input.chapter.id == "kai" && st.kaiForbidden) {
                 stReasons.add("凯伊篇禁用")
             }
-            if (input.chapter.id == "kai" && !st.questId.isNullOrBlank() && st.questId !in input.journey.completedQuestIds) {
-                stReasons.add("关联任务尚未登记完成")
+            if (questIncomplete) {
+                val qTitle = input.questsById[st.questId]?.name ?: st.questId
+                stReasons.add("关联任务尚未登记完成：$qTitle")
             }
-            if (st.id !in input.journey.confirmedStationIds) {
+            if (!stationConfirmed) {
                 stReasons.add("尚未确认本篇班次可用")
             }
             stationAvailability.add(MapStationAvailability(st, fromPt, toPt, stReasons))
+
+            val fNode = fromPt.node
+            val tNode = toPt.node
+            if (fNode == null || tNode == null || fNode in blockedNodes || tNode in blockedNodes) continue
+
             if (stReasons.isEmpty()) {
-                val fNode = fromPt.node
-                val tNode = toPt.node
-                if (fNode != null && tNode != null && fNode !in blockedNodes && tNode !in blockedNodes) {
-                    usableStations.add(MapStationEdge(st.id, fNode, tNode, st.fare, fromPt.title, toPt.title))
+                val edge = MapStationEdge(st.id, fNode, tNode, st.fare, fromPt.title, toPt.title, cycle = st.cycle, isConfirmed = true)
+                usableStations.add(edge)
+                expressStations.add(edge)
+            } else if (!hardBlocked && !input.strictMode) {
+                val note = when {
+                    questIncomplete -> "需完成「${input.questsById[st.questId]?.name ?: st.questId}」"
+                    !stationConfirmed -> "建议确认本篇共乘班次已开放"
+                    else -> null
                 }
+                expressStations.add(
+                    MapStationEdge(
+                        stationId = st.id,
+                        fromNode = fNode,
+                        toNode = tNode,
+                        fare = st.fare,
+                        fromTitle = fromPt.title,
+                        toTitle = toPt.title,
+                        cycle = st.cycle,
+                        advisoryNote = note,
+                        isConfirmed = stationConfirmed,
+                    ),
+                )
             }
         }
 
@@ -239,6 +275,7 @@ object MapAccessEvaluator {
             reasonsByPinId = reasons,
             stationAvailability = stationAvailability,
             usableStationEdges = usableStations,
+            expressStationEdges = expressStations,
         )
     }
 

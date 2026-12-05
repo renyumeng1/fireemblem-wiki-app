@@ -217,4 +217,199 @@ class MapOverhaulDomainTest {
         assertEquals(1, readRoutes.size)
         assertEquals(listOf("m1", "m2"), readRoutes.single().materialIds)
     }
+
+    @Test
+    fun expressCarriageModeOptimizesMinimumTurnsWithinGoldBudget() {
+        // chapter: cellPixels=10, cellsPerTurn=3 -> 30 px per turn
+        // Walk path: 0 -> 1 (60px, 2t) -> 2 (30px, 1t) -> 3 (120px, 4t) -> 4 (30px, 1t)
+        // Station S1: 0 -> 2 (fare 200G, saves 1 turn vs walking 60+30=90px->3t vs 60->2t? wait 0->1->2 saves 2t vs 0->2; better test:)
+        // Better distinct test:
+        // Start=0. Target A only at node 1 (far=90px, 3t walk) OR node 3?
+        // Let's build explicit 2-hop budget competition:
+        // Walk: 0 --(60px = 2t)--> 1 [Mat A]; 1 --(150px = 5t)--> 2 [Mat B]
+        // Station S1: 0 -> 1 (fare 200G, direct 0 walk turns, saves 2 turns!)
+        // Station S2: 1 -> 2 (fare 300G, direct 0 walk turns, saves 5 turns!)
+        val points = listOf(
+            pt("kai|s", 0, "拠点"),
+            pt("kai|a", 1, "野菜"),
+            pt("kai|b", 2, "鉱石"),
+        ).associateBy { it.id }
+        val roads = listOf(
+            MapRoadRule(0, 0, 1, 60.0, 0, directed = false, shapeId = 0),
+            MapRoadRule(1, 1, 2, 150.0, 0, directed = false, shapeId = 1),
+        )
+        val stationEdges = listOf(
+            MapStationEdge("S_SHORT", 0, 1, 200, "起点", "甲"),
+            MapStationEdge("S_LONG", 1, 2, 300, "甲", "乙"),
+        )
+        val targets = listOf(
+            MapCollectionTarget("mA", "甲矿", listOf("kai|a")),
+            MapCollectionTarget("mB", "乙矿", listOf("kai|b")),
+        )
+
+        // With 300G budget: skip S_SHORT (200G), spend 300G on S_LONG -> 2 turns + 0 turns = 2 turns (vs walk 7 turns!)
+        val budget300 = MapCollectionPlanner.planCollection(
+            chapter = sampleChapter(),
+            nodeCount = 3,
+            pointsById = points,
+            roads = roads,
+            targets = targets,
+            startNode = 0,
+            startTitle = "起点",
+            stationEdges = stationEdges,
+            options = MapPlanningOptions(CarriageUseMode.AUTO, goldBudget = 300),
+        )
+        assertEquals(2, budget300.totalTurns)
+        assertEquals(300, budget300.totalFare)
+        assertEquals(1, budget300.carriageRideCount)
+        assertEquals(7, budget300.walkOnlyTurns)
+        assertEquals(0, budget300.unlimitedCarriageTurns)
+        assertEquals(500, budget300.unlimitedCarriageFare)
+
+        // With 100G budget: cannot afford any carriage -> 7 turns walk
+        val budget100 = MapCollectionPlanner.planCollection(
+            chapter = sampleChapter(),
+            nodeCount = 3,
+            pointsById = points,
+            roads = roads,
+            targets = targets,
+            startNode = 0,
+            startTitle = "起点",
+            stationEdges = stationEdges,
+            options = MapPlanningOptions(CarriageUseMode.AUTO, goldBudget = 100),
+        )
+        assertEquals(7, budget100.totalTurns)
+        assertEquals(0, budget100.totalFare)
+        assertEquals(0, budget100.carriageRideCount)
+
+        // With cycle turns enabled (+1 turn per ride): S_SHORT saves 1 turn (2 -> 1), S_LONG saves 4 turns (5 -> 1)
+        val cycleCounted = MapCollectionPlanner.planCollection(
+            chapter = sampleChapter(),
+            nodeCount = 3,
+            pointsById = points,
+            roads = roads,
+            targets = targets,
+            startNode = 0,
+            startTitle = "起点",
+            stationEdges = stationEdges,
+            options = MapPlanningOptions(CarriageUseMode.AUTO, goldBudget = null, carriageTurnsPerRide = 1),
+        )
+        assertEquals(2, cycleCounted.totalTurns)
+        assertEquals(500, cycleCounted.totalFare)
+    }
+
+    @Test
+    fun turnPlannerSwitchesCandidateSpotAndSkipsUnnecessaryFareOnSameTurnWalk() {
+        // Material A is available at:
+        // - node 1 (reachable via 2 turns walk from start, nowhere near B)
+        // - node 4 (right next to station destination 3: 10px = 1 turn)
+        // Material B is also near node 4 (node 5, 10px from 4 -> combined with 3->4->5!).
+        // Also node 6 is 10px (1 turn) from 0, with a redundant 100G station 0->6 (0 px) that yields same 1 turn? No, 0px=0t < 1t.
+        // Instead test 20px (1 turn walk) + station 0->6 (fare 100) + carriageTurnsPerRide=1 (1 turn): must pick 0G walk!
+        val points = listOf(
+            pt("kai|start", 0, "拠点"),
+            pt("kai|far_solo", 1, "野菜"),
+            pt("kai|st_in", 2, "駅"),
+            pt("kai|st_out", 3, "駅"),
+            pt("kai|hub_a", 4, "野菜"),
+            pt("kai|hub_b", 5, "鉱石"),
+            pt("kai|near", 6, "魚"),
+        ).associateBy { it.id }
+
+        val roads = listOf(
+            MapRoadRule(0, 0, 1, 60.0, 0, directed = false, shapeId = 0),    // 2 turns
+            MapRoadRule(1, 0, 2, 10.0, 0, directed = false, shapeId = 1),    // to station (1 cell)
+            MapRoadRule(2, 3, 4, 10.0, 0, directed = false, shapeId = 2),    // 1 cell after station
+            MapRoadRule(3, 4, 5, 10.0, 0, directed = false, shapeId = 3),    // +1 turn to hub_b
+            MapRoadRule(4, 1, 4, 240.0, 0, directed = false, shapeId = 4),   // 8 turns long walk
+            MapRoadRule(5, 0, 6, 20.0, 0, directed = false, shapeId = 5),    // 2 cells = 1 turn walk
+        )
+        val stationEdges = listOf(
+            MapStationEdge("S_HUB", 2, 3, 250, "东站", "西站"),
+            MapStationEdge("S_WASTE", 0, 6, 100, "起点", "近点", cycle = 1),
+        )
+
+        // Direct A->B to node 6 when cycle turn = 1: walk = 1 turn 0G beats carriage = 1 turn 100G!
+        val directNear = MapCollectionPlanner.planRoute(
+            chapter = sampleChapter(),
+            nodeCount = 7,
+            roads = roads,
+            startPoint = points.getValue("kai|start"),
+            endPoint = points.getValue("kai|near"),
+            stationEdges = stationEdges,
+            options = MapPlanningOptions(CarriageUseMode.AUTO, carriageTurnsPerRide = 1),
+        )!!
+        assertEquals(1, directNear.totalTurns)
+        assertEquals(0, directNear.totalFare)
+
+        // Collection for [Mat A (node 1 or 4), Mat B (node 5)]: must choose hub_a(4) via carriage + hub_b(5) = 2 turns instead of visiting far_solo(1)!
+        val collection = MapCollectionPlanner.planCollection(
+            chapter = sampleChapter(),
+            nodeCount = 7,
+            pointsById = points,
+            roads = roads,
+            targets = listOf(
+                MapCollectionTarget("mA", "麦子", listOf("kai|far_solo", "kai|hub_a")),
+                MapCollectionTarget("mB", "矿石", listOf("kai|hub_b")),
+            ),
+            startNode = 0,
+            startTitle = "起点",
+            stationEdges = stationEdges,
+        )
+        assertEquals(2, collection.totalTurns)
+        assertEquals(250, collection.totalFare)
+        assertEquals(listOf("kai|hub_a", "kai|hub_b"), collection.stops.map { it.pinId })
+    }
+
+    @Test
+    fun accessEvaluatorExpressEdgesRespectHardBlocksWhileEnablingUnconfirmedStations() {
+        val points = listOf(
+            pt("kai|start", 0, "駅", "S_Start"),
+            pt("kai|ok", 1, "駅", "S_Ok"),
+            pt("kai|ban", 2, "駅", "S_Ban"),
+        )
+        val roads = listOf(
+            MapRoadRule(0, 0, 1, 150.0, 0, directed = false, shapeId = 0),
+            MapRoadRule(1, 0, 2, 150.0, 0, directed = false, shapeId = 1),
+        )
+        val stations = listOf(
+            MapStationRecord("S_Q", "S_Start", "S_Ok", "kai|start", "kai|ok", "起", "可", emptyList(), 200, 1, false, emptyList(), "Q_UN"),
+            MapStationRecord("S_KAI_BAN", "S_Start", "S_Ban", "kai|start", "kai|ban", "起", "禁", emptyList(), 300, 1, true, emptyList(), null),
+        )
+        val acc = MapAccessEvaluator.evaluate(
+            MapAccessInput(
+                chapter = sampleChapter("kai"),
+                nodeCount = 3,
+                points = points,
+                questsById = mapOf("Q_UN" to MapQuestRecord("Q_UN", "挡路的东西", "", "", "kai", 1, 1, 1, 1, emptyList(), 0, 0, null, emptyList())),
+                roads = roads,
+                stations = stations,
+                strictMode = false,
+                journey = MapJourneyState("kai"),
+            ),
+        )
+        assertTrue(acc.usableStationEdges.isEmpty())
+        assertEquals(1, acc.expressStationEdges.size)
+        assertEquals("S_Q", acc.expressStationEdges.single().stationId)
+        assertTrue(acc.expressStationEdges.single().advisoryNote?.contains("挡路的东西") == true)
+
+        // Heuristic multi-target (> 7 materials) test with budget constraint
+        val manyPoints = (0..10).map { idx -> pt("kai|p$idx", idx, "野菜") }.associateBy { it.id }
+        val manyRoads = (0 until 10).map { idx -> MapRoadRule(idx, idx, idx + 1, 30.0, 0, directed = false, shapeId = idx) }
+        val manyTargets = (1..8).map { idx -> MapCollectionTarget("t$idx", "素$idx", listOf("kai|p$idx")) }
+        val manySol = MapCollectionPlanner.planCollection(
+            chapter = sampleChapter(),
+            nodeCount = 11,
+            pointsById = manyPoints,
+            roads = manyRoads,
+            targets = manyTargets,
+            startNode = 0,
+            startTitle = "起",
+            stationEdges = listOf(MapStationEdge("S_JUMP", 0, 8, 200, "起", "末")),
+            options = MapPlanningOptions(CarriageUseMode.AUTO, goldBudget = 200),
+        )
+        assertTrue(manySol.stops.flatMap { it.coveredMaterials }.size == 8)
+        assertEquals(200, manySol.totalFare)
+        assertTrue((manySol.walkOnlyTurns ?: Int.MAX_VALUE) > manySol.totalTurns)
+    }
 }
