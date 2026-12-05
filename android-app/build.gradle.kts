@@ -237,25 +237,66 @@ abstract class GenerateMapAssets @Inject constructor(
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sourcePackage: DirectoryProperty
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val generatorFiles: ConfigurableFileCollection
+
+    @get:InputFile
+    @get:Optional
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val wikiDatabaseFile: RegularFileProperty
+
     @get:Input
     abstract val pythonCommand: ListProperty<String>
+
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
+
     @TaskAction
     fun generate() {
         val source = sourcePackage.get().asFile
+        val bundle = source.resolve("downloaded-bundle")
         val destination = outputDirectory.get().asFile.resolve("world-map")
+        destination.deleteRecursively()
+        destination.mkdirs()
+
+        val cloudTerrain = bundle.resolve("world-terrain-clouds-20261030.webp")
+        val terrainSource = if (cloudTerrain.isFile) {
+            cloudTerrain
+        } else {
+            bundle.resolve("world-terrain-watermarked-4608-20261029.webp")
+        }
         fileSystemOperations.copy {
-            from(source.resolve("downloaded-bundle/world-terrain-watermarked-4608-20261029.webp"))
+            from(terrainSource)
             into(destination)
             rename { "terrain.webp" }
         }
+        fileSystemOperations.copy {
+            from(bundle)
+            include("type-*.png")
+            into(destination.resolve("icons"))
+        }
+        val capitalMinimap = bundle.resolve("interiors/capital.webp")
+        if (capitalMinimap.isFile) {
+            fileSystemOperations.copy {
+                from(capitalMinimap)
+                into(destination.resolve("interiors"))
+            }
+        }
+        val args = mutableListOf(
+            generatorFiles.singleFile.absolutePath,
+            "--source",
+            source.absolutePath,
+            "--output",
+            destination.resolve("maps.db").absolutePath,
+        )
+        val wikiDb = wikiDatabaseFile.orNull?.asFile
+        if (wikiDb != null && wikiDb.isFile) {
+            args.addAll(listOf("--wiki-db", wikiDb.absolutePath))
+        }
         execOperations.exec {
-            commandLine(pythonCommand.get() + listOf(generatorFiles.singleFile.absolutePath, "--source", source.absolutePath,
-                "--output", destination.resolve("maps.db").absolutePath))
+            commandLine(pythonCommand.get() + args)
         }
         destination.resolve("maps.report.json").delete()
     }
@@ -264,6 +305,7 @@ abstract class GenerateMapAssets @Inject constructor(
 val generateMapAssets = tasks.register<GenerateMapAssets>("generateMapAssets") {
     sourcePackage.set(rootProject.layout.projectDirectory.dir("data/fireemblem-top/world-map"))
     generatorFiles.from(rootProject.files("tools/world-map/build_map_db.py"))
+    wikiDatabaseFile.set(generateWikiAssets.flatMap { it.outputDirectory.file("wiki/content.db") })
     pythonCommand.set(if (System.getProperty("os.name").startsWith("Windows")) listOf("py", "-3") else listOf("python3"))
     outputDirectory.set(layout.buildDirectory.dir("generated/map-assets"))
 }
@@ -482,6 +524,9 @@ android {
             "wiki/buddy/index.json",
             "world-map/maps.db",
             "world-map/terrain.webp",
+            "world-map/icons/type-0.png",
+            "world-map/icons/type-17.png",
+            "world-map/interiors/capital.webp",
             "games/three-houses/pack.db",
             "games/engage/pack.db",
         )
