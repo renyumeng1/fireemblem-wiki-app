@@ -21,6 +21,9 @@ REQUIRED_PACK_FILES = (
     "wiki/buddy/index.json",
     "world-map/maps.db",
     "world-map/terrain.webp",
+    "world-map/icons/type-0.png",
+    "world-map/icons/type-17.png",
+    "world-map/interiors/capital.webp",
     "games/three-houses/pack.db",
     "games/engage/pack.db",
 )

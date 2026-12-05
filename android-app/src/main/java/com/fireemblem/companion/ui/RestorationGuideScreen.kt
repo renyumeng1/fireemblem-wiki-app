@@ -72,7 +72,12 @@ private data class RestorationReady(
 )
 
 @Composable
-internal fun RestorationGuideScreen(repository: WikiRepository?, onBack: () -> Unit, onOpenWiki: (String) -> Unit) {
+internal fun RestorationGuideScreen(
+    repository: WikiRepository?,
+    onBack: () -> Unit,
+    onOpenWiki: (String) -> Unit,
+    onOpenMap: (WorldMapLaunchRequest) -> Unit = {},
+) {
     val context = LocalContext.current
     val store = remember(context) { PersonalStore(context) }
     val scope = rememberCoroutineScope()
@@ -180,8 +185,17 @@ internal fun RestorationGuideScreen(repository: WikiRepository?, onBack: () -> U
                         Text(current.profileName, style = MaterialTheme.typography.titleMedium)
                         if (progress != null) {
                             val completed = current.guide.locations.count { it.id in progress.completedLocations }
-                            Text("已完成 $completed / ${current.guide.locations.size} · ${balances.count { it.missing > 0 }} 种材料待备齐",
+                            val deficitTitles = balances.filter { it.missing > 0 }.map { it.material.title }
+                            Text("已完成 $completed / ${current.guide.locations.size} · ${deficitTitles.size} 种材料待备齐",
                                 modifier = Modifier.testTag("restoration-summary"))
+                            if (deficitTitles.isNotEmpty()) {
+                                OutlinedButton(
+                                    onClick = { onOpenMap(WorldMapLaunchRequest(collectionMaterials = deficitTitles)) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("restoration-import-map-route"),
+                                ) {
+                                    Text("一键导入 ${deficitTitles.size} 种缺口素材到地图采集路线")
+                                }
+                            }
                         } else Text(current.progressError ?: "清单无法读取，请到个人存档检查；暂不计算缺口。", color = MaterialTheme.colorScheme.error)
                         Text("库存填写当前持有量。标记完成不自动扣库存，请按游戏实际数量更新。", style = MaterialTheme.typography.bodySmall)
                         message?.let { Text(it, modifier = Modifier.testTag("restoration-message")) }
@@ -225,6 +239,12 @@ internal fun RestorationGuideScreen(repository: WikiRepository?, onBack: () -> U
                                 RestorationMaterialLink(material, onOpenWiki) {
                                     Text("需要 ${requirement.quantity}")
                                 }
+                            }
+                            OutlinedButton(
+                                onClick = { onOpenMap(WorldMapLaunchRequest(pointId = location.title)) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) {
+                                Text("在世界地图查看位置与附近路线")
                             }
                             OutlinedButton(
                                 onClick = {

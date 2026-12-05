@@ -257,6 +257,7 @@ private fun FireEmblemCompanionContent(openUpdaterNonce: Int = 0) {
     var gamePackReturnDestination by rememberSaveable { mutableStateOf<AppDestination?>(null) }
     var gamePackExternalDetail by rememberSaveable { mutableStateOf(false) }
     var agentCitationOriginGameId by rememberSaveable { mutableStateOf<String?>(null) }
+    var externalMapLaunch by remember { mutableStateOf<WorldMapLaunchRequest?>(null) }
     var comparisonByGame by rememberSaveable(stateSaver = characterComparisonMapSaver) {
         mutableStateOf<Map<String, CharacterComparisonDraft>>(emptyMap())
     }
@@ -689,6 +690,10 @@ private fun FireEmblemCompanionContent(openUpdaterNonce: Int = 0) {
                                         onComparisonStateChange = { nextDraft ->
                                             comparisonByGame = comparisonByGame + (CompanionGame.FORTUNES_WEAVE.id to nextDraft)
                                         },
+                                        onOpenMap = { req ->
+                                            externalMapLaunch = req
+                                            selectedDestination = AppDestination.Guides
+                                        },
                                     ) }
                                 }
                             } else {
@@ -759,6 +764,8 @@ private fun FireEmblemCompanionContent(openUpdaterNonce: Int = 0) {
                                         selectedWikiEntryId = entryId.takeIf { ':' in it }
                                         selectedDestination = AppDestination.Atlas
                                     },
+                                    externalMapLaunch = externalMapLaunch,
+                                    onConsumeExternalMapLaunch = { externalMapLaunch = null },
                                 )
                             } else {
                                 GamePackGuidesScreen(
@@ -1252,7 +1259,12 @@ private fun FeaturedActionCard(title: String, description: String, icon: ImageVe
 }
 
 @Composable
-internal fun GuidesScreen(atlasState: AtlasLibraryState, onOpenWiki: (String) -> Unit) {
+internal fun GuidesScreen(
+    atlasState: AtlasLibraryState,
+    onOpenWiki: (String) -> Unit,
+    externalMapLaunch: WorldMapLaunchRequest? = null,
+    onConsumeExternalMapLaunch: () -> Unit = {},
+) {
     val subpages = rememberSaveableStateHolder()
     var mapOpen by rememberSaveable { mutableStateOf(false) }
     var campaignOpen by rememberSaveable { mutableStateOf(false) }
@@ -1269,6 +1281,18 @@ internal fun GuidesScreen(atlasState: AtlasLibraryState, onOpenWiki: (String) ->
     var mechanicsOpen by rememberSaveable { mutableStateOf(false) }
     var mapChapter by rememberSaveable { mutableStateOf<String?>(null) }
     var mapPoint by rememberSaveable { mutableStateOf<String?>(null) }
+    var mapMaterial by rememberSaveable { mutableStateOf<String?>(null) }
+    var mapCollection by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+
+    androidx.compose.runtime.LaunchedEffect(externalMapLaunch) {
+        val req = externalMapLaunch ?: return@LaunchedEffect
+        mapChapter = req.chapterId
+        mapPoint = req.pointId
+        mapMaterial = req.materialQuery
+        mapCollection = req.collectionMaterials
+        mapOpen = true
+        onConsumeExternalMapLaunch()
+    }
     if (mechanicsOpen) {
         subpages.SaveableStateProvider("mechanics-guide") {
             MechanicsGuideScreen(
@@ -1288,12 +1312,19 @@ internal fun GuidesScreen(atlasState: AtlasLibraryState, onOpenWiki: (String) ->
         }
         return
     }
-    if (restorationOpen) {
+    if (restorationOpen && !mapOpen) {
         subpages.SaveableStateProvider("restoration-guide") {
             RestorationGuideScreen(
                 repository = (atlasState as? AtlasLibraryState.Ready)?.repository,
                 onBack = { restorationOpen = false },
                 onOpenWiki = onOpenWiki,
+                onOpenMap = { req ->
+                    mapChapter = req.chapterId
+                    mapPoint = req.pointId
+                    mapMaterial = req.materialQuery
+                    mapCollection = req.collectionMaterials
+                    mapOpen = true
+                },
             )
         }
         return
@@ -1325,6 +1356,8 @@ internal fun GuidesScreen(atlasState: AtlasLibraryState, onOpenWiki: (String) ->
                 onOpenMap = { chapterId, sourceMapId ->
                     mapChapter = chapterId
                     mapPoint = sourceMapId
+                    mapMaterial = null
+                    mapCollection = emptyList()
                     mapOpen = true
                 },
                 onOpenWiki = onOpenWiki,
@@ -1368,13 +1401,15 @@ internal fun GuidesScreen(atlasState: AtlasLibraryState, onOpenWiki: (String) ->
             onOpenWorldMap = {
                 mapChapter = null
                 mapPoint = null
+                mapMaterial = null
+                mapCollection = emptyList()
                 mapOpen = true
             },
         )
         }
         return
     }
-    if (campaignOpen) {
+    if (campaignOpen && !mapOpen) {
         subpages.SaveableStateProvider("campaign") {
         CampaignGuideScreen(
             repository = (atlasState as? AtlasLibraryState.Ready)?.repository,
@@ -1384,20 +1419,48 @@ internal fun GuidesScreen(atlasState: AtlasLibraryState, onOpenWiki: (String) ->
             },
             onOpenWiki = onOpenWiki,
             initialKind = campaignInitialKind,
+            onOpenMap = { req ->
+                mapChapter = req.chapterId
+                mapPoint = req.pointId
+                mapMaterial = req.materialQuery
+                mapCollection = req.collectionMaterials
+                mapOpen = true
+            },
         )
         }
         return
     }
     if (mapOpen) {
         subpages.SaveableStateProvider("map") {
-        androidx.activity.compose.BackHandler { mapOpen = false }
-        WorldMapScreen(onBack = { mapOpen = false }, initialChapterId = mapChapter, initialPointId = mapPoint)
+        androidx.activity.compose.BackHandler {
+            mapOpen = false
+            mapMaterial = null
+            mapCollection = emptyList()
+        }
+        WorldMapScreen(
+            onBack = {
+                mapOpen = false
+                mapMaterial = null
+                mapCollection = emptyList()
+            },
+            initialChapterId = mapChapter,
+            initialPointId = mapPoint,
+            initialMaterialQuery = mapMaterial,
+            initialCollectionMaterials = mapCollection,
+            onOpenWikiEntry = onOpenWiki,
+        )
         }
         return
     }
     PageColumn("guides/menu") {
         ScreenHeading("攻略", "按主线探索、日常交互与人物外传分组查阅。")
-        MapPreviewCard(onClick = { mapChapter = null; mapPoint = null; mapOpen = true })
+        MapPreviewCard(onClick = {
+            mapChapter = null
+            mapPoint = null
+            mapMaterial = null
+            mapCollection = emptyList()
+            mapOpen = true
+        })
         SectionHeading("路线与任务")
         ResponsiveHomeGrid(
             listOf(
@@ -1506,7 +1569,7 @@ private fun MapPreviewCard(onClick: () -> Unit) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("主线世界地图", style = MaterialTheme.typography.titleLarge,
                             color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("按篇章探索地点、记录进度并规划路线", style = MaterialTheme.typography.bodySmall,
+                        Text("18类真实地标 · 采集素材 · 路径与多素材规划", style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.88f))
                     }
                 }

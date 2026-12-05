@@ -49,4 +49,32 @@ class MapImageExporterTest {
         result.recycle()
         terrain.recycle()
     }
+
+    @Test
+    fun rendersBezierRoadShapesAndGameIconsWhenProvided() {
+        val terrain = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }
+        val icon = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.CYAN) }
+        val chapter = MapChapter("kai", "测试篇章", 0, 1.0, 1.0, 1.0)
+        val graph = MapGraph(chapter, listOf(MapCoordinate(20.0, 20.0), MapCoordinate(80.0, 80.0)), emptyList())
+        val point = MapPoint("p1", "kai", "据点", "拠点", "据点", "", "", MapCoordinate(20.0, 20.0), 0, "")
+        val shape = MapRoadShape(0, "path", "M20 50 C40 50 60 50 80 50", 0, true, true, 0, "", "", emptyList(), emptyList())
+
+        val result = MapImageExporter.render(
+            terrain = terrain,
+            mapWidth = 100.0,
+            mapHeight = 100.0,
+            points = listOf(point),
+            graph = graph,
+            route = null,
+            visited = setOf("p1"),
+            roadShapes = listOf(shape),
+            icons = mapOf("拠点" to icon),
+        )
+
+        assertNotEquals(Color.BLACK, result.getPixel(50, 50))
+        assertEquals(Color.CYAN, result.getPixel(20, 20))
+        result.recycle()
+        icon.recycle()
+        terrain.recycle()
+    }
 }
