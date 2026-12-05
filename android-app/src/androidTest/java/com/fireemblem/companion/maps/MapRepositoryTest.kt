@@ -106,8 +106,34 @@ class MapRepositoryTest {
 
         assertEquals(expected, actual)
         val assets = context.assets.list("world-map").orEmpty().toSet()
-        assertTrue(assets.containsAll(setOf("maps.db", "maps.sha256", "terrain.webp")))
+        assertTrue(assets.containsAll(setOf("maps.db", "maps.sha256", "terrain.webp", "icons", "interiors")))
         assertTrue(assets.none { it.endsWith(".json", ignoreCase = true) })
+    }
+
+    @Test
+    fun loadsV2IconsRoadShapesSupplementsCityAndWikiLinks() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        MapRepository.open(context).use { repository ->
+            val types = repository.richTypes()
+            assertEquals(18, types.size)
+            val iconSet = MapIconAssets.load(context, types)
+            assertEquals(18, iconSet.colorBitmaps.size)
+            assertEquals(18, iconSet.mutedBitmaps.size)
+
+            assertTrue(repository.rect.width in 2000.0..3000.0)
+            assertTrue(repository.materials().size >= 160)
+            assertEquals(10, repository.cityData().points.size)
+            assertTrue(repository.stations().isNotEmpty())
+            assertTrue(repository.commands().isNotEmpty())
+
+            val kai = repository.loadChapterBundle("kai")
+            assertEquals(954, kai.roadShapes.size)
+            assertTrue(kai.roadCircles.isNotEmpty())
+            assertTrue(kai.summaries.any { it.primaryMaterials.isNotEmpty() })
+            val firstWithMats = kai.summaries.first { it.primaryMaterials.isNotEmpty() }
+            val detail = requireNotNull(repository.pointDetail("kai", firstWithMats.point.id))
+            assertTrue(detail.materials.isNotEmpty() || detail.explorationItems.isNotEmpty())
+        }
     }
 
     @Test

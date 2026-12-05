@@ -19,10 +19,12 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fireemblem.companion.maps.MapChapter
 import com.fireemblem.companion.maps.MapPoint
@@ -154,6 +156,75 @@ class WorldMapScreenTest {
         compose.onNodeWithText(chapter.title).assertIsSelected()
         compose.onNodeWithText(point.title).assertIsDisplayed()
         compose.onNodeWithText(point.description.ifBlank { "暂无已核实的地点说明。" }).assertIsDisplayed()
+    }
+
+    @Test
+    fun supportsMaterialPinCollectionRouteAndCityMinimap() {
+        val sampleMaterial = MapRepository.open(context).use { repo ->
+            val routedMatIds = repo.richPoints("kai")
+                .filter { it.point.node != null && it.materialIds.isNotEmpty() }
+                .flatMap { it.materialIds }
+                .toSet()
+            repo.materials().first { it.id in routedMatIds }
+        }
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalContext provides context,
+                LocalActivityResultRegistryOwner provides registryOwner,
+            ) {
+                MaterialTheme {
+                    WorldMapScreen(
+                        onBack = {},
+                        initialChapterId = "kai",
+                        initialMaterialQuery = sampleMaterial.title,
+                    )
+                }
+            }
+        }
+
+        waitForMap()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("正在定位素材：${sampleMaterial.title}", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("加入采集路线").performScrollTo().performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("路线已计算").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("王都内图").performScrollTo().performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("加尔古·玛库 / 王都内图").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(compose.onAllNodesWithText("大斗技场前 广场").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithContentDescription("关闭王都内图").performClick()
+    }
+
+    @Test
+    fun savesPersonalPointBookmarkNoteAcrossReopen() {
+        val point = MapRepository.open(context).use { it.points("kai").first() }
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalContext provides context,
+                LocalActivityResultRegistryOwner provides registryOwner,
+            ) {
+                MaterialTheme {
+                    WorldMapScreen(onBack = {}, initialChapterId = "kai", initialPointId = point.id)
+                }
+            }
+        }
+
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("资料来源：fireemblem.top").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("地点笔记（如刷材料/商店备忘）").performScrollTo().performTextReplacement("测试重点采样")
+        compose.onNodeWithText("保存备注").performScrollTo().performClick()
+        compose.onNodeWithText("关闭").performClick()
+
+        // Reopen same point and verify persisted note
+        openPoint(point)
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("测试重点采样").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun showScreen() {
