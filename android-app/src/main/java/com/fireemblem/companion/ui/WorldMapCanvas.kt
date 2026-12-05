@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,17 +23,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.FullscreenExit
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,7 +117,14 @@ fun WorldMapCanvasCard(
     hideExplored: Boolean,
     hasActiveFilterOrSearch: Boolean,
     focusTrigger: Pair<String, Offset>?,
-    canvasHeight: Dp,
+    canvasHeight: Dp = Dp.Unspecified,
+    isFullscreen: Boolean = false,
+    showChrome: Boolean = !isFullscreen,
+    zoomLevel: Float? = null,
+    onZoomLevelChange: ((Float) -> Unit)? = null,
+    panOffset: Offset? = null,
+    onPanOffsetChange: ((Offset) -> Unit)? = null,
+    onToggleFullscreen: (() -> Unit)? = null,
     onSelectPoint: (MapPointRichSummary) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -125,8 +137,14 @@ fun WorldMapCanvasCard(
     }
 
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
-    var userZoom by remember { mutableFloatStateOf(1f) }
-    var userPan by remember { mutableStateOf(Offset.Zero) }
+    var internalZoom by remember { mutableFloatStateOf(1f) }
+    var internalPan by remember { mutableStateOf(Offset.Zero) }
+    val userZoom = zoomLevel ?: internalZoom
+    val userPan = panOffset ?: internalPan
+    fun setZoomAndPan(nextZoom: Float, nextPan: Offset) {
+        if (onZoomLevelChange != null) onZoomLevelChange(nextZoom) else internalZoom = nextZoom
+        if (onPanOffsetChange != null) onPanOffsetChange(nextPan) else internalPan = nextPan
+    }
     var lastFocusKey by remember { mutableStateOf<String?>(null) }
 
     // Base projection fits mapRect cleanly into the canvas container
@@ -142,11 +160,13 @@ fun WorldMapCanvasCard(
     if (focusTrigger != null && focusTrigger.first != lastFocusKey && viewportSize.width > 0) {
         lastFocusKey = focusTrigger.first
         val targetZoom = userZoom.coerceAtLeast(2.6f)
-        userZoom = targetZoom
         val scale = baseFit * targetZoom
-        userPan = Offset(
-            (rectCenterX - focusTrigger.second.x) * scale,
-            (rectCenterY - focusTrigger.second.y) * scale,
+        setZoomAndPan(
+            targetZoom,
+            Offset(
+                (rectCenterX - focusTrigger.second.x) * scale,
+                (rectCenterY - focusTrigger.second.y) * scale,
+            ),
         )
     }
 
@@ -167,6 +187,11 @@ fun WorldMapCanvasCard(
         val maxY = (mapHeight.toFloat() * sc * 0.55f).coerceAtLeast(80f)
         return Offset(rawPan.x.coerceIn(-maxX, maxX), rawPan.y.coerceIn(-maxY, maxY))
     }
+
+    val latestZoom by rememberUpdatedState(userZoom)
+    val latestPan by rememberUpdatedState(userPan)
+    val latestSetZoomAndPan by rememberUpdatedState(::setZoomAndPan)
+    val latestClampPan by rememberUpdatedState(::clampPan)
 
     val displayPoints = remember(visiblePoints, visitedPointIds, hideExplored, selectedPointId, startPointId, endPointId, itinerary, userZoom, hasActiveFilterOrSearch, pinnedMaterialId, accessResult) {
         val stopIds = itinerary?.stops?.mapTo(mutableSetOf()) { it.pinId }.orEmpty()
@@ -208,63 +233,75 @@ fun WorldMapCanvasCard(
         }
     }
 
+    val fillsContainer = canvasHeight == Dp.Unspecified
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+            .fillMaxWidth()
+            .let { if (fillsContainer) it.fillMaxHeight() else it },
+        shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(18.dp),
+        color = if (isFullscreen) Color(0xFF0A1D2E) else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = if (isFullscreen) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column {
-            // Zoom + legend bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = if (pinnedMaterialTitle != null) {
-                        "定位：$pinnedMaterialTitle · ${String.format("%.1fx", userZoom)}"
-                    } else {
-                        "缩放 ${String.format("%.1fx", userZoom)} · 双指缩放/点选地点"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 6.dp).weight(1f),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        onClick = {
-                            val next = (userZoom / 1.35f).coerceIn(1f, 6f)
-                            val ratio = next / userZoom
-                            userZoom = next
-                            userPan = clampPan(userPan * ratio, next)
+        Column(modifier = if (fillsContainer) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
+            if (showChrome) {
+                // Zoom + fullscreen + legend bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (pinnedMaterialTitle != null) {
+                            "定位：$pinnedMaterialTitle · ${String.format("%.1fx", userZoom)}"
+                        } else {
+                            "缩放 ${String.format("%.1fx", userZoom)} · 双指/点选"
                         },
-                    ) {
-                        Icon(Icons.Outlined.Remove, contentDescription = "缩小地图")
-                    }
-                    IconButton(
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        onClick = {
-                            val next = (userZoom * 1.35f).coerceIn(1f, 6f)
-                            val ratio = next / userZoom
-                            userZoom = next
-                            userPan = clampPan(userPan * ratio, next)
-                        },
-                    ) {
-                        Icon(Icons.Outlined.Add, contentDescription = "放大地图")
-                    }
-                    IconButton(
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        onClick = {
-                            userZoom = 1f
-                            userPan = Offset.Zero
-                        },
-                    ) {
-                        Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "重置地图位置和缩放")
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 6.dp).weight(1f),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                            onClick = {
+                                val next = (userZoom / 1.35f).coerceIn(1f, 8f)
+                                val ratio = next / userZoom
+                                setZoomAndPan(next, clampPan(userPan * ratio, next))
+                            },
+                        ) {
+                            Icon(Icons.Outlined.Remove, contentDescription = "缩小地图")
+                        }
+                        IconButton(
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                            onClick = {
+                                val next = (userZoom * 1.35f).coerceIn(1f, 8f)
+                                val ratio = next / userZoom
+                                setZoomAndPan(next, clampPan(userPan * ratio, next))
+                            },
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = "放大地图")
+                        }
+                        IconButton(
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                            onClick = { setZoomAndPan(1f, Offset.Zero) },
+                        ) {
+                            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "重置地图位置和缩放")
+                        }
+                        if (onToggleFullscreen != null) {
+                            IconButton(
+                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                onClick = onToggleFullscreen,
+                            ) {
+                                Icon(
+                                    imageVector = if (isFullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
+                                    contentDescription = if (isFullscreen) "退出全屏" else "全屏查看地图",
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -272,19 +309,22 @@ fun WorldMapCanvasCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(canvasHeight)
+                    .let { if (fillsContainer) it.weight(1f) else it.height(canvasHeight) }
                     .clipToBounds()
                     .background(Color(0xFF0A1D2E))
-                    .onSizeChanged { viewportSize = it }
+                    .onSizeChanged { newSize ->
+                        viewportSize = newSize
+                    }
                     .semantics { contentDescription = MAP_CANVAS_CONTENT_DESCRIPTION }
-                    .pointerInput(Unit) {
+                    .pointerInput(viewportSize) {
                         detectTransformGestures { centroid, pan, zoom, _ ->
-                            val newZoom = (userZoom * zoom).coerceIn(1f, 6f)
-                            val zoomFactor = newZoom / userZoom
+                            val curZoom = latestZoom
+                            val curPan = latestPan
+                            val newZoom = (curZoom * zoom).coerceIn(1f, 8f)
+                            val zoomFactor = newZoom / curZoom
                             val centeredCentroid = centroid - Offset(vw * 0.5f, vh * 0.5f)
-                            val nextPan = (userPan - centeredCentroid) * zoomFactor + centeredCentroid + pan
-                            userZoom = newZoom
-                            userPan = clampPan(nextPan, newZoom)
+                            val nextPan = (curPan - centeredCentroid) * zoomFactor + centeredCentroid + pan
+                            latestSetZoomAndPan(newZoom, latestClampPan(nextPan, newZoom))
                         }
                     }
                     .pointerInput(displayPoints, userZoom, userPan, viewportSize) {
@@ -500,7 +540,31 @@ fun WorldMapCanvasCard(
                         }
                     }
 
-                    // 4. Collision-avoided location labels + compact gathering badges (when zoomed >= 2.5x or filtered/pinned)
+                    // 4. Carriage express badges & Collision-avoided location labels + compact gathering badges
+                    for (leg in itinerary?.legs.orEmpty()) {
+                        if (leg.mode != MapRouteLeg.Mode.STATION || leg.nodes.size < 2) continue
+                        val a = graph.nodes.getOrNull(leg.nodes.first()) ?: continue
+                        val b = graph.nodes.getOrNull(leg.nodes.last()) ?: continue
+                        val pa = mapToScreen(a.x.toFloat(), a.y.toFloat())
+                        val pb = mapToScreen(b.x.toFloat(), b.y.toFloat())
+                        val mid = Offset((pa.x + pb.x) * 0.5f, (pa.y + pb.y) * 0.5f)
+                        if (mid.x < 0f || mid.y < 0f || mid.x > size.width || mid.y > size.height) continue
+                        val tag = "马车 ${leg.fare}G"
+                        labelTextPaint.textSize = 9.5f.sp.toPx()
+                        val pad = 5.dp.toPx()
+                        val w = labelTextPaint.measureText(tag) + pad * 2f
+                        val h = 15.dp.toPx()
+                        val box = Rect(mid.x - w * 0.5f, mid.y - h * 0.5f, mid.x + w * 0.5f, mid.y + h * 0.5f)
+                        if (placedBoxes.none { it.overlaps(box) }) {
+                            placedBoxes.add(box)
+                            labelBgPaint.color = android.graphics.Color.argb(236, 15, 118, 110)
+                            drawContext.canvas.nativeCanvas.drawRoundRect(box.left, box.top, box.right, box.bottom, 7.dp.toPx(), 7.dp.toPx(), labelBgPaint)
+                            labelTextPaint.textAlign = android.graphics.Paint.Align.CENTER
+                            drawContext.canvas.nativeCanvas.drawText(tag, mid.x, box.top + h * 0.74f, labelTextPaint)
+                            labelTextPaint.textAlign = android.graphics.Paint.Align.LEFT
+                        }
+                    }
+
                     val showGatherPills = userZoom >= 2.5f || pinnedMaterialId != null || hasActiveFilterOrSearch
                     val labelCandidates = orderedForDraw.asReversed()
                     labelTextPaint.textSize = 10.5f.sp.toPx()
@@ -577,27 +641,31 @@ fun WorldMapCanvasCard(
                 }
             }
 
-            // Compact bottom map status strip
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "显示 ${displayPoints.size}/${visiblePoints.size} 个匹配地标",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = buildString {
-                        append(if (userZoom < 1.8f && !hasActiveFilterOrSearch && pinnedMaterialId == null) "放大至 2.5x 可直接在图上显示采集素材" else "已开启详细素材与图标视图")
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+            if (showChrome) {
+                // Compact bottom map status strip
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "显示 ${displayPoints.size}/${visiblePoints.size} 个匹配地标",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = when {
+                            (itinerary?.carriageRideCount ?: 0) > 0 -> "实线步行 · 青色虚线马车速行"
+                            userZoom < 1.8f && !hasActiveFilterOrSearch && pinnedMaterialId == null -> "放大至 2.5x 可直接在图上显示采集素材"
+                            else -> "已开启详细素材与图标视图"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }

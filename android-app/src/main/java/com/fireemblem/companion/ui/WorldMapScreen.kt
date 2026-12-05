@@ -3,9 +3,11 @@ package com.fireemblem.companion.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +23,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,7 +35,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.FullscreenExit
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -49,11 +62,16 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -72,6 +90,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fireemblem.companion.maps.MapAccessEvaluator
+import com.fireemblem.companion.maps.CarriageUseMode
 import com.fireemblem.companion.maps.MapAccessInput
 import com.fireemblem.companion.maps.MapAccessResult
 import com.fireemblem.companion.maps.MapChapter
@@ -87,6 +106,7 @@ import com.fireemblem.companion.maps.MapImageExporter
 import com.fireemblem.companion.maps.MapMaterialSummary
 import com.fireemblem.companion.maps.MapPlaceRule
 import com.fireemblem.companion.maps.MapPlannedItinerary
+import com.fireemblem.companion.maps.MapPlanningOptions
 import com.fireemblem.companion.maps.MapPoint
 import com.fireemblem.companion.maps.MapPointBookmark
 import com.fireemblem.companion.maps.MapPointDetail
@@ -252,6 +272,12 @@ fun WorldMapScreen(
     val plannerMode = remember(plannerModeName) {
         runCatching { MapPlannerMode.valueOf(plannerModeName) }.getOrDefault(MapPlannerMode.POINT_TO_POINT)
     }
+    var carriageModeName by rememberSaveable { mutableStateOf(CarriageUseMode.AUTO.name) }
+    val carriageMode = remember(carriageModeName) {
+        runCatching { CarriageUseMode.valueOf(carriageModeName) }.getOrDefault(CarriageUseMode.AUTO)
+    }
+    var goldBudget by rememberSaveable { mutableStateOf<Int?>(null) }
+    var countCarriageCycleTurn by rememberSaveable { mutableStateOf(false) }
     var startPointId by rememberSaveable { mutableStateOf<String?>(null) }
     var endPointId by rememberSaveable { mutableStateOf<String?>(null) }
     var collectionMaterialIds by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
@@ -260,6 +286,9 @@ fun WorldMapScreen(
     var selectedPointId by rememberSaveable(initialPointId) { mutableStateOf(initialPointId) }
     var showCityMinimap by rememberSaveable { mutableStateOf(false) }
     var showMaterialPicker by rememberSaveable { mutableStateOf(false) }
+    var isFullscreenMap by rememberSaveable { mutableStateOf(false) }
+    var mapZoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var mapPan by remember { mutableStateOf(Offset.Zero) }
     var progressBusy by remember { mutableStateOf(false) }
     var focusTrigger by remember { mutableStateOf<Pair<String, Offset>?>(null) }
     var pendingLaunchHandled by remember(initialChapterId, initialPointId, initialMaterialQuery, initialCollectionMaterials) {
@@ -437,6 +466,9 @@ fun WorldMapScreen(
         chapterBundle,
         accessResult,
         plannerMode,
+        carriageMode,
+        goldBudget,
+        countCarriageCycleTurn,
         startPoint,
         endPoint,
         collectionTargets,
@@ -445,7 +477,16 @@ fun WorldMapScreen(
     ) {
         val b = chapterBundle ?: return@LaunchedEffect
         val acc = accessResult
-        val stationEdges: List<MapStationEdge> = acc?.usableStationEdges.orEmpty()
+        val options = MapPlanningOptions(
+            carriageMode = carriageMode,
+            goldBudget = goldBudget,
+            carriageTurnsPerRide = if (countCarriageCycleTurn) 1 else 0,
+        )
+        val stationEdges: List<MapStationEdge> = when (carriageMode) {
+            CarriageUseMode.WALK_ONLY -> emptyList()
+            CarriageUseMode.CONFIRMED_ONLY -> acc?.usableStationEdges.orEmpty()
+            CarriageUseMode.AUTO -> acc?.expressStationEdges.orEmpty()
+        }
         val fame = fameLevel ?: 99
         val disc = journeyRecord.confirmedDiscoveries
 
@@ -469,6 +510,7 @@ fun WorldMapScreen(
                         stationEdges = stationEdges,
                         fame = fame,
                         discoveries = disc,
+                        options = options,
                     )
                 }
             }
@@ -508,6 +550,7 @@ fun WorldMapScreen(
                         stationEdges = stationEdges,
                         fame = fame,
                         discoveries = disc,
+                        options = options,
                     )
                 }
             }
@@ -587,7 +630,7 @@ fun WorldMapScreen(
         } else {
             "采集：${collectionTargets.take(3).joinToString("、") { it.title }}"
         }
-        val summary = "${itin.stops.size}站 · ${itin.totalCells}格 · ${itin.totalTurns}回合"
+        val summary = "${itin.stops.size}站 · ${itin.totalCells}格 · ${itin.totalTurns}回合${if (itin.totalFare > 0) " · 马车${itin.totalFare}G" else ""}"
         val rec = SavedMapRouteRecord(
             entityId = UUID.randomUUID().toString(),
             profileId = profile,
@@ -793,6 +836,9 @@ fun WorldMapScreen(
                 points = allChapterPoints,
                 accessResult = accessResult,
                 plannerMode = plannerMode,
+                carriageMode = carriageMode,
+                goldBudget = goldBudget,
+                countCarriageCycleTurn = countCarriageCycleTurn,
                 startPoint = startPoint,
                 endPoint = endPoint,
                 collectionTargets = collectionTargets,
@@ -801,6 +847,9 @@ fun WorldMapScreen(
                 routeError = routeError,
                 savedRoutes = savedRoutesForChapter,
                 onChangeMode = { plannerModeName = it.name },
+                onChangeCarriageMode = { carriageModeName = it.name },
+                onChangeGoldBudget = { goldBudget = it },
+                onToggleCarriageCycleTurn = { countCarriageCycleTurn = it },
                 onSelectStart = {
                     startPointId = it.id
                     focusTrigger = "start:${it.id}" to Offset(it.position.x.toFloat(), it.position.y.toFloat())
@@ -879,7 +928,7 @@ fun WorldMapScreen(
             )
         }
 
-        val canvasBlock: @Composable (Dp) -> Unit = { h ->
+        val canvasBlock: @Composable (Dp, Boolean) -> Unit = { h, fullscreen ->
             WorldMapCanvasCard(
                 terrain = env.terrain,
                 mapWidth = env.mapWidth,
@@ -906,6 +955,13 @@ fun WorldMapScreen(
                 hasActiveFilterOrSearch = searchQuery.isNotBlank() || selectedType != null || selectedFacet != null,
                 focusTrigger = focusTrigger,
                 canvasHeight = h,
+                isFullscreen = fullscreen,
+                showChrome = !fullscreen,
+                zoomLevel = mapZoom,
+                onZoomLevelChange = { mapZoom = it },
+                panOffset = mapPan,
+                onPanOffsetChange = { mapPan = it },
+                onToggleFullscreen = { isFullscreenMap = !isFullscreenMap },
                 onSelectPoint = { item -> selectedPointId = item.point.id },
             )
         }
@@ -914,45 +970,45 @@ fun WorldMapScreen(
             modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
         ) {
             val isExpanded = maxWidth >= 840.dp
-            val expandedCanvasH = (maxHeight - 240.dp).coerceIn(340.dp, 620.dp)
+            val phoneCanvasH = (maxHeight * 0.44f).coerceIn(300.dp, 500.dp)
 
             if (isExpanded) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    WorldMapHeaderRow(
+                    WorldMapExpandedHeaderRow(
                         chapters = env.chapters,
                         activeChapterId = bundle.chapter.id,
                         visitedCount = visitedInChapterCount,
                         totalCount = allChapterPoints.size,
                         onBack = onBack,
+                        onOpenFullscreen = { isFullscreenMap = true },
                         onSelectChapter = { next ->
                             chapterId = next
                             startPointId = null
                             endPointId = null
                             selectedPointId = null
+                            mapZoom = 1f
+                            mapPan = Offset.Zero
                         },
                     )
                     Row(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.weight(0.58f).fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            canvasBlock(expandedCanvasH)
-                            markerToolsBar()
+                        Box(modifier = Modifier.weight(0.68f).fillMaxHeight()) {
+                            canvasBlock(Dp.Unspecified, false)
                         }
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.weight(0.42f).fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.weight(0.32f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            item { plannerCard() }
-                            item { searchBox() }
                             item { filterSection() }
+                            item { plannerCard() }
+                            item { markerToolsBar() }
+                            item { searchBox() }
                             item {
                                 Text(
                                     "地点列表（${visibleSummaries.size}）",
@@ -982,8 +1038,8 @@ fun WorldMapScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     item {
                         WorldMapHeaderRow(
@@ -997,29 +1053,45 @@ fun WorldMapScreen(
                                 startPointId = null
                                 endPointId = null
                                 selectedPointId = null
+                                mapZoom = 1f
+                                mapPan = Offset.Zero
                             },
                         )
                     }
                     item {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            FilterChip(
-                                selected = phonePanel == "map",
-                                onClick = { phonePanel = "map" },
-                                label = { Text("地图与路线") },
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = phonePanel == "map",
+                                    onClick = { phonePanel = "map" },
+                                    label = { Text("地图与路线") },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                )
+                                FilterChip(
+                                    selected = phonePanel == "search",
+                                    onClick = { phonePanel = "search" },
+                                    label = { Text("地点搜索") },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                )
+                            }
+                            OutlinedButton(
                                 modifier = Modifier.heightIn(min = 48.dp),
-                            )
-                            FilterChip(
-                                selected = phonePanel == "search",
-                                onClick = { phonePanel = "search" },
-                                label = { Text("地点搜索") },
-                                modifier = Modifier.heightIn(min = 48.dp),
-                            )
+                                onClick = { isFullscreenMap = true },
+                            ) {
+                                Icon(Icons.Outlined.Fullscreen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.size(4.dp))
+                                Text("全屏显示")
+                            }
                         }
                     }
-                    item { filterSection() }
                     if (phonePanel == "map") {
-                        item { canvasBlock(215.dp) }
+                        item { canvasBlock(phoneCanvasH, false) }
                     }
+                    item { filterSection() }
                     item { searchBox() }
                     if (phonePanel == "map") {
                         item { plannerCard() }
@@ -1051,91 +1123,478 @@ fun WorldMapScreen(
         }
     }
 
-    // Point Ecology Detail Dialog
-    val activeDetail = selectedPointDetail
-    if (activeDetail != null && env != null) {
-        val pt = activeDetail.summary.point
-        WorldMapPointDialog(
-            detail = activeDetail,
-            icons = env.icons,
-            accessResult = accessResult,
-            isVisited = pt.id in visitedPointIds,
-            progressBusy = progressBusy,
-            bookmark = bookmarksByPointId[pt.id],
-            confirmedStations = journeyRecord.confirmedStationIds,
-            passageConfirmed = activeDetail.summary.placeKey in journeyRecord.passageOverrides,
-            pinnedMaterialId = pinnedMaterialId,
-            onToggleVisited = { editPointVisited(pt, pt.id !in visitedPointIds) },
-            onTogglePassageConfirm = { confirmed ->
-                val pk = activeDetail.summary.placeKey
-                updateJourney { j ->
-                    val next = if (confirmed) j.passageOverrides + pk else j.passageOverrides - pk
-                    j.copy(passageOverrides = next)
-                }
-            },
-            onToggleStationConfirm = { stId, confirmed ->
-                updateJourney { j ->
-                    val next = if (confirmed) j.confirmedStationIds + stId else j.confirmedStationIds - stId
-                    j.copy(confirmedStationIds = next)
-                }
-            },
-            onSaveBookmark = { starred, note -> saveBookmark(pt, starred, note) },
-            onSetAsStart = { p -> startPointId = p.id; plannerModeName = MapPlannerMode.POINT_TO_POINT.name },
-            onSetAsEnd = { p -> endPointId = p.id; plannerModeName = MapPlannerMode.POINT_TO_POINT.name },
-            onPinMaterial = { mat ->
-                pinnedMaterialId = if (pinnedMaterialId == mat.id) null else mat.id
-                pinnedCycleIndex = 0
-                selectedPointId = null
-            },
-            onAddMaterialToCollection = { mat ->
-                if (mat.id !in collectionMaterialIds) collectionMaterialIds = collectionMaterialIds + mat.id
-                plannerModeName = MapPlannerMode.COLLECTION.name
-                scope.launch { snackbarHostState.showSnackbar("已加入采集清单：${mat.title}") }
-            },
-            onJumpToPointId = { targetId ->
-                val targetPt = chapterBundle?.summaries?.firstOrNull { it.point.id == targetId }?.point
-                if (targetPt != null) {
-                    selectedPointId = targetPt.id
-                    focusTrigger = "jump:${targetPt.id}" to Offset(targetPt.position.x.toFloat(), targetPt.position.y.toFloat())
-                }
-            },
-            onOpenCityMinimap = { showCityMinimap = true },
-            onOpenWikiEntry = onOpenWikiEntry,
-            onDismiss = { selectedPointId = null },
-        )
+    val renderModalDialogs: @Composable () -> Unit = {
+        val activeDetail = selectedPointDetail
+        if (activeDetail != null && env != null) {
+            val pt = activeDetail.summary.point
+            WorldMapPointDialog(
+                detail = activeDetail,
+                icons = env.icons,
+                accessResult = accessResult,
+                isVisited = pt.id in visitedPointIds,
+                progressBusy = progressBusy,
+                bookmark = bookmarksByPointId[pt.id],
+                confirmedStations = journeyRecord.confirmedStationIds,
+                passageConfirmed = activeDetail.summary.placeKey in journeyRecord.passageOverrides,
+                pinnedMaterialId = pinnedMaterialId,
+                onToggleVisited = { editPointVisited(pt, pt.id !in visitedPointIds) },
+                onTogglePassageConfirm = { confirmed ->
+                    val pk = activeDetail.summary.placeKey
+                    updateJourney { j ->
+                        val next = if (confirmed) j.passageOverrides + pk else j.passageOverrides - pk
+                        j.copy(passageOverrides = next)
+                    }
+                },
+                onToggleStationConfirm = { stId, confirmed ->
+                    updateJourney { j ->
+                        val next = if (confirmed) j.confirmedStationIds + stId else j.confirmedStationIds - stId
+                        j.copy(confirmedStationIds = next)
+                    }
+                },
+                onSaveBookmark = { starred, note -> saveBookmark(pt, starred, note) },
+                onSetAsStart = { p -> startPointId = p.id; plannerModeName = MapPlannerMode.POINT_TO_POINT.name },
+                onSetAsEnd = { p -> endPointId = p.id; plannerModeName = MapPlannerMode.POINT_TO_POINT.name },
+                onPinMaterial = { mat ->
+                    pinnedMaterialId = if (pinnedMaterialId == mat.id) null else mat.id
+                    pinnedCycleIndex = 0
+                    selectedPointId = null
+                },
+                onAddMaterialToCollection = { mat ->
+                    if (mat.id !in collectionMaterialIds) collectionMaterialIds = collectionMaterialIds + mat.id
+                    plannerModeName = MapPlannerMode.COLLECTION.name
+                    scope.launch { snackbarHostState.showSnackbar("已加入采集清单：${mat.title}") }
+                },
+                onJumpToPointId = { targetId ->
+                    val targetPt = chapterBundle?.summaries?.firstOrNull { it.point.id == targetId }?.point
+                    if (targetPt != null) {
+                        selectedPointId = targetPt.id
+                        focusTrigger = "jump:${targetPt.id}" to Offset(targetPt.position.x.toFloat(), targetPt.position.y.toFloat())
+                    }
+                },
+                onOpenCityMinimap = { showCityMinimap = true },
+                onOpenWikiEntry = onOpenWikiEntry,
+                onDismiss = { selectedPointId = null },
+            )
+        }
+
+        if (showCityMinimap && env != null) {
+            WorldMapCityDialog(
+                cityData = env.cityData,
+                onDismiss = { showCityMinimap = false },
+            )
+        }
+
+        if (showMaterialPicker && env != null && chapterBundle != null) {
+            val chPins = remember(chapterBundle) { chapterBundle!!.summaries.mapTo(mutableSetOf()) { it.point.id } }
+            MapMaterialPickerDialog(
+                materials = env.materials,
+                chapterPinIds = chPins,
+                selectedCollectionIds = collectionMaterialIds.toSet(),
+                onPinMaterial = { mat ->
+                    pinnedMaterialId = mat.id
+                    pinnedCycleIndex = 0
+                    val firstPt = chapterBundle!!.summaries.firstOrNull { it.point.id in mat.pinIds }?.point
+                    if (firstPt != null) {
+                        focusTrigger = "pick-mat:${mat.id}" to Offset(firstPt.position.x.toFloat(), firstPt.position.y.toFloat())
+                    }
+                },
+                onToggleCollectionMaterial = { mat ->
+                    collectionMaterialIds = if (mat.id in collectionMaterialIds) {
+                        collectionMaterialIds - mat.id
+                    } else {
+                        collectionMaterialIds + mat.id
+                    }
+                    plannerModeName = MapPlannerMode.COLLECTION.name
+                },
+                onDismiss = { showMaterialPicker = false },
+            )
+        }
     }
 
-    if (showCityMinimap && env != null) {
-        WorldMapCityDialog(
-            cityData = env.cityData,
-            onDismiss = { showCityMinimap = false },
-        )
-    }
+    val fullscreenEnv = env
+    val fullscreenBundle = chapterBundle
+    if (isFullscreenMap && fullscreenEnv != null && fullscreenBundle != null) {
+        val activeEnv = fullscreenEnv
+        val activeBundle = fullscreenBundle
+        val activePinnedMat = remember(activeEnv, pinnedMaterialId) { activeEnv.materials.firstOrNull { it.id == pinnedMaterialId } }
+        val activePinnedSources = remember(activeBundle, activePinnedMat) {
+            if (activePinnedMat == null) emptyList()
+            else activeBundle.summaries.filter { it.point.id in activePinnedMat.pinIds || activePinnedMat.id in it.materialIds }
+        }
+        val activeVisitedCount = remember(activeBundle, visitedPointIds) {
+            activeBundle.summaries.count { it.point.id in visitedPointIds }
+        }
 
-    if (showMaterialPicker && env != null && chapterBundle != null) {
-        val chPins = remember(chapterBundle) { chapterBundle!!.summaries.mapTo(mutableSetOf()) { it.point.id } }
-        MapMaterialPickerDialog(
-            materials = env.materials,
-            chapterPinIds = chPins,
-            selectedCollectionIds = collectionMaterialIds.toSet(),
-            onPinMaterial = { mat ->
-                pinnedMaterialId = mat.id
-                pinnedCycleIndex = 0
-                val firstPt = chapterBundle!!.summaries.firstOrNull { it.point.id in mat.pinIds }?.point
-                if (firstPt != null) {
-                    focusTrigger = "pick-mat:${mat.id}" to Offset(firstPt.position.x.toFloat(), firstPt.position.y.toFloat())
+        Dialog(
+            onDismissRequest = { isFullscreenMap = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            BackHandler { isFullscreenMap = false }
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = Color(0xFF0A1D2E),
+            ) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val wideFullscreenHud = maxWidth >= 840.dp
+                    val compactZoomLabel = maxWidth < 480.dp
+
+                    WorldMapCanvasCard(
+                        terrain = activeEnv.terrain,
+                        mapWidth = activeEnv.mapWidth,
+                        mapHeight = activeEnv.mapHeight,
+                        mapRect = activeEnv.mapRect,
+                        graph = activeBundle.graph,
+                        roadShapes = activeBundle.roadShapes,
+                        roadCircles = activeBundle.roadCircles,
+                        visiblePoints = visibleSummaries,
+                        typesById = activeEnv.typesById,
+                        icons = activeEnv.icons,
+                        accessResult = accessResult,
+                        itinerary = plannedItinerary,
+                        visitedPointIds = visitedPointIds,
+                        bookmarkedPointIds = bookmarksByPointId.keys,
+                        selectedPointId = selectedPointId,
+                        startPointId = startPointId,
+                        endPointId = endPointId,
+                        pinnedMaterialId = pinnedMaterialId,
+                        pinnedMaterialTitle = activePinnedMat?.title,
+                        showUnlinkedRoads = showUnlinkedRoads,
+                        dimExplored = dimExplored,
+                        hideExplored = hideExplored,
+                        hasActiveFilterOrSearch = searchQuery.isNotBlank() || selectedType != null || selectedFacet != null,
+                        focusTrigger = focusTrigger,
+                        canvasHeight = Dp.Unspecified,
+                        isFullscreen = true,
+                        showChrome = false,
+                        zoomLevel = mapZoom,
+                        onZoomLevelChange = { mapZoom = it },
+                        panOffset = mapPan,
+                        onPanOffsetChange = { mapPan = it },
+                        onToggleFullscreen = { isFullscreenMap = false },
+                        onSelectPoint = { item -> selectedPointId = item.point.id },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                    val chapterChipsRow: @Composable () -> Unit = {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            activeEnv.chapters.forEach { ch ->
+                                val active = ch.id == activeBundle.chapter.id
+                                FilterChip(
+                                    selected = active,
+                                    onClick = {
+                                        chapterId = ch.id
+                                        startPointId = null
+                                        endPointId = null
+                                        selectedPointId = null
+                                        mapZoom = 1f
+                                        mapPan = Offset.Zero
+                                    },
+                                    label = { Text(ch.title, maxLines = 1) },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    val fullscreenToolsCard: @Composable () -> Unit = {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                            shape = RoundedCornerShape(14.dp),
+                            shadowElevation = 4.dp,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = if (compactZoomLabel) {
+                                        String.format("%.1fx", mapZoom)
+                                    } else {
+                                        "${String.format("%.1fx", mapZoom)} · $activeVisitedCount/${activeBundle.summaries.size}"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = if (compactZoomLabel) 6.dp else 8.dp),
+                                )
+                                IconButton(
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                    onClick = {
+                                        val next = (mapZoom / 1.35f).coerceIn(1f, 8f)
+                                        val ratio = if (mapZoom > 0f) next / mapZoom else 1f
+                                        mapPan = if (next <= 1.01f) Offset.Zero else mapPan * ratio
+                                        mapZoom = next
+                                    },
+                                ) {
+                                    Icon(Icons.Outlined.Remove, contentDescription = "缩小地图")
+                                }
+                                IconButton(
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                    onClick = {
+                                        val next = (mapZoom * 1.35f).coerceIn(1f, 8f)
+                                        val ratio = if (mapZoom > 0f) next / mapZoom else 1f
+                                        mapPan *= ratio
+                                        mapZoom = next
+                                    },
+                                ) {
+                                    Icon(Icons.Outlined.Add, contentDescription = "放大地图")
+                                }
+                                IconButton(
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                    onClick = {
+                                        mapZoom = 1f
+                                        mapPan = Offset.Zero
+                                    },
+                                ) {
+                                    Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "重置地图位置和缩放")
+                                }
+                                IconButton(
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                    onClick = { showMaterialPicker = true },
+                                ) {
+                                    Icon(Icons.Outlined.PushPin, contentDescription = "全屏找素材")
+                                }
+                                IconButton(
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                    onClick = { showCityMinimap = true },
+                                ) {
+                                    Icon(Icons.Outlined.Map, contentDescription = "全屏王都内图")
+                                }
+                            }
+                        }
+                    }
+
+                    // Floating Top HUD (wraps cleanly into two compact pills below 840dp so chapter chips stay visible)
+                    if (wideFullscreenHud) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .safeDrawingPadding()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                shape = RoundedCornerShape(14.dp),
+                                shadowElevation = 4.dp,
+                                modifier = Modifier.weight(1f, fill = false),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    TextButton(
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        onClick = { isFullscreenMap = false },
+                                    ) {
+                                        Icon(Icons.Outlined.FullscreenExit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("退出全屏")
+                                    }
+                                    chapterChipsRow()
+                                }
+                            }
+
+                            Spacer(Modifier.size(8.dp))
+                            fullscreenToolsCard()
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .safeDrawingPadding()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                    shape = RoundedCornerShape(14.dp),
+                                    shadowElevation = 4.dp,
+                                ) {
+                                    TextButton(
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                        onClick = { isFullscreenMap = false },
+                                    ) {
+                                        Icon(Icons.Outlined.FullscreenExit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("退出全屏", maxLines = 1)
+                                    }
+                                }
+                                Spacer(Modifier.size(6.dp))
+                                Box(modifier = Modifier.weight(1f, fill = false)) {
+                                    fullscreenToolsCard()
+                                }
+                            }
+
+                            Surface(
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                shape = RoundedCornerShape(14.dp),
+                                shadowElevation = 4.dp,
+                            ) {
+                                Box(modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) {
+                                    chapterChipsRow()
+                                }
+                            }
+                        }
+                    }
+
+                    // Floating Bottom Route / Material PIN HUD
+                    val itin = plannedItinerary
+                    if (activePinnedMat != null || (itin != null && itin.stops.isNotEmpty())) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                            shape = RoundedCornerShape(16.dp),
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .safeDrawingPadding()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .widthIn(max = 720.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                if (activePinnedMat != null) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            "定位：${activePinnedMat.title}（${activePinnedSources.size}处）",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                        if (activePinnedSources.isNotEmpty()) {
+                                            TextButton(
+                                                modifier = Modifier.heightIn(min = 48.dp),
+                                                onClick = {
+                                                    val idx = pinnedCycleIndex % activePinnedSources.size
+                                                    val pt = activePinnedSources[idx].point
+                                                    pinnedCycleIndex = idx + 1
+                                                    focusTrigger = "fs-cycle:${pt.id}:$idx" to Offset(pt.position.x.toFloat(), pt.position.y.toFloat())
+                                                },
+                                            ) {
+                                                Text("下一个产地")
+                                            }
+                                        }
+                                        TextButton(
+                                            modifier = Modifier.heightIn(min = 48.dp),
+                                            onClick = { pinnedMaterialId = null },
+                                        ) {
+                                            Text("清除")
+                                        }
+                                    }
+                                }
+                                if (itin != null && itin.stops.isNotEmpty()) {
+                                    val fareSuffix = if (itin.totalFare > 0) " · 马车 ${itin.carriageRideCount}趟 ${itin.totalFare}G" else ""
+                                    val savedTurns = itin.walkOnlyTurns?.let { it - itin.totalTurns }?.takeIf { it > 0 }
+                                    val savedSuffix = savedTurns?.let { " · 较纯步行省 ${it}回合" }.orEmpty()
+                                    Text(
+                                        text = "规划路线：${itin.stops.size}站 · ${itin.totalCells}格 · ${itin.totalTurns}回合$fareSuffix$savedSuffix",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color(0xFF0F766E),
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    renderModalDialogs()
                 }
-            },
-            onToggleCollectionMaterial = { mat ->
-                collectionMaterialIds = if (mat.id in collectionMaterialIds) {
-                    collectionMaterialIds - mat.id
-                } else {
-                    collectionMaterialIds + mat.id
+            }
+        }
+    } else {
+        renderModalDialogs()
+    }
+}
+
+@Composable
+private fun WorldMapExpandedHeaderRow(
+    chapters: List<MapChapter>,
+    activeChapterId: String,
+    visitedCount: Int,
+    totalCount: Int,
+    onBack: () -> Unit,
+    onOpenFullscreen: () -> Unit,
+    onSelectChapter: (String) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("返回攻略")
+        }
+        Text("世界地图", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            chapters.forEach { chapter ->
+                val isSelected = chapter.id == activeChapterId
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = { onSelectChapter(chapter.id) },
+                        ),
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = chapter.title,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
-                plannerModeName = MapPlannerMode.COLLECTION.name
-            },
-            onDismiss = { showMaterialPicker = false },
+            }
+        }
+        Text(
+            "已探索 $visitedCount/$totalCount",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
         )
+        OutlinedButton(
+            modifier = Modifier.heightIn(min = 48.dp),
+            onClick = onOpenFullscreen,
+        ) {
+            Icon(Icons.Outlined.Fullscreen, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(4.dp))
+            Text("全屏显示")
+        }
     }
 }
 

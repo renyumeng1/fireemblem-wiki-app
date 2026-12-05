@@ -9,13 +9,18 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -78,7 +83,11 @@ class WorldMapVisualAcceptanceTest {
     }
 
     @Composable
-    private fun MapAcceptSurface(content: @Composable () -> Unit) {
+    private fun MapAcceptSurface(
+        maxWidth: Dp = Dp.Unspecified,
+        maxHeight: Dp = Dp.Unspecified,
+        content: @Composable () -> Unit,
+    ) {
         FireEmblemTheme(appearanceOverride = AppAppearanceMode.LIGHT) {
             CompositionLocalProvider(
                 LocalContext provides context,
@@ -88,8 +97,14 @@ class WorldMapVisualAcceptanceTest {
                     modifier = Modifier.fillMaxSize().safeDrawingPadding(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    Box(Modifier.fillMaxSize()) {
-                        content()
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        val sizeMod = Modifier
+                            .let { if (maxWidth != Dp.Unspecified) it.widthIn(max = maxWidth) else it }
+                            .let { if (maxHeight != Dp.Unspecified) it.heightIn(max = maxHeight) else it }
+                            .fillMaxSize()
+                        Box(sizeMod) {
+                            content()
+                        }
                     }
                 }
             }
@@ -123,9 +138,9 @@ class WorldMapVisualAcceptanceTest {
             repo.richPoints("kai").first { it.primaryMaterials.isNotEmpty() && it.explorationCount > 0 }.point
         }
 
-        // 1. Overview
+        // 1. Overview (forced to phone dimensions even when verified on iPA2693 tablet)
         compose.setContent {
-            MapAcceptSurface {
+            MapAcceptSurface(maxWidth = 412.dp, maxHeight = 880.dp) {
                 WorldMapScreen(onBack = {}, initialChapterId = "kai")
             }
         }
@@ -154,13 +169,14 @@ class WorldMapVisualAcceptanceTest {
 
         // 3. Collection route itinerary + city minimap + point detail via dedicated launches
         compose.onNodeWithText("加入采集路线").performScrollTo().performClick()
-        compose.onNodeWithText("路线规划").performScrollTo()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("路线规划"))
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("路线已计算").fetchSemanticsNodes().isNotEmpty()
         }
         capture("03_phone_collection_route.png")
 
         // 4. City minimap
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("王都内图"))
         compose.onNodeWithText("王都内图").performScrollTo().performClick()
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("加尔古·玛库 / 王都内图").fetchSemanticsNodes().isNotEmpty()
@@ -184,9 +200,15 @@ class WorldMapVisualAcceptanceTest {
 
     @Test
     fun captureTabletExpandedScreen() {
+        val preferred = listOf("艾基纳水晶", "阿加尔金属", "欧多梦竺")
         val mats = MapRepository.open(context).use { repo ->
-            val ids = repo.richPoints("kai").flatMap { it.materialIds }.distinct().take(3).toSet()
-            repo.materials().filter { it.id in ids }.map { it.title }
+            val available = repo.materials().map { it.title }.toSet()
+            if (preferred.all { it in available }) {
+                preferred
+            } else {
+                val ids = repo.richPoints("kai").flatMap { it.materialIds }.distinct().take(3).toSet()
+                repo.materials().filter { it.id in ids }.map { it.title }
+            }
         }
         compose.setContent {
             MapAcceptSurface {
@@ -201,5 +223,12 @@ class WorldMapVisualAcceptanceTest {
             compose.onAllNodesWithText("路线已计算").fetchSemanticsNodes().isNotEmpty()
         }
         capture("06_tablet_expanded_collection.png")
+
+        compose.onNodeWithText("全屏显示").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("退出全屏").fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("07_tablet_fullscreen_collection.png")
+        compose.onNodeWithText("退出全屏").performClick()
     }
 }

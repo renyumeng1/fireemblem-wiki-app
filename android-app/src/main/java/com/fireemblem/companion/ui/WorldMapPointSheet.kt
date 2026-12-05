@@ -558,7 +558,7 @@ fun WorldMapPointDialog(
 
                     // Stations
                     if (detail.stations.isNotEmpty()) {
-                        SectionHeader("车站/列车班次（${detail.stations.size}）")
+                        SectionHeader("共乘马车 / 车站班次（${detail.stations.size}）")
                         detail.stations.forEach { st ->
                             val isConfirmed = st.id in confirmedStations
                             Card(
@@ -582,7 +582,7 @@ fun WorldMapPointDialog(
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(checked = isConfirmed, onCheckedChange = { onToggleStationConfirm(st.id, it) })
-                                            Text("确认本篇班次可用", style = MaterialTheme.typography.bodySmall)
+                                            Text("已确认本篇可用（严格模式）", style = MaterialTheme.typography.bodySmall)
                                         }
                                         val destId = if (st.fromPointId == point.id) st.toPointId else st.fromPointId
                                         if (destId != null) {

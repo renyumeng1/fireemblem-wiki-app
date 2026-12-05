@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -58,10 +59,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.fireemblem.companion.maps.CarriageUseMode
 import com.fireemblem.companion.maps.MapAccessResult
 import com.fireemblem.companion.maps.MapChapter
 import com.fireemblem.companion.maps.MapCollectionStop
@@ -73,6 +76,7 @@ import com.fireemblem.companion.maps.MapPoint
 import com.fireemblem.companion.maps.MapPointBookmark
 import com.fireemblem.companion.maps.MapPointRichSummary
 import com.fireemblem.companion.maps.MapPointType
+import com.fireemblem.companion.maps.MapRouteLeg
 import com.fireemblem.companion.maps.SavedMapRouteRecord
 import kotlin.math.roundToInt
 
@@ -358,6 +362,9 @@ fun MapUnifiedRoutePlannerCard(
     points: List<MapPointRichSummary>,
     accessResult: MapAccessResult?,
     plannerMode: MapPlannerMode,
+    carriageMode: CarriageUseMode,
+    goldBudget: Int?,
+    countCarriageCycleTurn: Boolean,
     startPoint: MapPoint?,
     endPoint: MapPoint?,
     collectionTargets: List<MapMaterialSummary>,
@@ -366,6 +373,9 @@ fun MapUnifiedRoutePlannerCard(
     routeError: String?,
     savedRoutes: List<SavedMapRouteRecord>,
     onChangeMode: (MapPlannerMode) -> Unit,
+    onChangeCarriageMode: (CarriageUseMode) -> Unit,
+    onChangeGoldBudget: (Int?) -> Unit,
+    onToggleCarriageCycleTurn: (Boolean) -> Unit,
     onSelectStart: (MapPoint) -> Unit,
     onSelectEnd: (MapPoint) -> Unit,
     onSwapEndpoints: () -> Unit,
@@ -380,6 +390,13 @@ fun MapUnifiedRoutePlannerCard(
 ) {
     var pickingEndpoint by remember { mutableStateOf<String?>(null) }
     var savedExpanded by remember { mutableStateOf(false) }
+    val presetBudgets = remember { listOf<Int?>(null, 300, 500, 800, 1200) }
+    var customBudgetExpanded by remember(goldBudget) {
+        mutableStateOf(goldBudget != null && goldBudget !in presetBudgets)
+    }
+    var customBudgetInput by remember(goldBudget) {
+        mutableStateOf(goldBudget?.toString().orEmpty())
+    }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -413,6 +430,81 @@ fun MapUnifiedRoutePlannerCard(
                         label = { Text(mode.label) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
+                }
+            }
+
+            // Express carriage strategy & gold budget
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "共乘马车速行与金币预算：",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    CarriageUseMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = carriageMode == mode,
+                            onClick = { onChangeCarriageMode(mode) },
+                            label = { Text(mode.label, style = MaterialTheme.typography.labelMedium) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
+                }
+                if (carriageMode != CarriageUseMode.WALK_ONLY) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        presetBudgets.forEach { preset ->
+                            val isSelected = !customBudgetExpanded && goldBudget == preset
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    customBudgetExpanded = false
+                                    onChangeGoldBudget(preset)
+                                },
+                                label = { Text(preset?.let { "${it}G" } ?: "不限金币", style = MaterialTheme.typography.labelMedium) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            )
+                        }
+                        FilterChip(
+                            selected = customBudgetExpanded,
+                            onClick = { customBudgetExpanded = !customBudgetExpanded },
+                            label = {
+                                Text(
+                                    if (customBudgetExpanded && goldBudget != null) "自定 ${goldBudget}G" else "自定预算",
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
+                    if (customBudgetExpanded) {
+                        OutlinedTextField(
+                            value = customBudgetInput,
+                            onValueChange = { raw ->
+                                val digits = raw.filter { it.isDigit() }.take(6)
+                                customBudgetInput = digits
+                                onChangeGoldBudget(digits.toIntOrNull())
+                            },
+                            label = { Text("可用金币上限 G（留空则不限）") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(
+                            selected = !countCarriageCycleTurn,
+                            onClick = { onToggleCarriageCycleTurn(false) },
+                            label = { Text("马车速行 0回合", style = MaterialTheme.typography.labelMedium) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                        FilterChip(
+                            selected = countCarriageCycleTurn,
+                            onClick = { onToggleCarriageCycleTurn(true) },
+                            label = { Text("乘车每趟 +1回合", style = MaterialTheme.typography.labelMedium) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
                 }
             }
 
@@ -488,21 +580,59 @@ fun MapUnifiedRoutePlannerCard(
                     shape = RoundedCornerShape(12.dp),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val fareText = if (itinerary.totalFare > 0) " · 车票 ${itinerary.totalFare}G" else ""
+                        val fareText = if (itinerary.totalFare > 0) " · 马车 ${itinerary.carriageRideCount}趟 ${itinerary.totalFare}G" else ""
                         Text(
                             "共 ${itinerary.stops.size} 站 · ${itinerary.totalCells} 格 · ${itinerary.totalTurns} 回合（${itinerary.totalHours.roundToInt()}小时）$fareText",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
+                        if (itinerary.carriageRideCount > 0) {
+                            val savedTurns = itinerary.walkOnlyTurns?.let { it - itinerary.totalTurns }?.takeIf { it > 0 }
+                            val savingsText = if (savedTurns != null) {
+                                "已乘马车速行 ${itinerary.carriageRideCount} 趟（${itinerary.totalFare}G），较纯步行省 $savedTurns 回合（步行需 ${itinerary.walkOnlyTurns} 回合）"
+                            } else {
+                                "已包含马车速行 ${itinerary.carriageRideCount} 趟（车费 ${itinerary.totalFare}G）"
+                            }
+                            Surface(
+                                color = Color(0xFF0F766E).copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(8.dp),
+                            ) {
+                                Text(
+                                    text = savingsText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color(0xFF0F766E),
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                        val unlimTurns = itinerary.unlimitedCarriageTurns
+                        val unlimFare = itinerary.unlimitedCarriageFare
+                        if (unlimTurns != null && unlimTurns < itinerary.totalTurns && unlimFare != null) {
+                            val extraSavings = itinerary.totalTurns - unlimTurns
+                            Surface(
+                                color = Color(0xFFB45309).copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(8.dp),
+                            ) {
+                                Text(
+                                    text = "当前预算内已最优；若预算备足 ${unlimFare}G 可坐马车降至 ${unlimTurns} 回合（再省 $extraSavings 回合）",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF92400E),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
                         if (itinerary.missingMaterials.isNotEmpty()) {
+                            val budgetPrefix = if (goldBudget != null) "受限于通路或 ${goldBudget}G 预算" else "本章未达/受阻"
                             Text(
-                                "本章未达/受阻素材：${itinerary.missingMaterials.joinToString("、")}",
+                                "${budgetPrefix}素材：${itinerary.missingMaterials.joinToString("、")}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
                         HorizontalDivider()
                         itinerary.stops.forEach { stop ->
+                            val carriageLegs = stop.legs.filter { it.mode == MapRouteLeg.Mode.STATION }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -522,13 +652,21 @@ fun MapUnifiedRoutePlannerCard(
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                     )
                                 }
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(stop.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                                     if (stop.coveredMaterials.isNotEmpty()) {
                                         Text(
                                             "采集：${stop.coveredMaterials.joinToString("、")}",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                    carriageLegs.forEach { leg ->
+                                        val note = leg.advisoryNote?.let { " · $it" }.orEmpty()
+                                        Text(
+                                            "乘马车：${leg.fromTitle ?: "驿站"} → ${leg.toTitle ?: "驿站"}（${leg.fare}G$note）",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFF0F766E),
                                         )
                                     }
                                 }

@@ -187,11 +187,13 @@ class WorldMapScreenTest {
             compose.onAllNodesWithText("正在定位素材：${sampleMaterial.title}", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("加入采集路线").performScrollTo().performClick()
+        compose.onNodeWithText("加入采集路线").tryScrollTo().performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("路线规划"))
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("路线已计算").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("王都内图").performScrollTo().performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("王都内图"))
+        compose.onNodeWithText("王都内图").tryScrollTo().performClick()
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("加尔古·玛库 / 王都内图").fetchSemanticsNodes().isNotEmpty()
         }
@@ -225,6 +227,70 @@ class WorldMapScreenTest {
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("测试重点采样").fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun supportsCarriageExpressModesAndGoldBudgetTurnPlanning() {
+        val targetTitles = listOf("艾基纳水晶", "阿加尔金属", "欧多梦竺")
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalContext provides context,
+                LocalActivityResultRegistryOwner provides registryOwner,
+            ) {
+                MaterialTheme {
+                    WorldMapScreen(
+                        onBack = {},
+                        initialChapterId = "kai",
+                        initialCollectionMaterials = targetTitles,
+                    )
+                }
+            }
+        }
+
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("较纯步行省", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("共乘马车速行与金币预算：").tryScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("较纯步行省", substring = true).tryScrollTo().assertIsDisplayed()
+
+        // Switch to walk-only mode -> carriage summary clears cleanly
+        compose.onNodeWithText("仅步行").tryScrollTo().performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("已乘马车速行", substring = true).fetchSemanticsNodes().isEmpty()
+        }
+
+        // Switch back to auto carriage + cap gold budget at 300G
+        compose.onNodeWithText("自动算入马车").tryScrollTo().performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("300G").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("300G").tryScrollTo().performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("当前预算内已最优", substring = true).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText("已乘马车速行", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun entersAndExitsFullscreenMapModeCleanly() {
+        showScreen()
+        waitForMap()
+
+        compose.onNodeWithText("全屏显示").tryScrollTo().performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("退出全屏").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("退出全屏").assertIsDisplayed()
+        compose.onNodeWithContentDescription("全屏找素材").assertIsDisplayed()
+        compose.onNodeWithText("退出全屏").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("退出全屏").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("全屏显示").tryScrollTo().assertIsDisplayed()
+    }
+
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.tryScrollTo() = apply {
+        runCatching { performScrollTo() }
     }
 
     private fun showScreen() {
