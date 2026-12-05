@@ -129,6 +129,7 @@ internal fun WikiCatalogScreen(
     onOpenRouteMerge: (String) -> Unit = {},
     externalComparisonState: CharacterComparisonDraft? = null,
     onComparisonStateChange: ((CharacterComparisonDraft) -> Unit)? = null,
+    onOpenMap: (WorldMapLaunchRequest) -> Unit = {},
 ) {
     var compared by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var history by rememberSaveable(selectedCategoryId, query, navigationSession) { mutableStateOf(arrayListOf<String>()) }
@@ -236,6 +237,7 @@ internal fun WikiCatalogScreen(
                 onOpenJournal = onOpenJournal,
                 onOpenTierList = onOpenTierList,
                 onOpenRouteMerge = onOpenRouteMerge,
+                onOpenMap = onOpenMap,
             )
         } else {
             CharacterComparisonScreen(
@@ -319,6 +321,7 @@ internal fun WikiCatalogScreen(
                         externalBrowseState = currentBrowseState,
                         onBrowseStateChange = updateBrowseState,
                         onOpenCharacterComparison = openCharacterComparison,
+                        onOpenMap = onOpenMap,
                     )
                     if (wide) {
                         Box(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
@@ -349,7 +352,8 @@ internal fun WikiCatalogScreen(
                             onOpenTierList = onOpenTierList,
                             onOpenRouteMerge = onOpenRouteMerge,
                             externalBrowseState = currentBrowseState,
-                            onBrowseStateChange = updateBrowseState)
+                            onBrowseStateChange = updateBrowseState,
+                            onOpenMap = onOpenMap)
                     }
                 }
             }

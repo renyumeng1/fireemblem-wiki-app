@@ -104,6 +104,7 @@ internal fun CampaignGuideScreen(
     onBack: () -> Unit,
     onOpenWiki: (String) -> Unit,
     initialKind: CampaignTaskKind? = null,
+    onOpenMap: (WorldMapLaunchRequest) -> Unit = {},
 ) {
     val context = LocalContext.current
     val store = remember(context) { PersonalStore(context) }
@@ -325,6 +326,16 @@ internal fun CampaignGuideScreen(
                             saving = taskKey in savingTaskIds,
                             onStatusChange = { changeProgress(task, it) },
                             onOpen = { onOpenWiki(task.entryId) },
+                            onLocateOnMap = {
+                                val chapterId = when (selectedLine) {
+                                    BuddyCampaignLine.KAI -> "kai"
+                                    BuddyCampaignLine.DIT -> "dietrich"
+                                    BuddyCampaignLine.SEO -> "theodora"
+                                    BuddyCampaignLine.LEDA -> "leda"
+                                }
+                                val queryTarget = task.location?.takeIf { it.isNotBlank() } ?: task.title
+                                onOpenMap(WorldMapLaunchRequest(chapterId = chapterId, pointId = queryTarget))
+                            },
                         )
                     }
                 }
@@ -472,6 +483,7 @@ private fun CampaignTaskCard(
     saving: Boolean,
     onStatusChange: (CampaignTaskStatus) -> Unit,
     onOpen: () -> Unit,
+    onLocateOnMap: () -> Unit = {},
 ) {
     var expanded by androidx.compose.runtime.saveable.rememberSaveable(task.entryId) { mutableStateOf(false) }
     Card(
@@ -575,9 +587,14 @@ private fun CampaignTaskCard(
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedButton(enabled = !saving, onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("查看完整资料")
+                }
+                if (task.kind in setOf(CampaignTaskKind.SIDE_QUEST, CampaignTaskKind.PARALOGUE, CampaignTaskKind.RECRUITMENT) || !task.location.isNullOrBlank()) {
+                    OutlinedButton(enabled = !saving, onClick = onLocateOnMap, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("地图定位")
+                    }
                 }
                 androidx.compose.material3.TextButton(
                     enabled = !saving,

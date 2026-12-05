@@ -117,6 +117,8 @@ import com.fireemblem.companion.content.WikiCategorySummary
 import com.fireemblem.companion.content.WikiRepository
 import com.fireemblem.companion.engine.LevelJournal
 import com.fireemblem.companion.engine.levelsUp
+import com.fireemblem.companion.maps.MapRepository
+import com.fireemblem.companion.maps.MapWikiLinkEntry
 import com.fireemblem.companion.personal.PersonalStore
 import com.fireemblem.companion.personal.PersonalTierList
 import com.fireemblem.companion.personal.RouteMergeCharacter
@@ -249,6 +251,7 @@ internal fun WikiCatalogPane(
     externalBrowseState: WikiCategoryBrowseState? = null,
     onBrowseStateChange: ((WikiCategoryBrowseState) -> Unit)? = null,
     onOpenCharacterComparison: (() -> Unit)? = null,
+    onOpenMap: (WorldMapLaunchRequest) -> Unit = {},
 ) {
     val catalog = repository.catalog
     val categories = catalog.categories
@@ -493,6 +496,7 @@ internal fun WikiCatalogPane(
                             onOpenJournal = onOpenJournal,
                             onOpenTierList = onOpenTierList,
                             onOpenRouteMerge = onOpenRouteMerge,
+                            onOpenMap = onOpenMap,
                             onLayoutApplied = { layoutApplyGeneration++ },
                         )
                         }
@@ -796,6 +800,7 @@ private fun WikiEntryDetail(
     onOpenJournal: () -> Unit = {},
     onOpenTierList: () -> Unit = {},
     onOpenRouteMerge: (String) -> Unit = {},
+    onOpenMap: (WorldMapLaunchRequest) -> Unit = {},
     onLayoutApplied: () -> Unit = {},
 ) {
     val categoryId = entry.id.substringBefore(':')
@@ -939,6 +944,13 @@ private fun WikiEntryDetail(
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         WikiEntryHero(entry, visibleHeaderFacts, wikiCategoryLabel(categoryId))
         WikiEntryActions(entry, onCompare)
+        if (categoryId in MAP_LINKABLE_WIKI_CATEGORIES) {
+            WikiMapLinksCard(
+                entry = entry,
+                categoryId = categoryId,
+                onOpenMap = onOpenMap,
+            )
+        }
         if (categoryId == "characters") {
             if (charTabs.none { it.first == selectedHubTab }) selectedHubTab = charTabs.firstOrNull()?.first ?: "all"
             WikiSectionTabBar(
@@ -2603,6 +2615,100 @@ internal fun WikiImage(path: String?, description: String, modifier: Modifier, c
                 Text(fallbackLabel,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+private val MAP_LINKABLE_WIKI_CATEGORIES = setOf(
+    "items", "weapons", "accessories", "mounts", "gifts", "drinks",
+    "battalions", "side-quests", "paralogues", "challenge-book",
+)
+
+private val MAP_CHAPTER_LABELS = mapOf(
+    "kai" to "凯伊篇",
+    "dietrich" to "迪特里希篇",
+    "theodora" to "西奥多拉篇",
+    "leda" to "蕾达篇",
+    "salvation" to "救世篇",
+)
+
+@Composable
+private fun WikiMapLinksCard(
+    entry: WikiEntry,
+    categoryId: String,
+    onOpenMap: (WorldMapLaunchRequest) -> Unit,
+) {
+    val context = LocalContext.current
+    val links by produceState<List<MapWikiLinkEntry>>(initialValue = emptyList(), entry.id) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                MapRepository.open(context).use { repo -> repo.findWikiLinks(entry.id) }
+            }.getOrDefault(emptyList())
+        }
+    }
+    if (links.isEmpty()) return
+
+    val byChapter = remember(links) { links.groupBy { it.chapter } }
+    val isItemLike = categoryId in setOf("items", "weapons", "accessories", "mounts", "gifts", "drinks")
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "世界地图分布（${links.size} 处）",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                if (isItemLike) {
+                    OutlinedButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        onClick = {
+                            val first = links.first()
+                            onOpenMap(
+                                WorldMapLaunchRequest(
+                                    chapterId = first.chapter,
+                                    materialQuery = entry.title,
+                                ),
+                            )
+                        },
+                    ) {
+                        Text("地图采集高亮")
+                    }
+                }
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                byChapter.forEach { (chId, chLinks) ->
+                    val label = MAP_CHAPTER_LABELS[chId] ?: chId
+                    OutlinedButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        onClick = {
+                            onOpenMap(
+                                WorldMapLaunchRequest(
+                                    chapterId = chId,
+                                    pointId = chLinks.first().pointId,
+                                    materialQuery = if (isItemLike) entry.title else null,
+                                ),
+                            )
+                        },
+                    ) {
+                        Text("$label · ${chLinks.size}处")
+                    }
+                }
             }
         }
     }

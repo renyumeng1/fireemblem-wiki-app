@@ -1,781 +1,1208 @@
 package com.fireemblem.companion.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Route
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.ZoomIn
-import androidx.compose.material.icons.outlined.ZoomOut
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import com.fireemblem.companion.maps.MapAccessEvaluator
+import com.fireemblem.companion.maps.MapAccessInput
+import com.fireemblem.companion.maps.MapAccessResult
 import com.fireemblem.companion.maps.MapChapter
-import com.fireemblem.companion.maps.MapGraph
+import com.fireemblem.companion.maps.MapChapterBundle
+import com.fireemblem.companion.maps.MapChapterJourneyRecord
+import com.fireemblem.companion.maps.MapCityData
+import com.fireemblem.companion.maps.MapCollectionPlanner
+import com.fireemblem.companion.maps.MapCollectionTarget
+import com.fireemblem.companion.maps.MapCommandRecord
+import com.fireemblem.companion.maps.MapIconAssets
+import com.fireemblem.companion.maps.MapIconSet
 import com.fireemblem.companion.maps.MapImageExporter
+import com.fireemblem.companion.maps.MapMaterialSummary
+import com.fireemblem.companion.maps.MapPlaceRule
+import com.fireemblem.companion.maps.MapPlannedItinerary
 import com.fireemblem.companion.maps.MapPoint
+import com.fireemblem.companion.maps.MapPointBookmark
+import com.fireemblem.companion.maps.MapPointDetail
+import com.fireemblem.companion.maps.MapPointRichSummary
+import com.fireemblem.companion.maps.MapPointType
+import com.fireemblem.companion.maps.MapQuestRecord
+import com.fireemblem.companion.maps.MapRect
 import com.fireemblem.companion.maps.MapRepository
-import com.fireemblem.companion.maps.MapRoute
-import com.fireemblem.companion.maps.MapRoutes
+import com.fireemblem.companion.maps.MapStationEdge
+import com.fireemblem.companion.maps.MapStationRecord
+import com.fireemblem.companion.maps.SavedMapRouteRecord
 import com.fireemblem.companion.personal.PersonalRevision
+import com.fireemblem.companion.personal.PersonalSnapshot
 import com.fireemblem.companion.personal.PersonalStore
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import kotlin.math.min
-import kotlin.math.roundToInt
 
-private data class LoadedMap(val chapterId: String, val chapters: List<MapChapter>, val points: List<MapPoint>,
-    val graph: MapGraph, val types: List<Pair<String, String>>, val width: Double, val height: Double,
-    val terrainSha256: String)
+data class WorldMapLaunchRequest(
+    val chapterId: String? = null,
+    val pointId: String? = null,
+    val materialQuery: String? = null,
+    val collectionMaterials: List<String> = emptyList(),
+)
+
+private data class LoadedMapEnvironment(
+    val repository: MapRepository,
+    val chapters: List<MapChapter>,
+    val richTypes: List<MapPointType>,
+    val typesById: Map<String, MapPointType>,
+    val materials: List<MapMaterialSummary>,
+    val placeRules: Map<String, MapPlaceRule>,
+    val questsById: Map<String, MapQuestRecord>,
+    val stations: List<MapStationRecord>,
+    val commands: List<MapCommandRecord>,
+    val cityData: MapCityData,
+    val mapWidth: Double,
+    val mapHeight: Double,
+    val mapRect: MapRect,
+    val terrain: ImageBitmap?,
+    val icons: MapIconSet,
+)
 
 private data class PendingMapExport(
     val image: ImageBitmap,
-    val data: LoadedMap,
+    val env: LoadedMapEnvironment,
+    val bundle: MapChapterBundle,
     val points: List<MapPoint>,
-    val route: MapRoute?,
+    val itinerary: MapPlannedItinerary?,
+    val accessResult: MapAccessResult?,
     val visited: Set<String>,
+    val showUnlinked: Boolean,
 )
 
-private data class LoadedTerrain(val sha256: String, val attempt: Int, val image: ImageBitmap?)
-
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WorldMapScreen(
+fun WorldMapScreen(
     onBack: () -> Unit,
     initialChapterId: String? = null,
     initialPointId: String? = null,
+    initialMaterialQuery: String? = null,
+    initialCollectionMaterials: List<String> = emptyList(),
+    onOpenWikiEntry: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val personal = remember(context) { PersonalStore(context) }
-    val profile = context.getSharedPreferences("personal-view", 0).getString("profile", "global") ?: "global"
-    var chapter by rememberSaveable(initialChapterId) { mutableStateOf(initialChapterId ?: "kai") }
-    var query by rememberSaveable { mutableStateOf("") }
-    var type by rememberSaveable(chapter) { mutableStateOf<String?>(null) }
-    var selected by rememberSaveable(chapter) { mutableStateOf<String?>(null) }
-    var pointStatus by remember(selected, profile) { mutableStateOf<String?>(null) }
-    var progressBusy by remember { mutableStateOf(false) }
-    var start by rememberSaveable { mutableStateOf<String?>(null) }
-    var end by rememberSaveable { mutableStateOf<String?>(null) }
-    var fame by rememberSaveable { mutableStateOf("1") }
-    var personalRecords by remember { mutableStateOf<Map<String, List<PersonalRevision>>>(emptyMap()) }
-    var status by remember { mutableStateOf<String?>(null) }
-    var routeStatus by remember { mutableStateOf<String?>(null) }
-    var retry by remember { mutableStateOf(0) }
-    var pendingExport by remember { mutableStateOf<PendingMapExport?>(null) }
-    var endpointPicker by rememberSaveable(chapter) { mutableStateOf<String?>(null) }
-    var phonePanel by rememberSaveable(chapter) { mutableStateOf("map") }
-    var savedRoutesExpanded by rememberSaveable { mutableStateOf(false) }
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        val export = pendingExport
-        pendingExport = null
-        if (uri != null && export != null) scope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    val bitmap = MapImageExporter.render(
-                        export.image.asAndroidBitmap(), export.data.width, export.data.height,
-                        export.points, export.data.graph, export.route, export.visited,
-                    )
-                    try {
-                        val output = context.contentResolver.openOutputStream(uri)
-                            ?: throw java.io.IOException("无法创建图片文件")
-                        output.use { stream ->
-                            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) { "图片编码失败" }
-                        }
-                    } finally {
-                        bitmap.recycle()
-                    }
-                }
-                routeStatus = "地图图片已保存。"
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                routeStatus = "地图图片未能保存，请换一个位置后重试。"
+    val profile = context.getSharedPreferences("personal-view", Context.MODE_PRIVATE)
+        .getString("profile", "global") ?: "global"
+
+    var retryNonce by remember { mutableIntStateOf(0) }
+    var envState by remember { mutableStateOf<Result<LoadedMapEnvironment>?>(null) }
+    var activeRepository by remember { mutableStateOf<MapRepository?>(null) }
+
+    LaunchedEffect(retryNonce) {
+        envState = runCatching {
+            withContext(Dispatchers.IO) {
+                val repo = MapRepository.open(context)
+                val types = repo.richTypes()
+                val icons = MapIconAssets.load(context, types)
+                val terrainBmp = runCatching {
+                    context.assets.open("world-map/terrain.webp").use(BitmapFactory::decodeStream)?.asImageBitmap()
+                }.getOrNull()
+                LoadedMapEnvironment(
+                    repository = repo,
+                    chapters = repo.chapters,
+                    richTypes = types,
+                    typesById = types.associateBy { it.id },
+                    materials = repo.materials(),
+                    placeRules = repo.placeRules(),
+                    questsById = repo.questsMap(),
+                    stations = repo.stations(),
+                    commands = repo.commands(),
+                    cityData = repo.cityData(),
+                    mapWidth = repo.width,
+                    mapHeight = repo.height,
+                    mapRect = repo.rect,
+                    terrain = terrainBmp,
+                    icons = icons,
+                )
+            }
+        }.also { result ->
+            result.onSuccess {
+                activeRepository?.close()
+                activeRepository = it.repository
             }
         }
-    }
-    val loaded by produceState<Pair<String, Result<LoadedMap>>?>(null, chapter, retry) {
-        value = chapter to try {
-            Result.success(withContext(Dispatchers.IO) {
-                MapRepository.open(context).use { repository -> LoadedMap(chapter, repository.chapters, repository.points(chapter),
-                    repository.graph(chapter), repository.types(), repository.width, repository.height, repository.terrainSha256) }
-            })
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) { Result.failure(error) }
-    }
-    val expectedTerrainHash = loaded?.takeIf { it.first == chapter }?.second?.getOrNull()?.terrainSha256
-    val terrain by produceState<LoadedTerrain?>(null, context, expectedTerrainHash, retry) {
-        if (expectedTerrainHash == null) return@produceState
-        if (value?.sha256 == expectedTerrainHash && value?.attempt == retry && value?.image != null) return@produceState
-        val decoded = withContext(Dispatchers.IO) {
-            try {
-                val bytes = context.assets.open("world-map/terrain.webp").use { it.readBytes() }
-                val checksum = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
-                    .joinToString("") { "%02x".format(it) }
-                check(checksum == expectedTerrainHash) { "地图底图与地点坐标不匹配" }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
-                    BitmapFactory.Options().apply { inSampleSize = 2 })?.asImageBitmap()
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { null }
-        }
-        value = LoadedTerrain(expectedTerrainHash, retry, decoded)
-    }
-    val currentTerrain = terrain?.takeIf { it.sha256 == expectedTerrainHash && it.attempt == retry }
-    val image = currentTerrain?.image
-    val terrainLoading = currentTerrain == null
-    LaunchedEffect(profile, personal, retry) {
-        try { personalRecords = withContext(Dispatchers.IO) { personal.snapshot().heads() } }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { status = "无法读取探索记录，请先到“我的”检查。" }
-    }
-    val data = loaded?.takeIf { it.first == chapter }?.second?.getOrNull()
-    LaunchedEffect(data?.chapterId, initialChapterId, initialPointId) {
-        if (data != null && data.chapterId == initialChapterId && initialPointId != null) {
-            query = ""
-            phonePanel = "map"
-            if (data.points.any { it.id == initialPointId }) {
-                selected = initialPointId
-            } else {
-                status = "当前离线地图没有找到这条来源标记。"
-            }
-        }
-    }
-    val roadLayer by produceState<Pair<String, Result<ImageBitmap>>?>(null, data?.chapterId, data?.graph, image) {
-        val currentData = data
-        val currentImage = image
-        value = if (currentData == null || currentImage == null) {
-            null
-        } else {
-            currentData.chapterId to try {
-                Result.success(withContext(Dispatchers.Default) {
-                    MapImageExporter.renderRoadLayer(
-                        currentData.graph,
-                        currentData.width,
-                        currentData.height,
-                        currentImage.width,
-                        currentImage.height,
-                    ).asImageBitmap()
-                })
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Result.failure(error)
-            }
-        }
-    }
-    val currentRoadLayer = roadLayer?.takeIf { it.first == data?.chapterId }?.second
-    val visited = personalRecords.values.mapNotNull { it.singleOrNull() }.filter {
-        !it.deleted && it.kind == "progress" && it.payload["profileId"]?.jsonPrimitive?.content == profile &&
-            it.payload["completed"]?.jsonPrimitive?.booleanOrNull == true
-    }.mapNotNull { it.payload["pointId"]?.jsonPrimitive?.content }.toSet()
-    val discoveries = data?.points.orEmpty().filter { it.id in visited }.map(MapPoint::nativeName).toSet()
-    val routeKey = listOf(chapter, start, end, fame, discoveries.sorted().joinToString("|"))
-    val route by produceState<Pair<List<String?>, Result<MapRoute?>>?>(null, data, routeKey) {
-        value = null
-        if (data != null && start != null && end != null) {
-            val from = data.points.firstOrNull { it.id == start }?.node
-            val to = data.points.firstOrNull { it.id == end }?.node
-            val level = fame.toIntOrNull()
-            if (from != null && to != null && level != null && level in 0..99) {
-                value = routeKey to try {
-                    val job = currentCoroutineContext()
-                    Result.success(withContext(Dispatchers.Default) { MapRoutes.shortest(data.graph, from, to, level, discoveries,
-                        isCancelled = { !job.isActive }) })
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: Exception) { Result.failure(error) }
-            }
-        }
-    }
-    val currentRoute = route?.takeIf { it.first == routeKey }?.second?.getOrNull()
-    val visible by produceState(data?.points.orEmpty(), data, query, type) {
-        val current = data ?: return@produceState
-        val term = query.trim()
-        if (term.isEmpty() && type == null) {
-            value = current.points
-        } else {
-            delay(180)
-            try {
-                value = withContext(Dispatchers.IO) {
-                    MapRepository.open(context).use { it.points(current.chapterId, term, type) }
-                }
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { value = emptyList(); status = "地点搜索失败，请重试。" }
-        }
-    }
-    val savedRoutes = personalRecords.values.mapNotNull { it.singleOrNull() }.filter {
-        !it.deleted && it.kind == "map-route" && it.payload["profileId"]?.jsonPrimitive?.content == profile
-    }.sortedByDescending(PersonalRevision::modifiedAt)
-    fun selectChapter(chapterId: String) {
-        chapter = chapterId
-        start = null
-        end = null
-        selected = null
-        type = null
-        fame = "1"
-        routeStatus = null
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val expandedLayout = maxWidth >= 840.dp
-        val phoneSearchOnly = maxWidth < 840.dp && phonePanel == "search"
-        val mapHeight = when {
-            expandedLayout -> 460.dp
-            maxWidth >= 600.dp -> 400.dp
-            else -> 320.dp
+    DisposableEffect(Unit) {
+        onDispose {
+            activeRepository?.close()
+            activeRepository = null
         }
-        val pointColumns = when {
-            maxWidth >= 960.dp -> 3
-            maxWidth >= 640.dp -> 2
-            else -> 1
+    }
+
+    val env = envState?.getOrNull()
+
+    // Personal snapshot state
+    var personalSnapshot by remember { mutableStateOf(PersonalSnapshot(emptyList())) }
+    LaunchedEffect(profile, personal) {
+        personalSnapshot = withContext(Dispatchers.IO) { personal.snapshot() }
+    }
+    val personalHeads = remember(personalSnapshot) { personalSnapshot.heads() }
+    val visitedPointIds = remember(personalHeads, profile) {
+        personalHeads.values
+            .mapNotNull { it.singleOrNull() }
+            .filter { !it.deleted && it.kind == "progress" && it.payload["profileId"]?.jsonPrimitive?.content == profile }
+            .mapNotNull { it.payload["pointId"]?.jsonPrimitive?.content }
+            .toSet()
+    }
+    val bookmarksByPointId = remember(personalSnapshot, profile) {
+        MapPointBookmark.readAll(personalSnapshot, profile)
+    }
+    val savedRoutesAll = remember(personalSnapshot, profile) {
+        SavedMapRouteRecord.readAll(personalSnapshot, profile)
+    }
+
+    // Chapter, Filters, Search & View Controls
+    var chapterId by rememberSaveable(initialChapterId) {
+        mutableStateOf(initialChapterId?.takeIf { it.isNotBlank() } ?: "kai")
+    }
+    var phonePanel by rememberSaveable { mutableStateOf("map") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedType by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedFacet by rememberSaveable { mutableStateOf<String?>(null) }
+    var pinnedMaterialId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pinnedCycleIndex by rememberSaveable { mutableIntStateOf(0) }
+    var fameLevel by rememberSaveable { mutableStateOf<Int?>(null) }
+    var strictMode by rememberSaveable { mutableStateOf(false) }
+    var showUnlinkedRoads by rememberSaveable { mutableStateOf(false) }
+    var dimExplored by rememberSaveable { mutableStateOf(false) }
+    var hideExplored by rememberSaveable { mutableStateOf(false) }
+
+    // Route & Collection Planning State
+    var plannerModeName by rememberSaveable { mutableStateOf(MapPlannerMode.POINT_TO_POINT.name) }
+    val plannerMode = remember(plannerModeName) {
+        runCatching { MapPlannerMode.valueOf(plannerModeName) }.getOrDefault(MapPlannerMode.POINT_TO_POINT)
+    }
+    var startPointId by rememberSaveable { mutableStateOf<String?>(null) }
+    var endPointId by rememberSaveable { mutableStateOf<String?>(null) }
+    var collectionMaterialIds by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+
+    // Modals & Point Dialogs
+    var selectedPointId by rememberSaveable(initialPointId) { mutableStateOf(initialPointId) }
+    var showCityMinimap by rememberSaveable { mutableStateOf(false) }
+    var showMaterialPicker by rememberSaveable { mutableStateOf(false) }
+    var progressBusy by remember { mutableStateOf(false) }
+    var focusTrigger by remember { mutableStateOf<Pair<String, Offset>?>(null) }
+    var pendingLaunchHandled by remember(initialChapterId, initialPointId, initialMaterialQuery, initialCollectionMaterials) {
+        mutableStateOf(false)
+    }
+
+    // Export Launcher
+    var pendingExport by remember { mutableStateOf<PendingMapExport?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        val job = pendingExport
+        pendingExport = null
+        if (uri != null && job != null) {
+            scope.launch {
+                val ok = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val bmp = MapImageExporter.render(
+                            terrain = job.image.asAndroidBitmap(),
+                            mapWidth = job.env.mapWidth,
+                            mapHeight = job.env.mapHeight,
+                            points = job.points,
+                            graph = job.bundle.graph,
+                            route = job.itinerary?.toMapRoute(),
+                            visited = job.visited,
+                            roadShapes = job.bundle.roadShapes,
+                            roadCircles = job.bundle.roadCircles,
+                            icons = job.env.icons.colorBitmaps,
+                            mutedIcons = job.env.icons.mutedBitmaps,
+                            itinerary = job.itinerary,
+                            mutedShapeIds = job.accessResult?.mutedShapeIds.orEmpty(),
+                            blockedPinIds = job.accessResult?.blockedPins.orEmpty(),
+                            typesById = job.env.typesById,
+                            showUnlinkedRoads = job.showUnlinked,
+                        )
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                        }
+                        bmp.recycle()
+                    }
+                }.isSuccess
+                snackbarHostState.showSnackbar(if (ok) "高清地图 PNG 已导出" else "导出地图失败，请重试")
+            }
         }
-        LazyColumn(
-            Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1120.dp),
-            state = rememberReadingListState("world-map:$profile:$chapter:$phonePanel:$query:$type", data != null),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = if (maxWidth < 600.dp) 16.dp else 24.dp,
-                top = 16.dp,
-                end = if (maxWidth < 600.dp) 16.dp else 24.dp,
-                bottom = 112.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-        item { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text("返回攻略") }
-            ScreenHeading("世界地图", "离线查看篇章地点、探索进度与可行路线。")
-            if (data != null) {
-                Text("选择篇章", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    data.chapters.forEach { item ->
-                        FilterChip(selected = chapter == item.id, onClick = { selectChapter(item.id) },
-                            modifier = Modifier.heightIn(min = 48.dp), label = { Text(item.title) })
+    }
+
+    // Load active chapter bundle
+    val chapterBundle by produceState<MapChapterBundle?>(initialValue = null, env, chapterId) {
+        val e = env ?: return@produceState
+        val validChapter = e.chapters.firstOrNull { it.id == chapterId }?.id ?: e.chapters.first().id
+        if (validChapter != chapterId) chapterId = validChapter
+        value = withContext(Dispatchers.IO) { e.repository.loadChapterBundle(validChapter) }
+    }
+
+    // Handle initial launch params (deep links from Wiki, CampaignGuide, RestorationGuide)
+    LaunchedEffect(env, chapterBundle, pendingLaunchHandled) {
+        val e = env ?: return@LaunchedEffect
+        val bundle = chapterBundle ?: return@LaunchedEffect
+        if (pendingLaunchHandled) return@LaunchedEffect
+        pendingLaunchHandled = true
+
+        if (initialMaterialQuery != null) {
+            val mat = e.repository.findMaterialByTitleOrWikiId(initialMaterialQuery)
+            if (mat != null) {
+                pinnedMaterialId = mat.id
+                val inCurrent = bundle.summaries.firstOrNull { mat.id in it.materialIds || it.point.id in mat.pinIds }
+                if (inCurrent != null) {
+                    focusTrigger = "launch-mat:${mat.id}" to Offset(inCurrent.point.position.x.toFloat(), inCurrent.point.position.y.toFloat())
+                } else {
+                    val otherChapter = withContext(Dispatchers.IO) {
+                        e.chapters.firstOrNull { ch ->
+                            e.repository.loadChapterBundle(ch.id).summaries.any { mat.id in it.materialIds || it.point.id in mat.pinIds }
+                        }
+                    }
+                    if (otherChapter != null) chapterId = otherChapter.id
+                }
+            } else {
+                searchQuery = initialMaterialQuery
+            }
+        }
+        if (initialCollectionMaterials.isNotEmpty()) {
+            val resolved = initialCollectionMaterials.mapNotNull { e.repository.findMaterialByTitleOrWikiId(it)?.id }.distinct()
+            if (resolved.isNotEmpty()) {
+                collectionMaterialIds = resolved
+                plannerModeName = MapPlannerMode.COLLECTION.name
+            }
+        }
+        if (!initialPointId.isNullOrBlank()) {
+            val pt = bundle.summaries.firstOrNull { it.point.id == initialPointId }?.point
+                ?: e.repository.findPointByPlaceOrTitle(bundle.chapter.id, initialPointId)
+            if (pt != null) {
+                selectedPointId = pt.id
+                focusTrigger = "launch-pt:${pt.id}" to Offset(pt.position.x.toFloat(), pt.position.y.toFloat())
+            }
+        }
+    }
+
+    val journeyRecord = remember(personalSnapshot, profile, chapterId) {
+        MapChapterJourneyRecord.read(personalSnapshot, profile, chapterId)
+    }
+
+    // Evaluate Map Access
+    val accessResult by produceState<MapAccessResult?>(
+        initialValue = null,
+        env,
+        chapterBundle,
+        fameLevel,
+        strictMode,
+        visitedPointIds,
+        journeyRecord,
+    ) {
+        val e = env ?: return@produceState
+        val b = chapterBundle ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            val journey = journeyRecord.toJourneyState(visitedPointIds)
+            MapAccessEvaluator.evaluate(
+                MapAccessInput(
+                    chapter = b.chapter,
+                    nodeCount = b.graph.nodes.size,
+                    points = b.summaries.map { it.point },
+                    placeKeysByPointId = b.placeKeysByPointId,
+                    fameByPointId = b.fameByPointId,
+                    placeRules = e.placeRules,
+                    questsById = e.questsById,
+                    roads = b.roadRules,
+                    roadShapes = b.roadShapes,
+                    stations = e.stations,
+                    fameLimit = fameLevel,
+                    tasksEnabled = true,
+                    strictMode = strictMode,
+                    journey = journey,
+                ),
+            )
+        }
+    }
+
+    // Filtered visible points
+    val visibleSummaries by produceState<List<MapPointRichSummary>>(
+        initialValue = emptyList(),
+        env,
+        chapterBundle,
+        searchQuery,
+        selectedType,
+        selectedFacet,
+        pinnedMaterialId,
+    ) {
+        val e = env ?: return@produceState
+        val b = chapterBundle ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            e.repository.richPoints(
+                chapter = b.chapter.id,
+                query = searchQuery,
+                type = selectedType,
+                facet = selectedFacet,
+                materialId = pinnedMaterialId,
+            )
+        }
+    }
+
+    // Plan unified A->B OR Collection itinerary
+    var plannedItinerary by remember { mutableStateOf<MapPlannedItinerary?>(null) }
+    var routeError by remember { mutableStateOf<String?>(null) }
+
+    val startPoint = remember(chapterBundle, startPointId) {
+        chapterBundle?.summaries?.firstOrNull { it.point.id == startPointId }?.point
+    }
+    val endPoint = remember(chapterBundle, endPointId) {
+        chapterBundle?.summaries?.firstOrNull { it.point.id == endPointId }?.point
+    }
+    val collectionTargets = remember(env, collectionMaterialIds) {
+        val byId = env?.materials?.associateBy { it.id }.orEmpty()
+        collectionMaterialIds.mapNotNull { byId[it] }
+    }
+
+    LaunchedEffect(
+        env,
+        chapterBundle,
+        accessResult,
+        plannerMode,
+        startPoint,
+        endPoint,
+        collectionTargets,
+        journeyRecord.confirmedDiscoveries,
+        fameLevel,
+    ) {
+        val b = chapterBundle ?: return@LaunchedEffect
+        val acc = accessResult
+        val stationEdges: List<MapStationEdge> = acc?.usableStationEdges.orEmpty()
+        val fame = fameLevel ?: 99
+        val disc = journeyRecord.confirmedDiscoveries
+
+        if (plannerMode == MapPlannerMode.POINT_TO_POINT) {
+            val s = startPoint
+            val e = endPoint
+            if (s == null || e == null) {
+                plannedItinerary = null
+                routeError = null
+                return@LaunchedEffect
+            }
+            val result = withContext(Dispatchers.Default) {
+                runCatching {
+                    MapCollectionPlanner.planRoute(
+                        chapter = b.chapter,
+                        nodeCount = b.graph.nodes.size,
+                        roads = b.roadRules,
+                        startPoint = s,
+                        endPoint = e,
+                        access = acc,
+                        stationEdges = stationEdges,
+                        fame = fame,
+                        discoveries = disc,
+                    )
+                }
+            }
+            result.onSuccess { itin ->
+                plannedItinerary = itin
+                routeError = if (itin == null) "当前名声、通行限制或单向规则下无法从起点到达终点。" else null
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                plannedItinerary = null
+                routeError = "规划失败：${err.message ?: "路网异常"}"
+            }
+        } else {
+            if (collectionTargets.isEmpty()) {
+                plannedItinerary = null
+                routeError = null
+                return@LaunchedEffect
+            }
+            val sNode = startPoint?.node ?: b.chapter.startNode
+            val sTitle = startPoint?.title ?: "${b.chapter.title}出发点"
+            val ptsById = b.summaries.associate { it.point.id to it.point }
+            val result = withContext(Dispatchers.Default) {
+                runCatching {
+                    MapCollectionPlanner.planCollection(
+                        chapter = b.chapter,
+                        nodeCount = b.graph.nodes.size,
+                        pointsById = ptsById,
+                        roads = b.roadRules,
+                        targets = collectionTargets.map { mat ->
+                            val chPins = b.summaries
+                                .filter { mat.id in it.materialIds || it.point.id in mat.pinIds }
+                                .map { it.point.id }
+                            MapCollectionTarget(mat.id, mat.title, chPins)
+                        },
+                        startNode = sNode,
+                        startTitle = sTitle,
+                        access = acc,
+                        stationEdges = stationEdges,
+                        fame = fame,
+                        discoveries = disc,
+                    )
+                }
+            }
+            result.onSuccess { itin ->
+                plannedItinerary = itin
+                routeError = if (itin.stops.isEmpty()) "所选素材在当前篇章暂无可通行采集点。" else null
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                plannedItinerary = null
+                routeError = err.message ?: "采集路线计算失败"
+            }
+        }
+    }
+
+    // Selected point full ecology detail
+    val selectedPointDetail by produceState<MapPointDetail?>(initialValue = null, env, chapterId, selectedPointId) {
+        val e = env ?: return@produceState
+        val pid = selectedPointId ?: run { value = null; return@produceState }
+        value = withContext(Dispatchers.IO) { e.repository.pointDetail(chapterId, pid) }
+    }
+
+    // Mutation Helpers
+    fun editPointVisited(point: MapPoint, targetVisited: Boolean) {
+        val entity = UUID.nameUUIDFromBytes("map:$profile:${point.id}".toByteArray()).toString()
+        val heads = personalHeads[entity].orEmpty().map(PersonalRevision::revisionId).toSet()
+        scope.launch {
+            progressBusy = true
+            try {
+                personalSnapshot = withContext(Dispatchers.IO) {
+                    personal.edit(
+                        entityId = entity,
+                        kind = "progress",
+                        payload = buildJsonObject {
+                            put("profileId", profile)
+                            put("pointId", point.id)
+                            put("name", point.title)
+                        },
+                        deleted = !targetVisited,
+                        expectedParents = heads,
+                    )
+                }
+            } finally {
+                progressBusy = false
+            }
+        }
+    }
+
+    fun updateJourney(transform: (MapChapterJourneyRecord) -> MapChapterJourneyRecord) {
+        val next = transform(journeyRecord)
+        val entity = MapChapterJourneyRecord.entityId(profile, chapterId)
+        val heads = personalHeads[entity].orEmpty().map(PersonalRevision::revisionId).toSet()
+        scope.launch {
+            personalSnapshot = withContext(Dispatchers.IO) {
+                personal.edit(entity, MapChapterJourneyRecord.KIND, next.payload(), deleted = false, expectedParents = heads)
+            }
+        }
+    }
+
+    fun saveBookmark(point: MapPoint, starred: Boolean, note: String) {
+        val entity = MapPointBookmark.entityId(profile, point.id)
+        val heads = personalHeads[entity].orEmpty().map(PersonalRevision::revisionId).toSet()
+        val model = MapPointBookmark(profile, point.id, point.title, starred, note)
+        val deleted = !starred && note.isBlank()
+        scope.launch {
+            personalSnapshot = withContext(Dispatchers.IO) {
+                personal.edit(entity, MapPointBookmark.KIND, model.payload(), deleted = deleted, expectedParents = heads)
+            }
+            snackbarHostState.showSnackbar(if (deleted) "已清除地点标注" else "地点标注已保存")
+        }
+    }
+
+    fun saveCurrentRoute() {
+        val itin = plannedItinerary ?: return
+        val b = chapterBundle ?: return
+        val title = if (plannerMode == MapPlannerMode.POINT_TO_POINT && startPoint != null && endPoint != null) {
+            "${startPoint.title} → ${endPoint.title}"
+        } else {
+            "采集：${collectionTargets.take(3).joinToString("、") { it.title }}"
+        }
+        val summary = "${itin.stops.size}站 · ${itin.totalCells}格 · ${itin.totalTurns}回合"
+        val rec = SavedMapRouteRecord(
+            entityId = UUID.randomUUID().toString(),
+            profileId = profile,
+            chapterId = b.chapter.id,
+            title = title,
+            startId = startPoint?.id ?: "",
+            endId = endPoint?.id,
+            materialIds = collectionMaterialIds,
+            summary = summary,
+            stationIds = journeyRecord.confirmedStationIds.toList(),
+        )
+        scope.launch {
+            personalSnapshot = withContext(Dispatchers.IO) {
+                personal.edit(rec.entityId, SavedMapRouteRecord.KIND, rec.payload(), deleted = false, expectedParents = emptySet())
+            }
+        }
+    }
+
+    fun deleteSavedRoute(saved: SavedMapRouteRecord) {
+        val heads = personalHeads[saved.entityId].orEmpty().map(PersonalRevision::revisionId).toSet()
+        scope.launch {
+            personalSnapshot = withContext(Dispatchers.IO) {
+                personal.edit(saved.entityId, SavedMapRouteRecord.KIND, saved.payload(), deleted = true, expectedParents = heads)
+            }
+        }
+    }
+
+    fun batchTogglePoints(pointsToToggle: List<MapPoint>, markVisited: Boolean, undoMessage: String) {
+        if (pointsToToggle.isEmpty()) return
+        val edits = pointsToToggle.map { pt ->
+            val entity = UUID.nameUUIDFromBytes("map:$profile:${pt.id}".toByteArray()).toString()
+            val heads = personalHeads[entity].orEmpty().map(PersonalRevision::revisionId).toSet()
+            PersonalStore.BatchEdit(
+                entityId = entity,
+                kind = "progress",
+                payload = buildJsonObject {
+                    put("profileId", profile)
+                    put("pointId", pt.id)
+                    put("name", pt.title)
+                },
+                deleted = !markVisited,
+                expectedParents = heads,
+            )
+        }
+        scope.launch {
+            val after = withContext(Dispatchers.IO) { personal.editBatch(edits) }
+            personalSnapshot = after
+            val res = snackbarHostState.showSnackbar(
+                message = undoMessage,
+                actionLabel = "撤销",
+                duration = SnackbarDuration.Short,
+            )
+            if (res == SnackbarResult.ActionPerformed) {
+                val undoHeads = after.heads()
+                val revertEdits = pointsToToggle.map { pt ->
+                    val entity = UUID.nameUUIDFromBytes("map:$profile:${pt.id}".toByteArray()).toString()
+                    val heads = undoHeads[entity].orEmpty().map(PersonalRevision::revisionId).toSet()
+                    PersonalStore.BatchEdit(
+                        entityId = entity,
+                        kind = "progress",
+                        payload = buildJsonObject {
+                            put("profileId", profile)
+                            put("pointId", pt.id)
+                            put("name", pt.title)
+                        },
+                        deleted = markVisited,
+                        expectedParents = heads,
+                    )
+                }
+                personalSnapshot = withContext(Dispatchers.IO) { personal.editBatch(revertEdits) }
+            }
+        }
+    }
+
+    fun launchExport() {
+        val e = env ?: return
+        val b = chapterBundle ?: return
+        val terrain = e.terrain ?: return
+        pendingExport = PendingMapExport(
+            image = terrain,
+            env = e,
+            bundle = b,
+            points = visibleSummaries.map { it.point },
+            itinerary = plannedItinerary,
+            accessResult = accessResult,
+            visited = visitedPointIds,
+            showUnlinked = showUnlinkedRoads,
+        )
+        exportLauncher.launch("火纹地图-${b.chapter.title}.png")
+    }
+
+    val listState: LazyListState = rememberReadingListState(
+        key = "world-map:$profile:$chapterId:$phonePanel:$searchQuery:$selectedType:$selectedFacet",
+        ready = env != null && chapterBundle != null,
+    )
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { scaffoldPadding ->
+        if (envState?.isFailure == true) {
+            Box(Modifier.fillMaxSize().padding(scaffoldPadding).padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("离线地图资料加载失败：${envState?.exceptionOrNull()?.message ?: "未知错误"}")
+                    Button(onClick = { retryNonce++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("重试加载")
+                    }
+                    TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("返回攻略")
                     }
                 }
             }
-            if (!expandedLayout) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FilterChip(selected = phonePanel == "map", onClick = { phonePanel = "map" },
-                    modifier = Modifier.heightIn(min = 48.dp), label = { Text("地图与路线") })
-                FilterChip(selected = phonePanel == "search", onClick = { phonePanel = "search" },
-                    modifier = Modifier.heightIn(min = 48.dp), label = { Text("地点搜索") })
+            return@Scaffold
+        }
+
+        val bundle = chapterBundle?.takeIf { it.chapter.id == chapterId }
+        if (env == null || bundle == null) {
+            Box(Modifier.fillMaxSize().padding(scaffoldPadding), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator()
+                    Text("正在准备世界地图与图鉴路网…")
+                }
             }
+            return@Scaffold
+        }
+        val allChapterPoints = bundle.summaries
+        val pinnedMatObj = remember(env, pinnedMaterialId) { env.materials.firstOrNull { it.id == pinnedMaterialId } }
+        val pinnedSourcesInChapter = remember(bundle, pinnedMatObj) {
+            if (pinnedMatObj == null) emptyList()
+            else bundle.summaries.filter { it.point.id in pinnedMatObj.pinIds || pinnedMatObj.id in it.materialIds }
+        }
+        val visitedInChapterCount = remember(allChapterPoints, visitedPointIds) {
+            allChapterPoints.count { it.point.id in visitedPointIds }
+        }
+        val visibleUnvisitedPoints = remember(visibleSummaries, visitedPointIds) {
+            visibleSummaries.filter { it.point.id !in visitedPointIds }.map { it.point }
+        }
+        val savedRoutesForChapter = remember(savedRoutesAll, bundle) {
+            savedRoutesAll.filter { it.chapterId == bundle.chapter.id }
+        }
+
+        val searchBox: @Composable () -> Unit = {
             OutlinedTextField(
-                query,
-                { query = it },
-                Modifier.fillMaxWidth(),
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
                 label = { Text("搜索地点、任务或物品") },
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                trailingIcon = if (query.isNotEmpty()) ({
-                    IconButton(onClick = { query = "" }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
-                    }
-                }) else null,
-            )
-            if (data != null) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = type == null, onClick = { type = null },
-                        modifier = Modifier.heightIn(min = 48.dp), label = { Text("全部地点") })
-                    data.types.filter { option -> data.points.any { it.type == option.first } }.forEach { option ->
-                        FilterChip(selected = type == option.first, onClick = { type = option.first },
-                            modifier = Modifier.heightIn(min = 48.dp), label = { Text(option.second) })
-                    }
-                }
-            }
-            status?.let { message ->
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) {
-                    Text(message, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer)
-                }
-            }
-        } }
-        when {
-            loaded?.first != chapter -> item { LoadingPackage() }
-            data == null -> item { FailedPackage("地图资料暂时无法读取。", onRetry = { retry++ }) }
-            else -> {
-                if (!phoneSearchOnly) item {
-                    val mapContent: @Composable (Modifier) -> Unit = { modifier ->
-                        Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text("${data.chapters.first { it.id == chapter }.title} · 探索进度",
-                                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                Text("已探索 ${data.points.count { it.id in visited }}/${data.points.size}",
-                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
-                            }
-                            LinearProgressIndicator(
-                                progress = { if (data.points.isEmpty()) 0f else data.points.count { it.id in visited }.toFloat() / data.points.size },
-                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "本篇章探索进度" },
-                            )
-                            if (terrainLoading) {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("正在读取地图底图…", style = MaterialTheme.typography.bodyMedium)
-                                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                                }
-                            } else if (image == null) {
-                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Outlined.Map, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                            Text("底图暂时无法显示，仍可使用下方地点列表。", style = MaterialTheme.typography.bodyMedium)
-                                        }
-                                        OutlinedButton(onClick = { retry++ }, modifier = Modifier.heightIn(min = 48.dp)) { Text("重新加载底图") }
-                                    }
-                                }
-                            } else InteractiveMap(
-                                image = image,
-                                roadLayer = currentRoadLayer?.getOrNull(),
-                                data = data,
-                                points = visible,
-                                route = currentRoute,
-                                selected = selected,
-                                visited = visited,
-                                mapHeight = mapHeight,
-                                roadLayerError = currentRoadLayer?.isFailure == true,
-                                onSelect = { selected = it },
-                            )
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                            onClick = { searchQuery = "" },
+                        ) {
+                            Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
                         }
-                    }
-                    val routeContent: @Composable (Modifier) -> Unit = { modifier ->
-                    Card(
-                        modifier = modifier,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Outlined.Route, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("路线规划", style = MaterialTheme.typography.titleMedium)
-                            }
-                            Text("选择起终点即可预览行程，也可点开地图上的地点设置。",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            RouteEndpoint("起点", data.points.firstOrNull { it.id == start }?.title,
-                                Modifier.fillMaxWidth()) { endpointPicker = "start" }
-                            RouteEndpoint("终点", data.points.firstOrNull { it.id == end }?.title,
-                                Modifier.fillMaxWidth()) { endpointPicker = "end" }
-                            OutlinedTextField(fame, { if (it.length <= 2 && it.all(Char::isDigit)) fame = it },
-                                modifier = Modifier.fillMaxWidth(), label = { Text("当前名声（0–99）") }, singleLine = true,
-                                isError = fame.toIntOrNull()?.let { it !in 0..99 } != false,
-                                supportingText = if (fame.toIntOrNull()?.let { it in 0..99 } != true) ({ Text("请填写 0–99 的名声。") }) else null,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                            Text("路线预览参考名声、道路方向与已探索地点；剧情封锁和临时事件可能影响实际行程。",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (currentRoute != null) {
-                                Surface(color = MaterialTheme.colorScheme.secondaryContainer,
-                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
-                                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text("路线已计算", style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer)
-                                        Text("约 %.1f 格 · %d 回合 · %.0f 小时".format(currentRoute.cells, currentRoute.turns, currentRoute.hours),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer)
-                                    }
-                                }
-                            } else if (start != null && end != null) {
-                                val routeResult = route?.takeIf { it.first == routeKey }?.second
-                                Text(when {
-                                    fame.toIntOrNull()?.let { it in 0..99 } != true -> "填写有效名声后计算路线。"
-                                    data.points.none { it.id == start && it.node != null } ||
-                                        data.points.none { it.id == end && it.node != null } -> "端点没有可用路网，请重新选择。"
-                                    routeResult == null -> "正在计算路线…"
-                                    routeResult.isFailure -> "路线计算失败，请重新选择端点后重试。"
-                                    else -> "当前条件下未找到路线，可调整名声或起终点。"
-                                }, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                    style = MaterialTheme.typography.bodyMedium)
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (currentRoute != null) OutlinedButton(onClick = {
-                                    val from = requireNotNull(start); val to = requireNotNull(end)
-                                    scope.launch {
-                                        try {
-                                            personalRecords = withContext(Dispatchers.IO) { personal.edit(UUID.randomUUID().toString(), "map-route", buildJsonObject {
-                                                put("name", "${data.points.first { it.id == from }.title} → ${data.points.first { it.id == to }.title}")
-                                                put("profileId", profile); put("chapter", chapter); put("startPoint", from); put("endPoint", to); put("fame", fame)
-                                            }, expectedParents = emptySet()).heads() }
-                                            routeStatus = "路线端点已保存，可随个人备份同步。"
-                                        } catch (cancelled: CancellationException) { throw cancelled }
-                                        catch (_: Exception) { routeStatus = "路线未能保存，请重试。" }
-                                    }
-                                }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("保存路线") }
-                                if (image != null) OutlinedButton(onClick = {
-                                    pendingExport = PendingMapExport(image, data, visible, currentRoute, visited)
-                                    exportLauncher.launch("火纹地图-${data.chapters.first { it.id == chapter }.title}.png")
-                                }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("导出地图") }
-                            }
-                            routeStatus?.let { message ->
-                                Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (start != null || end != null) TextButton(onClick = { start = null; end = null },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("清除起终点") }
-                            if (savedRoutes.isNotEmpty()) {
-                                TextButton(onClick = { savedRoutesExpanded = !savedRoutesExpanded },
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                    Text("${if (savedRoutesExpanded) "收起" else "查看"}已保存路线（${savedRoutes.size}）")
-                                }
-                                if (savedRoutesExpanded) savedRoutes.forEach { saved ->
-                                    val routeChapter = saved.payload["chapter"]?.jsonPrimitive?.content
-                                    val routeStart = saved.payload["startPoint"]?.jsonPrimitive?.content
-                                    val routeEnd = saved.payload["endPoint"]?.jsonPrimitive?.content
-                                    OutlinedButton(
-                                        enabled = routeChapter != null && data.chapters.any { it.id == routeChapter } &&
-                                            routeStart != null && routeEnd != null,
-                                        onClick = {
-                                            selectChapter(requireNotNull(routeChapter))
-                                            start = routeStart; end = routeEnd
-                                            fame = saved.payload["fame"]?.jsonPrimitive?.content ?: "1"
-                                            query = ""
-                                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                    ) { Text(saved.payload["name"]?.jsonPrimitive?.content ?: "恢复路线") }
-                                }
-                            }
-                        }
-                    }
-                    }
-                    if (expandedLayout) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        mapContent(Modifier.weight(1.6f))
-                        routeContent(Modifier.weight(1f))
-                    } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        mapContent(Modifier.fillMaxWidth())
-                        routeContent(Modifier.fillMaxWidth())
-                    }
-                }
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("地点列表 · ${visible.size}", style = MaterialTheme.typography.titleMedium)
-                        Text("点开地点查看任务、设置路线或标记探索进度。",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                if (visible.isEmpty()) item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                        Text("没有找到符合条件的地点。", Modifier.fillMaxWidth().padding(16.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                items(visible.chunked(pointColumns), key = { row -> row.first().id }) { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { point ->
-                            MapPointCard(point, point.id in visited, Modifier.weight(1f)) { selected = point.id }
-                        }
-                        repeat(pointColumns - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
-        }
-        }
-    }
-    endpointPicker?.let { endpoint ->
-        data?.let { current ->
-            MapEndpointPicker(if (endpoint == "start") "选择起点" else "选择终点", current.points,
-                onDismiss = { endpointPicker = null }, onSelect = { point ->
-                    if (endpoint == "start") start = point.id else end = point.id
-                    endpointPicker = null
-                })
-        }
-    }
-    data?.points?.firstOrNull { it.id == selected }?.let { point ->
-        AlertDialog(onDismissRequest = { selected = null }, title = { Text(point.title) }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) {
-                    Text(point.typeTitle, Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(if (point.id in visited) "探索进度：已探索" else "探索进度：未标记",
-                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
-                if (point.node == null) Text("此地点尚未关联路网，暂不能用作路线端点。",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(enabled = point.node != null, onClick = { start = point.id; selected = null },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("设为起点") }
-                    OutlinedButton(enabled = point.node != null, onClick = { end = point.id; selected = null },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("设为终点") }
-                }
-                Button(enabled = !progressBusy, onClick = {
-                    val entity = UUID.nameUUIDFromBytes("map:$profile:${point.id}".toByteArray()).toString()
-                    val parents = personalRecords[entity].orEmpty().map(PersonalRevision::revisionId).toSet()
-                    if (parents.size > 1) {
-                        pointStatus = "探索记录存在冲突，请到“我的”选择保留版本。"
-                        status = pointStatus
                     } else {
-                        progressBusy = true
-                        scope.launch {
-                        try {
-                            personalRecords = withContext(Dispatchers.IO) { personal.edit(entity, "progress", buildJsonObject {
-                                put("profileId", profile); put("pointId", point.id); put("name", point.title); put("completed", point.id !in visited)
-                            }, expectedParents = parents).heads() }
-                            pointStatus = "探索标记已保存。"
-                        } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) {
-                            pointStatus = "标记未能保存，原记录仍保留。请重新打开地图后重试。"
-                            status = pointStatus
-                        } finally { progressBusy = false }
+                        IconButton(
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                            onClick = { searchQuery = "" },
+                        ) {
+                            Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
                         }
                     }
-                }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(if (point.id in visited) "取消探索标记" else "标记已探索")
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        val filterSection: @Composable () -> Unit = {
+            MapFilterSection(
+                types = env.richTypes,
+                selectedType = selectedType,
+                selectedFacet = selectedFacet,
+                pinnedMaterial = pinnedMatObj,
+                pinnedSourceCount = pinnedSourcesInChapter.size,
+                icons = env.icons,
+                onSelectType = { selectedType = it },
+                onSelectFacet = { selectedFacet = it },
+                onCyclePinnedSource = {
+                    if (pinnedSourcesInChapter.isNotEmpty()) {
+                        val idx = pinnedCycleIndex % pinnedSourcesInChapter.size
+                        val pt = pinnedSourcesInChapter[idx].point
+                        pinnedCycleIndex = idx + 1
+                        focusTrigger = "pin-cycle:${pt.id}:$idx" to Offset(pt.position.x.toFloat(), pt.position.y.toFloat())
+                    }
+                },
+                onAddPinnedToCollection = {
+                    pinnedMatObj?.let { mat ->
+                        if (mat.id !in collectionMaterialIds) {
+                            collectionMaterialIds = collectionMaterialIds + mat.id
+                        }
+                        plannerModeName = MapPlannerMode.COLLECTION.name
+                    }
+                },
+                onClearPin = { pinnedMaterialId = null },
+                onOpenMaterialPicker = { showMaterialPicker = true },
+                onOpenCityMinimap = { showCityMinimap = true },
+            )
+        }
+
+        val plannerCard: @Composable () -> Unit = {
+            MapUnifiedRoutePlannerCard(
+                chapter = bundle.chapter,
+                points = allChapterPoints,
+                accessResult = accessResult,
+                plannerMode = plannerMode,
+                startPoint = startPoint,
+                endPoint = endPoint,
+                collectionTargets = collectionTargets,
+                allMaterials = env.materials,
+                itinerary = plannedItinerary,
+                routeError = routeError,
+                savedRoutes = savedRoutesForChapter,
+                onChangeMode = { plannerModeName = it.name },
+                onSelectStart = {
+                    startPointId = it.id
+                    focusTrigger = "start:${it.id}" to Offset(it.position.x.toFloat(), it.position.y.toFloat())
+                },
+                onSelectEnd = {
+                    endPointId = it.id
+                    focusTrigger = "end:${it.id}" to Offset(it.position.x.toFloat(), it.position.y.toFloat())
+                },
+                onSwapEndpoints = {
+                    val s = startPointId
+                    startPointId = endPointId
+                    endPointId = s
+                },
+                onClearRoute = {
+                    startPointId = null
+                    endPointId = null
+                    plannedItinerary = null
+                    routeError = null
+                },
+                onSaveRoute = { saveCurrentRoute() },
+                onToggleCollectionMaterial = { mat ->
+                    collectionMaterialIds = if (mat.id in collectionMaterialIds) {
+                        collectionMaterialIds - mat.id
+                    } else {
+                        collectionMaterialIds + mat.id
+                    }
+                },
+                onClearCollectionMaterials = { collectionMaterialIds = emptyList() },
+                onOpenMaterialPicker = { showMaterialPicker = true },
+                onJumpToStop = { stop ->
+                    val pt = allChapterPoints.firstOrNull { it.point.id == stop.pinId }?.point
+                    if (pt != null) {
+                        selectedPointId = pt.id
+                        focusTrigger = "stop:${pt.id}" to Offset(pt.position.x.toFloat(), pt.position.y.toFloat())
+                    }
+                },
+                onLoadSavedRoute = { saved ->
+                    if (saved.materialIds.isNotEmpty()) {
+                        collectionMaterialIds = saved.materialIds
+                        startPointId = saved.startId.takeIf { it.isNotBlank() }
+                        plannerModeName = MapPlannerMode.COLLECTION.name
+                    } else {
+                        startPointId = saved.startId.takeIf { it.isNotBlank() }
+                        endPointId = saved.endId
+                        plannerModeName = MapPlannerMode.POINT_TO_POINT.name
+                    }
+                },
+                onDeleteSavedRoute = { deleteSavedRoute(it) },
+            )
+        }
+
+        val markerToolsBar: @Composable () -> Unit = {
+            MapMarkerAndAccessBar(
+                chapter = bundle.chapter,
+                fameLevel = fameLevel,
+                strictMode = strictMode,
+                showUnlinkedRoads = showUnlinkedRoads,
+                dimExplored = dimExplored,
+                hideExplored = hideExplored,
+                visitedCount = visitedInChapterCount,
+                totalCount = allChapterPoints.size,
+                visibleUnvisitedCount = visibleUnvisitedPoints.size,
+                onSelectFame = { fameLevel = it },
+                onToggleStrictMode = { strictMode = it },
+                onToggleUnlinkedRoads = { showUnlinkedRoads = it },
+                onToggleDimExplored = { dimExplored = it },
+                onToggleHideExplored = { hideExplored = it },
+                onBatchMarkVisibleVisited = {
+                    batchTogglePoints(visibleUnvisitedPoints, true, "已标记 ${visibleUnvisitedPoints.size} 处可见点为已探索")
+                },
+                onResetChapterVisited = {
+                    val markedInChapter = allChapterPoints.filter { it.point.id in visitedPointIds }.map { it.point }
+                    batchTogglePoints(markedInChapter, false, "已重置「${bundle.chapter.title}」探索标记")
+                },
+                onExportImage = { launchExport() },
+            )
+        }
+
+        val canvasBlock: @Composable (Dp) -> Unit = { h ->
+            WorldMapCanvasCard(
+                terrain = env.terrain,
+                mapWidth = env.mapWidth,
+                mapHeight = env.mapHeight,
+                mapRect = env.mapRect,
+                graph = bundle.graph,
+                roadShapes = bundle.roadShapes,
+                roadCircles = bundle.roadCircles,
+                visiblePoints = visibleSummaries,
+                typesById = env.typesById,
+                icons = env.icons,
+                accessResult = accessResult,
+                itinerary = plannedItinerary,
+                visitedPointIds = visitedPointIds,
+                bookmarkedPointIds = bookmarksByPointId.keys,
+                selectedPointId = selectedPointId,
+                startPointId = startPointId,
+                endPointId = endPointId,
+                pinnedMaterialId = pinnedMaterialId,
+                pinnedMaterialTitle = pinnedMatObj?.title,
+                showUnlinkedRoads = showUnlinkedRoads,
+                dimExplored = dimExplored,
+                hideExplored = hideExplored,
+                hasActiveFilterOrSearch = searchQuery.isNotBlank() || selectedType != null || selectedFacet != null,
+                focusTrigger = focusTrigger,
+                canvasHeight = h,
+                onSelectPoint = { item -> selectedPointId = item.point.id },
+            )
+        }
+
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
+        ) {
+            val isExpanded = maxWidth >= 840.dp
+            val expandedCanvasH = (maxHeight - 240.dp).coerceIn(340.dp, 620.dp)
+
+            if (isExpanded) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    WorldMapHeaderRow(
+                        chapters = env.chapters,
+                        activeChapterId = bundle.chapter.id,
+                        visitedCount = visitedInChapterCount,
+                        totalCount = allChapterPoints.size,
+                        onBack = onBack,
+                        onSelectChapter = { next ->
+                            chapterId = next
+                            startPointId = null
+                            endPointId = null
+                            selectedPointId = null
+                        },
+                    )
+                    Row(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(0.58f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            canvasBlock(expandedCanvasH)
+                            markerToolsBar()
+                        }
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.weight(0.42f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            item { plannerCard() }
+                            item { searchBox() }
+                            item { filterSection() }
+                            item {
+                                Text(
+                                    "地点列表（${visibleSummaries.size}）",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            items(visibleSummaries, key = { it.point.id }) { item ->
+                                MapPointRichCard(
+                                    summary = item,
+                                    icons = env.icons,
+                                    isVisited = item.point.id in visitedPointIds,
+                                    isBlocked = item.point.id in accessResult?.blockedPins.orEmpty(),
+                                    isAttention = item.point.id in accessResult?.attentionPins.orEmpty(),
+                                    bookmark = bookmarksByPointId[item.point.id],
+                                    onClick = {
+                                        selectedPointId = item.point.id
+                                        focusTrigger = "list:${item.point.id}" to Offset(item.point.position.x.toFloat(), item.point.position.y.toFloat())
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
-                pointStatus?.let { message -> Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Text("地点说明", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text(point.description.ifBlank { "暂无已核实的地点说明。" })
-                if (point.quests.isNotBlank()) {
-                    Text("相关任务", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Text(point.quests)
+            } else {
+                // Single LazyColumn owns scrolling on phone layout for unambiguous ScrollToNode behavior
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item {
+                        WorldMapHeaderRow(
+                            chapters = env.chapters,
+                            activeChapterId = bundle.chapter.id,
+                            visitedCount = visitedInChapterCount,
+                            totalCount = allChapterPoints.size,
+                            onBack = onBack,
+                            onSelectChapter = { next ->
+                                chapterId = next
+                                startPointId = null
+                                endPointId = null
+                                selectedPointId = null
+                            },
+                        )
+                    }
+                    item {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FilterChip(
+                                selected = phonePanel == "map",
+                                onClick = { phonePanel = "map" },
+                                label = { Text("地图与路线") },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            )
+                            FilterChip(
+                                selected = phonePanel == "search",
+                                onClick = { phonePanel = "search" },
+                                label = { Text("地点搜索") },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            )
+                        }
+                    }
+                    item { filterSection() }
+                    if (phonePanel == "map") {
+                        item { canvasBlock(215.dp) }
+                    }
+                    item { searchBox() }
+                    if (phonePanel == "map") {
+                        item { plannerCard() }
+                    }
+                    item { markerToolsBar() }
+                    item {
+                        Text(
+                            "地点列表（${visibleSummaries.size}）",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    items(visibleSummaries, key = { it.point.id }) { item ->
+                        MapPointRichCard(
+                            summary = item,
+                            icons = env.icons,
+                            isVisited = item.point.id in visitedPointIds,
+                            isBlocked = item.point.id in accessResult?.blockedPins.orEmpty(),
+                            isAttention = item.point.id in accessResult?.attentionPins.orEmpty(),
+                            bookmark = bookmarksByPointId[item.point.id],
+                            onClick = {
+                                selectedPointId = item.point.id
+                                focusTrigger = "list:${item.point.id}" to Offset(item.point.position.x.toFloat(), item.point.position.y.toFloat())
+                            },
+                        )
+                    }
                 }
-                Text("资料来源：fireemblem.top", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }, confirmButton = { TextButton(onClick = { selected = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("关闭") } })
+        }
+    }
+
+    // Point Ecology Detail Dialog
+    val activeDetail = selectedPointDetail
+    if (activeDetail != null && env != null) {
+        val pt = activeDetail.summary.point
+        WorldMapPointDialog(
+            detail = activeDetail,
+            icons = env.icons,
+            accessResult = accessResult,
+            isVisited = pt.id in visitedPointIds,
+            progressBusy = progressBusy,
+            bookmark = bookmarksByPointId[pt.id],
+            confirmedStations = journeyRecord.confirmedStationIds,
+            passageConfirmed = activeDetail.summary.placeKey in journeyRecord.passageOverrides,
+            pinnedMaterialId = pinnedMaterialId,
+            onToggleVisited = { editPointVisited(pt, pt.id !in visitedPointIds) },
+            onTogglePassageConfirm = { confirmed ->
+                val pk = activeDetail.summary.placeKey
+                updateJourney { j ->
+                    val next = if (confirmed) j.passageOverrides + pk else j.passageOverrides - pk
+                    j.copy(passageOverrides = next)
+                }
+            },
+            onToggleStationConfirm = { stId, confirmed ->
+                updateJourney { j ->
+                    val next = if (confirmed) j.confirmedStationIds + stId else j.confirmedStationIds - stId
+                    j.copy(confirmedStationIds = next)
+                }
+            },
+            onSaveBookmark = { starred, note -> saveBookmark(pt, starred, note) },
+            onSetAsStart = { p -> startPointId = p.id; plannerModeName = MapPlannerMode.POINT_TO_POINT.name },
+            onSetAsEnd = { p -> endPointId = p.id; plannerModeName = MapPlannerMode.POINT_TO_POINT.name },
+            onPinMaterial = { mat ->
+                pinnedMaterialId = if (pinnedMaterialId == mat.id) null else mat.id
+                pinnedCycleIndex = 0
+                selectedPointId = null
+            },
+            onAddMaterialToCollection = { mat ->
+                if (mat.id !in collectionMaterialIds) collectionMaterialIds = collectionMaterialIds + mat.id
+                plannerModeName = MapPlannerMode.COLLECTION.name
+                scope.launch { snackbarHostState.showSnackbar("已加入采集清单：${mat.title}") }
+            },
+            onJumpToPointId = { targetId ->
+                val targetPt = chapterBundle?.summaries?.firstOrNull { it.point.id == targetId }?.point
+                if (targetPt != null) {
+                    selectedPointId = targetPt.id
+                    focusTrigger = "jump:${targetPt.id}" to Offset(targetPt.position.x.toFloat(), targetPt.position.y.toFloat())
+                }
+            },
+            onOpenCityMinimap = { showCityMinimap = true },
+            onOpenWikiEntry = onOpenWikiEntry,
+            onDismiss = { selectedPointId = null },
+        )
+    }
+
+    if (showCityMinimap && env != null) {
+        WorldMapCityDialog(
+            cityData = env.cityData,
+            onDismiss = { showCityMinimap = false },
+        )
+    }
+
+    if (showMaterialPicker && env != null && chapterBundle != null) {
+        val chPins = remember(chapterBundle) { chapterBundle!!.summaries.mapTo(mutableSetOf()) { it.point.id } }
+        MapMaterialPickerDialog(
+            materials = env.materials,
+            chapterPinIds = chPins,
+            selectedCollectionIds = collectionMaterialIds.toSet(),
+            onPinMaterial = { mat ->
+                pinnedMaterialId = mat.id
+                pinnedCycleIndex = 0
+                val firstPt = chapterBundle!!.summaries.firstOrNull { it.point.id in mat.pinIds }?.point
+                if (firstPt != null) {
+                    focusTrigger = "pick-mat:${mat.id}" to Offset(firstPt.position.x.toFloat(), firstPt.position.y.toFloat())
+                }
+            },
+            onToggleCollectionMaterial = { mat ->
+                collectionMaterialIds = if (mat.id in collectionMaterialIds) {
+                    collectionMaterialIds - mat.id
+                } else {
+                    collectionMaterialIds + mat.id
+                }
+                plannerModeName = MapPlannerMode.COLLECTION.name
+            },
+            onDismiss = { showMaterialPicker = false },
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InteractiveMap(image: ImageBitmap, roadLayer: ImageBitmap?, data: LoadedMap,
-    points: List<MapPoint>, route: MapRoute?, selected: String?, visited: Set<String>, mapHeight: Dp,
-    roadLayerError: Boolean, onSelect: (String) -> Unit,
+private fun WorldMapHeaderRow(
+    chapters: List<MapChapter>,
+    activeChapterId: String,
+    visitedCount: Int,
+    totalCount: Int,
+    onBack: () -> Unit,
+    onSelectChapter: (String) -> Unit,
 ) {
-    var zoom by rememberSaveable(data.chapterId) { mutableStateOf(1f) }
-    var pan by remember(data.chapterId) { mutableStateOf(Offset.Zero) }
-    val routeColor = MaterialTheme.colorScheme.secondary
-    val roadNetworkColor = Color(0xFF314055)
-    val exploredColor = MaterialTheme.colorScheme.tertiary
-    val locationColor = MaterialTheme.colorScheme.primary
-    val selectedPointColor = MaterialTheme.colorScheme.onSurface
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
-        Column {
-            Box(Modifier.fillMaxWidth().height(mapHeight).clipToBounds()) {
-                Canvas(Modifier.fillMaxSize().semantics {
-                    contentDescription = if (roadLayer == null) "世界地图，正在加载游戏道路，可拖动缩放，地点也可从下方列表选择"
-                        else "世界地图，已显示游戏道路，可拖动缩放，地点也可从下方列表选择"
-                }.pointerInput(data.chapterId) {
-                    detectTransformGestures { center, change, scale, _ ->
-                        val next = (zoom * scale).coerceIn(1f, 10f)
-                        val relative = center - Offset(size.width / 2f, size.height / 2f)
-                        pan = relative - (relative - pan) * (next / zoom) + change
-                        zoom = next
-                    }
-                }.pointerInput(points, zoom, pan) {
-                    detectTapGestures { tap ->
-                        val scale = min(size.width / data.width, size.height / data.height).toFloat() * zoom
-                        val origin = Offset((size.width - data.width.toFloat() * scale) / 2, (size.height - data.height.toFloat() * scale) / 2) + pan
-                        points.minByOrNull { (Offset(it.position.x.toFloat() * scale, it.position.y.toFloat() * scale) + origin - tap).getDistance() }
-                            ?.takeIf { (Offset(it.position.x.toFloat() * scale, it.position.y.toFloat() * scale) + origin - tap).getDistance() <= 32.dp.toPx() }
-                            ?.let { onSelect(it.id) }
-                    }
-                }) {
-                    val scale = min(size.width / data.width, size.height / data.height).toFloat() * zoom
-                    val origin = Offset((size.width - data.width.toFloat() * scale) / 2, (size.height - data.height.toFloat() * scale) / 2) + pan
-                    drawImage(image, dstOffset = IntOffset(origin.x.roundToInt(), origin.y.roundToInt()),
-                        dstSize = IntSize((data.width * scale).roundToInt().coerceAtLeast(1), (data.height * scale).roundToInt().coerceAtLeast(1)))
-                    roadLayer?.let { roads ->
-                        drawImage(roads, dstOffset = IntOffset(origin.x.roundToInt(), origin.y.roundToInt()),
-                            dstSize = IntSize((data.width * scale).roundToInt().coerceAtLeast(1),
-                                (data.height * scale).roundToInt().coerceAtLeast(1)))
-                    }
-                    route?.nodes?.zipWithNext()?.forEach { (from, to) ->
-                        val first = data.graph.nodes[from]; val second = data.graph.nodes[to]
-                        val start = origin + Offset(first.x.toFloat() * scale, first.y.toFloat() * scale)
-                        val end = origin + Offset(second.x.toFloat() * scale, second.y.toFloat() * scale)
-                        drawLine(Color.White.copy(alpha = 0.92f), start, end, strokeWidth = 8.dp.toPx())
-                        drawLine(routeColor, start, end, strokeWidth = 4.dp.toPx())
-                    }
-                    points.forEach { point ->
-                        val at = origin + Offset(point.position.x.toFloat() * scale, point.position.y.toFloat() * scale)
-                        val radius = when {
-                            point.id == selected -> 8.dp.toPx()
-                            point.id in visited -> 6.dp.toPx()
-                            else -> 4.dp.toPx()
-                        }
-                        drawCircle(Color.White, radius + 2.dp.toPx(), at)
-                        drawCircle(if (point.id in visited) exploredColor else locationColor, radius, at)
-                        if (point.id in visited) drawCircle(Color.White, 2.dp.toPx(), at)
-                        if (point.id == selected) drawCircle(selectedPointColor, 2.dp.toPx(), at)
-                    }
-                }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("返回攻略")
             }
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("拖动浏览 · 双指缩放 · 点按地点查看详情", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (roadLayerError) Text("道路网络暂时无法显示，地点与路线规划仍可使用。",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                else if (roadLayer == null) Text("正在绘制游戏道路…", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedButton(enabled = zoom > 1f, onClick = { zoom = (zoom / 1.5f).coerceAtLeast(1f) },
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "缩小地图" }) {
-                        Icon(Icons.Outlined.ZoomOut, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("缩小")
+            Text("世界地图", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                "已探索 $visitedCount/$totalCount",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { if (totalCount == 0) 0f else visitedCount.toFloat() / totalCount.toFloat() },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            chapters.forEach { chapter ->
+                val isSelected = chapter.id == activeChapterId
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = { onSelectChapter(chapter.id) },
+                        ),
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = chapter.title,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                        )
                     }
-                    OutlinedButton(enabled = zoom < 10f, onClick = { zoom = (zoom * 1.5f).coerceAtMost(10f) },
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "放大地图" }) {
-                        Icon(Icons.Outlined.ZoomIn, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("放大")
-                    }
-                    TextButton(onClick = { zoom = 1f; pan = Offset.Zero },
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "重置地图位置和缩放" }) {
-                        Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("复位")
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MapLegendItem(roadNetworkColor, "游戏路网")
-                    MapLegendItem(routeColor, "规划路线")
-                    MapLegendItem(exploredColor, "已探索")
-                    MapLegendItem(locationColor, "未标记地点")
                 }
             }
         }
     }
-}
-
-@Composable
-private fun MapLegendItem(color: Color, label: String, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Surface(Modifier.size(10.dp), color = color, shape = androidx.compose.foundation.shape.CircleShape) {}
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun MapPointCard(point: MapPoint, explored: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = modifier.heightIn(min = 100.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp))
-                Text(point.title, style = MaterialTheme.typography.titleSmall, maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-            Text(point.typeTitle, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(if (explored) "已探索 · 查看详情" else "未标记 · 查看详情",
-                style = MaterialTheme.typography.labelMedium,
-                color = if (explored) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-@Composable
-private fun RouteEndpoint(label: String, value: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 56.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
-            Text(value ?: "选择$label", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Text("选择", style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun MapEndpointPicker(title: String, points: List<MapPoint>, onDismiss: () -> Unit, onSelect: (MapPoint) -> Unit) {
-    var query by rememberSaveable(title) { mutableStateOf("") }
-    val matches = remember(points, query) {
-        points.filter { it.node != null && (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)) }
-    }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text("搜索可通行地点") }, singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) })
-            Text("仅列出已关联路网的地点。", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (matches.isEmpty()) Text("没有找到可用地点，请换个名称搜索。")
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(matches, key = MapPoint::id) { point ->
-                    TextButton(onClick = { onSelect(point) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(point.title, style = MaterialTheme.typography.titleSmall)
-                            Text(point.typeTitle, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        }
-    }, confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("取消") } })
 }

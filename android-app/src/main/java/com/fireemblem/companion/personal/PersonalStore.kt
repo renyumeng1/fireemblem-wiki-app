@@ -55,6 +55,27 @@ class PersonalStore(private val context: Context) {
         edited
     }
 
+    data class BatchEdit(
+        val entityId: String,
+        val kind: String,
+        val payload: JsonObject,
+        val deleted: Boolean = false,
+        val expectedParents: Set<String>,
+    )
+
+    fun editBatch(edits: List<BatchEdit>): PersonalSnapshot = transaction { database ->
+        val deviceId = database.rawQuery("SELECT value FROM device WHERE key='id'", null).use { cursor ->
+            check(cursor.moveToFirst()); cursor.getString(0)
+        }
+        var current = read(database)
+        edits.forEach { item ->
+            current = current.edit(item.entityId, item.kind, deviceId, item.payload, item.deleted, item.expectedParents)
+        }
+        current.encode()
+        insert(database, current)
+        current
+    }
+
     fun importGrowthSeedJournal(
         entityId: String,
         journalPayload: JsonObject,
